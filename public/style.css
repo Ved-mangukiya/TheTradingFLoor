@@ -7146,3 +7146,747 @@ th.th-wrap {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.88; }
 }
+
+
+/* ==========================================================================
+   24. MODULAR TV BROADSHEET PROJECTOR DESIGN SYSTEM (AUDITORIUM VISIBILITY)
+   Theme: Archival Broadsheet Newsroom • High-Luminance Modular TV Display
+   Zero-Scroll Viewport Lock: 100dvh • 4:3, 16:10, 16:9 & 4K Responsive
+   Dynamic Team Density: 1 Team (Solo Spotlight) to 16 Teams (Dual Column)
+   ========================================================================== */
+
+/* Master Zero-Scroll Viewport Lock */
+.tf-projector,
+#projectorView {
+  height: 100dvh !important;
+  max-height: 100vh !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  background: var(--paper-base, #F6F1E5) !important;
+  background-image: 
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.45) 0%, transparent 70%),
+    var(--grain, none) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  padding: clamp(8px, 1.2vmin, 18px) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  user-select: none !important;
+}
+
+/* Broadsheet Masthead Header */
+.tf-projector .projector-header {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF7F0 100%);
+  border: 2px solid var(--border-dark, #2B2216);
+  border-bottom: 3px double var(--border-dark, #2B2216);
+  border-radius: var(--radius-md, 6px);
+  padding: clamp(6px, 1vmin, 12px) clamp(12px, 1.6vmin, 22px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 3px 8px rgba(43, 34, 22, 0.08);
+  flex-shrink: 0;
+  position: relative;
+  gap: 12px;
+}
+
+/* Vintage Masthead Stamp Badge */
+.proj-masthead-stamp {
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(9px, 0.85vmin, 11px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: #18120A;
+  color: #FAF7F0;
+  padding: 2px 7px;
+  border-radius: 3px;
+  display: inline-block;
+  line-height: 1.3;
+}
+
+/* Live Event Narrative & Timeline Bar */
+.proj-narrative-bar {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-aged, #B7A48A);
+  border-radius: 6px;
+  padding: clamp(5px, 0.75vmin, 8px) clamp(10px, 1.3vmin, 16px);
+  margin: clamp(4px, 0.55vmin, 7px) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 4px rgba(43, 34, 22, 0.04);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.proj-timeline-stepper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.proj-timeline-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(9px, 0.85vmin, 11px);
+  font-weight: 700;
+  color: var(--ink-muted, #735F47);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--paper-panel, #EFE7D5);
+  border: 1px solid var(--border-light, #D8C9B2);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.proj-timeline-step.active {
+  background: #18120A;
+  color: #FFFDF9;
+  border-color: #18120A;
+  font-weight: 800;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.proj-timeline-step.completed {
+  background: #E8F5E9;
+  color: #1B5E20;
+  border-color: #A5D6A7;
+}
+
+.proj-narrative-headline {
+  flex: 1;
+  font-family: var(--font-headline, Georgia, serif);
+  font-size: clamp(12px, 1.2vmin, 15px);
+  font-weight: 700;
+  color: var(--ink-black, #18120A);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.proj-narrative-headline .pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #DC2626;
+  animation: pulseDot 1.2s infinite ease-in-out;
+  flex-shrink: 0;
+}
+
+.proj-narrative-sentiment {
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(10px, 0.95vmin, 12px);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sentiment-bullish {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #86EFAC;
+}
+
+.sentiment-bearish {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: 1px solid #FCA5A5;
+}
+
+.sentiment-neutral {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+}
+
+/* Modular Broadsheet Stock Cards */
+.tf-projector .projector-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-aged, #B7A48A);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: 2px 2px 0 var(--border-dark, #2B2216);
+  padding: clamp(7px, 1vmin, 12px);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.tf-projector .projector-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--champagne-accent, #B48B26);
+  opacity: 0.4;
+}
+
+.tf-projector .projector-card.card-gainer::before {
+  background: var(--price-up, #15803D);
+  opacity: 1;
+}
+
+.tf-projector .projector-card.card-loser::before {
+  background: var(--error-red, #DC2626);
+  opacity: 1;
+}
+
+.tf-projector .projector-card.halted {
+  border-color: #DC2626 !important;
+  background: #FFF5F5 !important;
+  box-shadow: 2px 2px 0 #DC2626 !important;
+}
+
+/* Dynamic Leaderboard: 1 Team Solo Spotlight */
+.proj-solo-spotlight {
+  background: #FFFFFF;
+  border: 2px solid var(--border-dark, #2B2216);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--border-dark, #2B2216);
+  padding: clamp(14px, 2vmin, 24px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.proj-solo-hero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.proj-solo-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Dynamic Leaderboard: 2-4 Teams Showcase Grid */
+.proj-teams-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: clamp(10px, 1.4vmin, 16px);
+  height: 100%;
+  align-content: stretch;
+}
+
+.proj-team-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-aged, #B7A48A);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--border-dark, #2B2216);
+  padding: clamp(10px, 1.4vmin, 16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.proj-team-card.rank-1-highlight {
+  border: 2px solid #B48B26;
+  box-shadow: 3px 3px 0 #B48B26;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFDF7 100%);
+}
+
+/* Dynamic Leaderboard: 5-8 Teams Deck */
+.proj-teams-deck {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vmin, 14px);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Dynamic Leaderboard: 9-16 Teams Dual-Column Broadsheet Table */
+.proj-dual-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1.3vmin, 16px);
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.proj-column-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-aged, #B7A48A);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--border-dark, #2B2216);
+  padding: clamp(6px, 0.9vmin, 10px) clamp(8px, 1.1vmin, 14px);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.proj-compact-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 90px 75px 55px;
+  align-items: center;
+  gap: 6px;
+  padding: clamp(3px, 0.4vmin, 5px) 4px;
+  border-bottom: 1px dashed var(--border-light, #D8C9B2);
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(10px, 0.95vmin, 12px);
+  box-sizing: border-box;
+}
+
+.proj-compact-row:last-child {
+  border-bottom: none;
+}
+
+.proj-compact-row.highlight-1 {
+  background: #FAF7EE;
+  font-weight: 700;
+}
+
+/* Universal Aspect-Ratio Responsiveness */
+
+/* 4:3 Aspect Ratio (Legacy Projectors e.g. 1024x768, 800x600, 1400x1050, Square 1:1) */
+@media (max-aspect-ratio: 4/3) {
+  .tf-projector,
+  #projectorView {
+    padding: 6px 8px !important;
+  }
+  .tf-projector .projector-header {
+    padding: 5px 8px !important;
+    gap: 8px !important;
+  }
+  .proj-narrative-bar {
+    padding: 4px 8px !important;
+    margin: 3px 0 !important;
+  }
+  .proj-timeline-stepper {
+    display: none !important; /* Hide steps in 4:3 to give full room to narrative headline */
+  }
+  #projectorMainStage {
+    margin: 4px 0 !important;
+  }
+  #projMarketSpotlightBar {
+    gap: 6px !important;
+    margin-bottom: 4px !important;
+  }
+  #projTopGainerCard,
+  #projTopLoserCard,
+  #projBreadthCard {
+    padding: 5px 8px !important;
+  }
+  .projector-grid {
+    gap: 6px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .projector-card {
+    padding: 5px 6px !important;
+  }
+  .projector-card canvas {
+    height: 48px !important;
+  }
+  .projector-ticker {
+    font-size: clamp(12px, 1.5vmin, 15px) !important;
+  }
+  .projector-price {
+    font-size: clamp(14px, 1.8vmin, 18px) !important;
+  }
+  .projector-delta {
+    font-size: clamp(9px, 1vmin, 11px) !important;
+  }
+  .projector-clock {
+    font-size: 18px !important;
+  }
+  .projector-ticker-strip {
+    padding: 5px 10px !important;
+  }
+  .proj-floor-overview-bar {
+    padding: 6px 10px !important;
+    margin-bottom: 6px !important;
+  }
+  .proj-podium-deck {
+    gap: 6px !important;
+    margin-bottom: 6px !important;
+  }
+  .proj-podium-card {
+    padding: 6px 8px !important;
+  }
+}
+
+/* 16:9 Standard High Definition & 16:10 */
+@media (min-aspect-ratio: 16/10) {
+  .projector-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .projector-card canvas {
+    height: 75px;
+  }
+}
+
+/* 4K Ultra High Definition (Auditorium 3840x2160, 2560x1440) */
+@media (min-width: 2560px) {
+  .tf-projector,
+  #projectorView {
+    padding: 24px 36px !important;
+  }
+  .tf-projector .projector-header {
+    padding: 16px 30px !important;
+  }
+  .projector-ticker {
+    font-size: 34px !important;
+  }
+  .projector-price {
+    font-size: 40px !important;
+  }
+  .projector-delta {
+    font-size: 20px !important;
+  }
+  .projector-clock {
+    font-size: 40px !important;
+  }
+  .proj-narrative-headline {
+    font-size: 22px !important;
+  }
+  .projector-card canvas {
+    height: 110px !important;
+  }
+}
+
+/* ==========================================================================
+   25. EXTRA EDITION × STUDIO BROADCAST NEWS SYSTEM (5-STAGE LIFECYCLE)
+   ========================================================================== */
+
+/* Non-Blocking Trader Docked Top Wire Ribbon */
+.trader-wire-ribbon {
+  background: linear-gradient(180deg, #FFFDF9 0%, #FAF2E1 100%);
+  border: 2px solid #991B1B;
+  border-left: 6px solid #DC2626;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(153, 27, 27, 0.14);
+  margin-bottom: 16px;
+  overflow: hidden;
+  animation: wireSlideDown 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.trader-wire-ribbon.wire-reacting {
+  border-color: #D97706;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25), 0 6px 20px rgba(217, 119, 6, 0.18);
+}
+@keyframes wireSlideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.trader-wire-ribbon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(153, 27, 27, 0.06);
+  border-bottom: 1px solid rgba(153, 27, 27, 0.15);
+  flex-wrap: wrap;
+}
+.trader-wire-stamp {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  background: #991B1B;
+  color: #FFFDF9;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.trader-wire-countdown-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+.trader-wire-countdown-pill.urgent {
+  background: #FEE2E2;
+  color: #991B1B;
+  border-color: #DC2626;
+  animation: subtlePulse 0.6s infinite;
+}
+.trader-wire-countdown-pill.reacting {
+  background: #DCFCE7;
+  color: #166534;
+  border-color: #16A34A;
+}
+.trader-wire-ribbon-body {
+  padding: 10px 14px;
+}
+.trader-wire-headline {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 16px;
+  font-weight: 900;
+  color: #18120A;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+.trader-wire-brief {
+  font-size: 13px;
+  color: #493926;
+  margin: 0;
+  line-height: 1.4;
+}
+.trader-wire-progress-track {
+  height: 4px;
+  width: 100%;
+  background: #E5DAC0;
+}
+.trader-wire-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #B48B26, #DC2626);
+  transition: width 0.1s linear;
+}
+
+/* Projector 5-Stage Extra Edition Studio Broadcast Overlay */
+.proj-broadcast-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 3vmin, 40px);
+}
+.proj-broadcast-card {
+  width: 100%;
+  max-width: 1180px;
+  background: #FAF7F0;
+  background-image: var(--grain, none);
+  border: 3px solid #18120A;
+  border-radius: 10px;
+  box-shadow: 10px 10px 0 #18120A, 0 28px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  animation: mastheadSlam 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes mastheadSlam {
+  0% { opacity: 0; transform: scale(1.06) translateY(-18px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.proj-broadcast-masthead {
+  background: linear-gradient(90deg, #7F1D1D 0%, #B91C1C 50%, #7F1D1D 100%);
+  color: #FFFDF9;
+  padding: 12px 24px;
+  border-bottom: 3px solid #D4AF37;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.proj-broadcast-live-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #FEF08A;
+  box-shadow: 0 0 10px #FEF08A;
+  animation: pulseDot 0.9s infinite;
+}
+.proj-broadcast-edition-tag {
+  font-family: var(--font-mono, monospace);
+  font-size: clamp(12px, 1.3vmin, 15px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.proj-broadcast-cat-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  background: #D4AF37;
+  color: #18120A;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.proj-broadcast-stage-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.35);
+  color: #FEF08A;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(254, 240, 138, 0.35);
+}
+.proj-broadcast-body {
+  padding: clamp(20px, 3vmin, 34px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.proj-broadcast-body.split-active {
+  grid-template-columns: 1.25fr 0.95fr;
+}
+.proj-broadcast-headline {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(28px, 3.6vmin, 48px);
+  font-weight: 900;
+  color: #18120A;
+  line-height: 1.18;
+  margin: 0 0 18px 0;
+}
+.proj-broadcast-brief-box {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-aged, #B7A48A);
+  border-left: 5px solid #B48B26;
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+.proj-broadcast-brief-kicker {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #78530D;
+  margin-bottom: 6px;
+}
+.proj-broadcast-brief-text {
+  font-size: clamp(16px, 1.8vmin, 21px);
+  color: #2B2216;
+  line-height: 1.5;
+  margin: 0;
+  font-weight: 600;
+}
+.proj-broadcast-ring-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+}
+.proj-broadcast-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.proj-broadcast-ring-bg {
+  fill: none;
+  stroke: #E5DAC0;
+  stroke-width: 7;
+}
+.proj-broadcast-ring-fg {
+  fill: none;
+  stroke: #B48B26;
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke 0.25s ease;
+}
+.timer-amber .proj-broadcast-ring-fg { stroke: #D97706; }
+.timer-crimson .proj-broadcast-ring-fg { stroke: #DC2626; }
+.timer-reacting .proj-broadcast-ring-fg { stroke: #16A34A; }
+.proj-broadcast-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, monospace);
+}
+.proj-broadcast-ring-text span {
+  font-size: 20px;
+  font-weight: 900;
+  color: #18120A;
+  line-height: 1;
+}
+.proj-broadcast-ring-text small {
+  font-size: 8px;
+  font-weight: 800;
+  color: #735F47;
+  margin-top: 2px;
+}
+.proj-broadcast-linear-track {
+  width: 100%;
+  height: 8px;
+  background: #E5DAC0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.proj-broadcast-linear-fill {
+  height: 100%;
+  background: #B48B26;
+  transition: background 0.25s ease;
+}
+.proj-broadcast-linear-fill.timer-amber { background: #D97706; }
+.proj-broadcast-linear-fill.timer-crimson { background: #DC2626; }
+.proj-broadcast-linear-fill.timer-reacting { background: #16A34A; }
+.proj-broadcast-reaction-col {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-dark, #2B2216);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.proj-broadcast-live-stocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.proj-broadcast-stock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #FAF7F0;
+  border: 1px solid var(--border-light, #D8C9B2);
+  border-radius: 6px;
+  font-family: var(--font-mono, monospace);
+}
+
+/* ==========================================================================
+   AUTHORITATIVE VIEW & OVERLAY VISIBILITY GUARD (P0 BLEEDING FIX)
+   ========================================================================== */
+.hidden,
+[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Role-level isolation safety net */
+body:not([data-role="PROJECTOR"]) #projectorView {
+  display: none !important;
+}
+body:not([data-role="HOST"]) #hostView {
+  display: none !important;
+}
+body:not([data-role="TRADER"]) #traderView {
+  display: none !important;
+}
+body:not([data-role="SOUND_CONSOLE"]) #soundConsoleView {
+  display: none !important;
+}
+body:not([data-role="WINNER_DISPLAY"]) #winnerPresentationView {
+  display: none !important;
+}

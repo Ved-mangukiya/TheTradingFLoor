@@ -19,7 +19,7 @@ const LEGACY_SETUP_ID_MAP = {
 };
 if (typeof document !== 'undefined' && document.getElementById) {
   const _origGetElementById = document.getElementById.bind(document);
-  document.getElementById = function(id) {
+  document.getElementById = function (id) {
     if (LEGACY_SETUP_ID_MAP[id]) {
       return _origGetElementById(LEGACY_SETUP_ID_MAP[id]) || _origGetElementById(id);
     }
@@ -304,6 +304,10 @@ if (typeof document !== 'undefined' && document.getElementById) {
       });
       e = registry.get(canvas); e.st = st;
     }
+    var contCurrent = containerElement || canvas.parentElement;
+    if (contCurrent && contCurrent.clientWidth > 0) {
+      e.st.w = contCurrent.clientWidth;
+    }
     e.st.stock = stock;
     return {
       update: function (s) { drawInteractiveMainChart(canvas, s, containerElement); },
@@ -371,14 +375,113 @@ if (typeof document !== 'undefined' && document.getElementById) {
     ctx.beginPath(); ctx.moveTo(pl, oy); ctx.lineTo(W - pr, oy); ctx.stroke(); ctx.restore();
     badge(ctx, 'OPEN ' + fmtRupee(open), W - pr + 4, oy, 'left', C.cream, C.gold, 10);
 
-    // Area fill + glowing line
-    var g = ctx.createLinearGradient(0, pt, 0, pt + ih);
-    g.addColorStop(0, up ? 'rgba(33,134,83,0.26)' : 'rgba(198,75,75,0.26)');
-    g.addColorStop(1, up ? 'rgba(33,134,83,0.02)' : 'rgba(198,75,75,0.02)');
-    ctx.beginPath(); splinePath(ctx, pts); ctx.lineTo(head.x, pt + ih); ctx.lineTo(pts[0].x, pt + ih); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.beginPath(); splinePath(ctx, pts);
-    ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+    // Multi-type chart rendering: AREA (default), CANDLE, BAR
+    var chartType = (global.activeChartType || 'AREA').toUpperCase();
+
+    if (chartType === 'CANDLE' || chartType === 'BAR') {
+      var numBuckets = Math.max(12, Math.min(48, Math.floor(iw / 18)));
+      var bucketSec = (t1 - t0) / numBuckets;
+      if (bucketSec <= 0) bucketSec = 1;
+      var candles = [];
+      var lastKnownClose = open;
+
+      for (var b = 0; b < numBuckets; b++) {
+        var bStart = t0 + b * bucketSec;
+        var bEnd = bStart + bucketSec;
+        var bMid = (bStart + bEnd) / 2;
+        var bPrices = [];
+        for (var pi = 0; pi < hist.length; pi++) {
+          var ptTime = hist[pi].time;
+          if (b === numBuckets - 1) {
+            if (ptTime >= bStart && ptTime <= bEnd + 0.001) bPrices.push(hist[pi].price);
+          } else {
+            if (ptTime >= bStart && ptTime < bEnd) bPrices.push(hist[pi].price);
+          }
+        }
+        if (bPrices.length > 0) {
+          var bOpen = bPrices[0];
+          var bClose = bPrices[bPrices.length - 1];
+          var bHi = Math.max.apply(null, bPrices);
+          var bLo = Math.min.apply(null, bPrices);
+          candles.push({ time: bMid, open: bOpen, high: bHi, low: bLo, close: bClose });
+          lastKnownClose = bClose;
+        } else if (bStart <= t1) {
+          candles.push({ time: bMid, open: lastKnownClose, high: lastKnownClose, low: lastKnownClose, close: lastKnownClose });
+        }
+      }
+
+      var cWidth = Math.max(3, Math.min(14, (iw / numBuckets) * 0.72));
+
+      if (chartType === 'CANDLE') {
+        candles.forEach(function (c) {
+          var cx = Math.round(X(c.time));
+          var cUp = c.close >= c.open;
+          var cCol = cUp ? C.up : C.down;
+          var yHi = Y(c.high);
+          var yLo = Y(c.low);
+          var yOpen = Y(c.open);
+          var yClose = Y(c.close);
+          var yTop = Math.min(yOpen, yClose);
+          var bHeight = Math.max(2, Math.abs(yClose - yOpen));
+
+          // Upper / Lower Wick
+          ctx.beginPath();
+          ctx.strokeStyle = cCol;
+          ctx.lineWidth = 1.5;
+          ctx.moveTo(cx, Math.round(yHi));
+          ctx.lineTo(cx, Math.round(yLo));
+          ctx.stroke();
+
+          // Candlestick Body
+          ctx.fillStyle = cCol;
+          ctx.fillRect(Math.round(cx - cWidth / 2), Math.round(yTop), Math.round(cWidth), Math.round(bHeight));
+          ctx.strokeStyle = cCol;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(cx - cWidth / 2) + 0.5, Math.round(yTop) + 0.5, Math.round(cWidth) - 1, Math.round(bHeight) - 1);
+        });
+      } else {
+        // OHLC Bar Chart
+        var barTick = Math.max(2, Math.min(7, (iw / numBuckets) * 0.36));
+        candles.forEach(function (c) {
+          var cx = Math.round(X(c.time));
+          var cUp = c.close >= c.open;
+          var cCol = cUp ? C.up : C.down;
+          var yHi = Math.round(Y(c.high));
+          var yLo = Math.round(Y(c.low));
+          var yOpen = Math.round(Y(c.open));
+          var yClose = Math.round(Y(c.close));
+
+          // Vertical Backbone Line (High to Low)
+          ctx.beginPath();
+          ctx.strokeStyle = cCol;
+          ctx.lineWidth = 1.8;
+          ctx.moveTo(cx, yHi);
+          ctx.lineTo(cx, yLo);
+          ctx.stroke();
+
+          // Left Tick: Open
+          ctx.beginPath();
+          ctx.moveTo(cx - barTick, yOpen);
+          ctx.lineTo(cx, yOpen);
+          ctx.stroke();
+
+          // Right Tick: Close
+          ctx.beginPath();
+          ctx.moveTo(cx, yClose);
+          ctx.lineTo(cx + barTick, yClose);
+          ctx.stroke();
+        });
+      }
+    } else {
+      // Default: AREA (Line / Monotone Cubic Spline Area Fill)
+      var g = ctx.createLinearGradient(0, pt, 0, pt + ih);
+      g.addColorStop(0, up ? 'rgba(33,134,83,0.26)' : 'rgba(198,75,75,0.26)');
+      g.addColorStop(1, up ? 'rgba(33,134,83,0.02)' : 'rgba(198,75,75,0.02)');
+      ctx.beginPath(); splinePath(ctx, pts); ctx.lineTo(head.x, pt + ih); ctx.lineTo(pts[0].x, pt + ih); ctx.closePath();
+      ctx.fillStyle = g; ctx.fill();
+      ctx.save(); ctx.beginPath(); splinePath(ctx, pts);
+      ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+    }
 
     // Live price tag on the right axis
     badge(ctx, fmtRupee(cur), W - pr + 4, Y(cur), 'left', col, '#fff', 11);
@@ -626,8 +729,8 @@ function getMovementIntensity(pctChange) {
       bgClass: `bg-pos-${level}`,
       badgeStyle: level === 'xl' ? 'background: #15803D; color: #FFFFFF; font-weight: 900;'
         : level === 'lg' ? 'background: #16A34A; color: #FFFFFF; font-weight: 800;'
-        : level === 'md' ? 'background: #DCFCE7; color: #166534; font-weight: 800; border: 1px solid #86EFAC;'
-        : 'background: #F0FDF4; color: #15803D; font-weight: 700; border: 1px solid #BBF7D0;',
+          : level === 'md' ? 'background: #DCFCE7; color: #166534; font-weight: 800; border: 1px solid #86EFAC;'
+            : 'background: #F0FDF4; color: #15803D; font-weight: 700; border: 1px solid #BBF7D0;',
       isUp: true,
       isDown: false,
       isNeutral: false,
@@ -639,8 +742,8 @@ function getMovementIntensity(pctChange) {
       bgClass: `bg-neg-${level}`,
       badgeStyle: level === 'xl' ? 'background: #B91C1C; color: #FFFFFF; font-weight: 900;'
         : level === 'lg' ? 'background: #DC2626; color: #FFFFFF; font-weight: 800;'
-        : level === 'md' ? 'background: #FEE2E2; color: #991B1B; font-weight: 800; border: 1px solid #FCA5A5;'
-        : 'background: #FEF2F2; color: #B91C1C; font-weight: 700; border: 1px solid #FECACA;',
+          : level === 'md' ? 'background: #FEE2E2; color: #991B1B; font-weight: 800; border: 1px solid #FCA5A5;'
+            : 'background: #FEF2F2; color: #B91C1C; font-weight: 700; border: 1px solid #FECACA;',
       isUp: false,
       isDown: true,
       isNeutral: false,
@@ -819,9 +922,9 @@ function getSharedAudioContext() {
       }
     }
     if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-      sharedAudioCtx.resume().catch(() => {});
+      sharedAudioCtx.resume().catch(() => { });
     }
-  } catch (e) {}
+  } catch (e) { }
   return sharedAudioCtx;
 }
 
@@ -833,6 +936,122 @@ function getSharedAudioContext() {
     }, { once: false, passive: true });
   }
 });
+
+function playBroadcastNewsStinger(ctx, category = 'SECTOR', volumeScale = 1.0) {
+  try {
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(Math.min(1, Math.max(0.05, volumeScale)), now);
+    master.connect(ctx.destination);
+
+    // LAYER 1: Studio Sub-Bass Impact Drop (74Hz -> 28Hz)
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(74, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+    subGain.gain.setValueAtTime(0.45, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    sub.connect(subGain);
+    subGain.connect(master);
+    sub.start(now);
+    sub.stop(now + 0.9);
+
+    // LAYER 2: Authentic Newsroom Teleprinter Burst (10 micro-clicks over 0.55s)
+    const bufferSize = Math.floor(ctx.sampleRate * 0.018);
+    const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+    for (let i = 0; i < 10; i++) {
+      const t = now + 0.04 + i * 0.052;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2600 + (i % 2) * 500, t);
+      bp.Q.setValueAtTime(4.0, t);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.18, t);
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(master);
+      src.start(t);
+    }
+
+    // LAYER 3: 3-Note Broadcast Studio Motif (Category-Aware)
+    const motifs = {
+      MACRO: [466.16, 698.46, 932.33],
+      SECTOR: [523.25, 659.25, 783.99],
+      RUMOR: [440.00, 622.25, 587.33],
+      FACT_CHECK: [587.33, 880.00, 1174.66],
+      REAL_WORLD: [493.88, 739.99, 987.77]
+    };
+    const key = (category || 'SECTOR').toUpperCase();
+    const notes = motifs[key] || motifs.SECTOR;
+    notes.forEach((freq, idx) => {
+      const t = now + 0.22 + idx * 0.14;
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      harm.frequency.setValueAtTime(freq * 2, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(idx === 2 ? 0.28 : 0.20, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (idx === 2 ? 1.15 : 0.38));
+      osc.connect(g);
+      harm.connect(g);
+      g.connect(master);
+      osc.start(t);
+      harm.start(t);
+      osc.stop(t + 1.2);
+      harm.stop(t + 1.2);
+    });
+  } catch (e) { }
+}
+
+function playStudioWoodblockTick(secondLeft) {
+  try {
+    if (latestState && latestState.gameState && latestState.gameState.audioSettings && latestState.gameState.audioSettings.muted) return;
+    const ctx = getSharedAudioContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    const baseFreq = secondLeft <= 1 ? 1046.5 : 880;
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.06);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } catch (e) { }
+}
+
+function playImpactLockInGong() {
+  try {
+    if (latestState && latestState.gameState && latestState.gameState.audioSettings && latestState.gameState.audioSettings.muted) return;
+    const ctx = getSharedAudioContext();
+    const now = ctx.currentTime;
+    [196.00, 392.00, 783.99].forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(idx === 0 ? 0.25 : 0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.35);
+    });
+  } catch (e) { }
+}
 
 function playInstitutionalSound(cueName) {
   try {
@@ -988,6 +1207,7 @@ function playInstitutionalSound(cueName) {
         osc.start(now + 0.15 + i * 0.32);
         osc.stop(now + 0.15 + i * 0.32 + 0.3);
       }
+      playBroadcastNewsStinger(ctx, window.__activeNewsCategory || 'SECTOR', 0.9);
     } else if (cueName === 'circuit_alarm' || cueName === 'emergency_klaxon') {
       // Oscillating urgent 6-burst two-tone klaxon
       for (let i = 0; i < 6; i++) {
@@ -1261,640 +1481,14 @@ function getAutoCredentials(paramVal, allParams) {
   return null;
 }
 
-// ==========================================
-// 1.9 EXECUTIVE INTERACTIVE SHOWCASE ENGINE (HOD PREVIEW)
-// ==========================================
-const MOCK_COMPANIES_BASE = [
-  { ticker: "RELIANCE", name: "Reliance Industries", sector: "Energy & Conglomerate", price: 2950, basePrice: 2950, lot_presets: [1, 5, 10] },
-  { ticker: "TATAMOTORS", name: "Tata Motors Passenger & Commercial", sector: "Automobile", price: 980, basePrice: 980, lot_presets: [5, 15, 30] },
-  { ticker: "MARUTI", name: "Maruti Suzuki India", sector: "Automobile", price: 12400, basePrice: 12400, lot_presets: [1, 2, 5] },
-  { ticker: "M&M", name: "Mahindra & Mahindra", sector: "Automobile", price: 2850, basePrice: 2850, lot_presets: [2, 5, 10] },
-  { ticker: "TCS", name: "Tata Consultancy Services", sector: "IT", price: 4150, basePrice: 4150, lot_presets: [1, 5, 10] },
-  { ticker: "INFY", name: "Infosys", sector: "IT", price: 1880, basePrice: 1880, lot_presets: [5, 10, 25] },
-  { ticker: "HDFCBANK", name: "HDFC Bank", sector: "Banking", price: 1680, basePrice: 1680, lot_presets: [5, 15, 30] },
-  { ticker: "ICICIBANK", name: "ICICI Bank", sector: "Banking", price: 1240, basePrice: 1240, lot_presets: [5, 15, 30] },
-  { ticker: "SBIN", name: "State Bank of India", sector: "Banking", price: 820, basePrice: 820, lot_presets: [10, 25, 50] },
-  { ticker: "BAJFINANCE", name: "Bajaj Finance", sector: "Banking", price: 7200, basePrice: 7200, lot_presets: [1, 3, 5] },
-  { ticker: "LT", name: "Larsen & Toubro", sector: "Infrastructure", price: 3600, basePrice: 3600, lot_presets: [2, 5, 10] },
-  { ticker: "AIRTEL", name: "Bharti Airtel", sector: "Telecom", price: 1550, basePrice: 1550, lot_presets: [5, 10, 25] },
-  { ticker: "ITC", name: "ITC Limited", sector: "FMCG", price: 490, basePrice: 490, lot_presets: [20, 50, 100] },
-  { ticker: "HINDUNILVR", name: "Hindustan Unilever", sector: "FMCG", price: 2750, basePrice: 2750, lot_presets: [2, 5, 10] },
-  { ticker: "SUNPHARMA", name: "Sun Pharmaceutical Industries", sector: "Healthcare", price: 1720, basePrice: 1720, lot_presets: [5, 10, 20] },
-  { ticker: "NTPC", name: "NTPC Limited", sector: "Energy & Power", price: 410, basePrice: 410, lot_presets: [25, 50, 100] },
-  { ticker: "POWERGRID", name: "Power Grid Corporation", sector: "Energy & Power", price: 340, basePrice: 340, lot_presets: [25, 50, 100] },
-  { ticker: "TATASTEEL", name: "Tata Steel", sector: "Metals", price: 165, basePrice: 165, lot_presets: [50, 100, 200] },
-  { ticker: "JSWSTEEL", name: "JSW Steel", sector: "Metals", price: 980, basePrice: 980, lot_presets: [10, 20, 50] },
-  { ticker: "TITAN", name: "Titan Company", sector: "Consumer & Luxury", price: 3450, basePrice: 3450, lot_presets: [2, 5, 10] }
-];
-
-class MockEngine {
-  constructor() {
-    this.companies = MOCK_COMPANIES_BASE.map(function(c, i) {
-      var base = c.price;
-      var history = [];
-      var p = base * 0.985;
-      for (var h = 0; h < 14; h++) {
-        p += (Math.sin(h + i) * 0.005 + 0.001) * base;
-        history.push(Number(p.toFixed(2)));
-      }
-      history.push(base);
-      return Object.assign({}, c, {
-        price: base,
-        currentPrice: base,
-        basePrice: base,
-        base_price: base,
-        dayOpenPrice: base,
-        change: 0,
-        changePercent: 0,
-        high: Math.max.apply(null, history),
-        low: Math.min.apply(null, history),
-        volume: 15400 + i * 1250,
-        priceHistory: history,
-        isHalted: false,
-        isEnabled: true,
-        lotPresets: c.lot_presets,
-        fundamentals: {
-          market_cap: '₹' + (base * 12).toFixed(0) + ' Cr',
-          summary: c.name + ' leading constituent in ' + c.sector + '.'
-        }
-      });
-    });
-
-    const teamNames = [
-      'Dalal Street Titans', 'Bullish Bears', 'Alpha Hedge', 'Quantum Traders',
-      'Apex Capital', 'Vanguard Vipers', 'Sterling Bulls', 'Maverick Fund',
-      'Zenith Asset Mgmt', 'Phoenix Wealth', 'Starlight Equity', 'Omega Syndicate',
-      'Matrix Capital', 'Falcon Traders', 'Centurion Wealth', 'Ironclad Asset'
-    ];
-
-    this.teams = teamNames.map(function(name, idx) {
-      return {
-        id: 'team' + (idx + 1),
-        username: 'team' + (idx + 1),
-        name: name,
-        startingCash: 500000,
-        cash: 500000,
-        portfolioValue: 500000,
-        netWorth: 500000,
-        holdings: idx === 0 ? { TATAMOTORS: 30, TCS: 10 } : {},
-        avgBuyPrice: idx === 0 ? { TATAMOTORS: 975, TCS: 4120 } : {},
-        realizedPnL: 0,
-        unrealizedPnL: 0,
-        tradesCount: idx === 0 ? 2 : 0,
-        rank: idx + 1
-      };
-    });
-
-    this.recalcTeam(this.teams[0]);
-
-    this.gameState = {
-      eventId: 'EVT_DEMO_SHOWCASE',
-      stateVersion: 1,
-      title: 'The Trading Floor Championship',
-      subtitle: 'BBA Department • Annual Stock Simulation',
-      institution: 'Gujarat Technological University',
-      status: 'LIVE',
-      isPaused: false,
-      configLocked: true,
-      isEventLocked: true,
-      currentDay: 1,
-      totalDays: 3,
-      day: 1,
-      round: 1,
-      elapsedSeconds: 340,
-      dayDurationSeconds: 1800,
-      roundDurationSeconds: 1800,
-      currentEventIndex: 0,
-      startingCash: 500000,
-      transactionFeeBps: 10,
-      circuitBreakerPercent: 20,
-      riskProfile: 'BALANCED',
-      pausePolicy: 'TRADING_TIME',
-      newsHistory: [
-        {
-          id: 'news_demo_1',
-          headline: 'RBI Monetary Policy: Repo Rates Retained at 6.5%, Liquidity Infusion Approved',
-          explanation: 'Accommodative banking stance drives immediate institutional demand across blue-chip financials and manufacturing.',
-          trafficLight: 'GOOD',
-          eventType: 'MACRO PULSE',
-          day: 1,
-          timestamp: new Date().toISOString()
-        }
-      ],
-      circuitBreakers: {},
-      projectorState: { boardPage: 1, isBoardPaused: false, autoCycleSeconds: 8 }
-    };
-  }
-
-  recalcTeam(team) {
-    var holdingsVal = 0;
-    var unrealized = 0;
-    for (var ticker in (team.holdings || {})) {
-      var qty = team.holdings[ticker] || 0;
-      if (qty > 0) {
-        var c = this.companies.find(function(stock) { return stock.ticker === ticker; });
-        var curPrice = c ? c.price : 0;
-        holdingsVal += curPrice * qty;
-        var avg = (team.avgBuyPrice && team.avgBuyPrice[ticker]) || curPrice;
-        unrealized += (curPrice - avg) * qty;
-      }
-    }
-    team.portfolioValue = Number((team.cash + holdingsVal).toFixed(2));
-    team.netWorth = team.portfolioValue;
-    team.unrealizedPnL = Number(unrealized.toFixed(2));
-  }
-
-  getState(role, teamId) {
-    if (!teamId) teamId = 'team1';
-    var enabled = this.companies.filter(function(c) { return c.isEnabled !== false; });
-    var targetTeam = this.teams.find(function(t) { return t.id === teamId || t.username === teamId; }) || this.teams[0];
-
-    var allocations = {};
-    allocations[targetTeam.id] = { "Automobile": 2.9, "IT": 4.1, "CASH": 93.0 };
-
-    var leaderboard = this.teams.map(function(t, idx) {
-      return {
-        id: t.id,
-        name: t.name,
-        members: 'Student ' + (idx * 2 + 1) + ', Student ' + (idx * 2 + 2),
-        cash: t.cash,
-        holdingsValue: t.portfolioValue - t.cash,
-        netWorth: t.netWorth,
-        pnl: t.netWorth - 1000000,
-        pnlPct: Number((((t.netWorth - 1000000) / 1000000) * 100).toFixed(2)),
-        tradeCount: t.tradesCount || 0,
-        rank: idx + 1
-      };
-    });
-
-    var newsEvents = [
-      {
-        id: 'news_demo_1',
-        event_id: 'news_demo_1',
-        headline: 'RBI Monetary Policy: Repo Rates Retained at 6.5%, Liquidity Infusion Approved',
-        simple_explanation: 'Accommodative banking stance drives immediate institutional demand across blue-chip financials and manufacturing.',
-        article: 'Accommodative banking stance drives immediate institutional demand across blue-chip financials and manufacturing.',
-        status: 'PUBLISHED',
-        triggered: true,
-        trigger_second: 180,
-        day: 1,
-        type: 'MACRO PULSE',
-        timestamp: new Date().toISOString()
-      },
-      {
-        id: 'news_demo_2',
-        event_id: 'news_demo_2',
-        headline: 'Automotive Production PLI Incentives Extended for Commercial Vehicle Exporters',
-        simple_explanation: 'Heavy commercial vehicle manufacturers gain margin headroom with accelerated fiscal benefits.',
-        article: 'Heavy commercial vehicle manufacturers gain margin headroom with accelerated fiscal benefits.',
-        status: 'SCHEDULED',
-        triggered: false,
-        trigger_second: 600,
-        day: 1,
-        type: 'SECTOR SHOCK',
-        timestamp: new Date().toISOString()
-      }
-    ];
-
-    var recentTrades = [
-      {
-        teamName: 'Dalal Street Titans',
-        ticker: 'TATAMOTORS',
-        type: 'BUY',
-        quantity: 30,
-        price: 980,
-        time: '05:22'
-      },
-      {
-        teamName: 'Bullish Bears',
-        ticker: 'HDFCBANK',
-        type: 'BUY',
-        quantity: 20,
-        price: 1680,
-        time: '04:50'
-      }
-    ];
-
-    return {
-      type: 'TICK_UPDATE',
-      scenarioMode: 'demo',
-      serverTimeMs: Date.now(),
-      soundConsoleConnected: true,
-      gameState: Object.assign({}, this.gameState, {
-        teams: this.teams,
-        companies: enabled
-      }),
-      companies: enabled,
-      allCompaniesUniverse: this.companies,
-      leaderboard: leaderboard,
-      newsEvents: newsEvents,
-      allScheduledNews: newsEvents,
-      recentTrades: recentTrades,
-      team: role === 'TRADER' ? targetTeam : undefined,
-      marketIndices: {
-        NIFTY_TF20: { value: 24350.25, change: 112.50, changePercent: 0.46 },
-        BANK_TF: { value: 52180.10, change: 310.20, changePercent: 0.60 },
-        IT_TF: { value: 41920.40, change: -45.10, changePercent: -0.11 },
-        AUTO_TF: { value: 25410.80, change: 185.30, changePercent: 0.73 }
-      },
-      teamSectorAllocations: allocations
-    };
-  }
-
-  exportSnapshot() {
-    return {
-      lastTickAtMs: this.lastTickAtMs || Date.now(),
-      gameState: this.gameState,
-      companies: this.companies,
-      teams: this.teams
-    };
-  }
-
-  ImportSnapshot(snap) {
-    if (!snap || !snap.gameState) return;
-    if ((snap.gameState.stateVersion || 0) < (this.gameState.stateVersion || 0)) return;
-    this.lastTickAtMs = snap.lastTickAtMs || Date.now();
-    this.gameState = Object.assign({}, this.gameState, snap.gameState);
-    if (Array.isArray(snap.companies)) this.companies = snap.companies;
-    if (Array.isArray(snap.teams)) this.teams = snap.teams;
-  }
-
-  stepSingleTick() {
-    this.gameState.elapsedSeconds += 2;
-    this.gameState.stateVersion = (this.gameState.stateVersion || 1) + 1;
-    if (this.gameState.isPaused || this.gameState.status !== 'LIVE') return;
-
-    const marketZ = (Math.random() - 0.50) * 2;
-    for (var i = 0; i < this.companies.length; i++) {
-      var c = this.companies[i];
-      if (c && c.isEnabled !== false && !c.isHalted) {
-        var idio = (Math.random() - 0.50) * 2;
-        var pctMove = (marketZ * 0.0015) + (idio * 0.0045);
-        c.price = Number(Math.max(1, c.price * Math.exp(pctMove)).toFixed(2));
-        c.currentPrice = c.price;
-        var openRef = c.dayOpenPrice || c.basePrice || c.price;
-        c.change = Number((c.price - openRef).toFixed(2));
-        c.changePercent = Number(((c.change / openRef) * 100).toFixed(2));
-        c.high = Math.max(c.high || c.price, c.price);
-        c.low = Math.min(c.low || c.price, c.price);
-        if (!Array.isArray(c.priceHistory)) c.priceHistory = [openRef];
-        c.priceHistory.push(c.price);
-        if (c.priceHistory.length > 60) c.priceHistory.shift();
-        c.history = c.priceHistory.map(function(val, idx) {
-          return { time: idx * 2, price: val };
-        });
-      }
-    }
-    for (var tIdx = 0; tIdx < this.teams.length; tIdx++) {
-      this.recalcTeam(this.teams[tIdx]);
-    }
-  }
-
-  catchUpElapsedTicks() {
-    var now = Date.now();
-    if (!this.lastTickAtMs) {
-      this.lastTickAtMs = now;
-      return;
-    }
-    if (this.gameState.isPaused || this.gameState.status !== 'LIVE') {
-      this.lastTickAtMs = now;
-      return;
-    }
-    var missedSteps = Math.min(300, Math.floor((now - this.lastTickAtMs) / 2000));
-    if (missedSteps > 0) {
-      for (var s = 0; s < missedSteps; s++) {
-        this.stepSingleTick();
-      }
-      this.lastTickAtMs = now;
-    }
-  }
-
-  tick() {
-    var now = Date.now();
-    if (!this.lastTickAtMs) this.lastTickAtMs = now - 2000;
-    var steps = Math.max(1, Math.min(30, Math.floor((now - this.lastTickAtMs) / 2000)));
-    this.lastTickAtMs = now;
-    for (var s = 0; s < steps; s++) {
-      this.stepSingleTick();
-    }
-    if (typeof crossTabChannel !== 'undefined' && crossTabChannel) {
-      try {
-        crossTabChannel.postMessage({
-          type: 'DEMO_STATE_SYNC',
-          snapshot: this.exportSnapshot()
-        });
-      } catch (e) {}
-    }
-  }
-
-  handleClientMessage(data, socket) {
-    var action = data.action;
-
-    if (action === 'LOGIN') {
-      var u = (data.username || '').toLowerCase().trim();
-      var role = 'TRADER';
-      var id = 'team1';
-      var name = 'Dalal Street Titans';
-
-      if (u === 'host') { role = 'HOST'; id = 'host'; name = 'Master Control'; }
-      else if (u === 'projector') { role = 'PROJECTOR'; id = 'PROJECTOR'; name = 'Main Stage Projector'; }
-      else if (u === 'sound') { role = 'SOUND_CONSOLE'; id = 'SOUND_CONSOLE'; name = 'Hall Sound System'; }
-      else if (u === 'winner') { role = 'WINNER_DISPLAY'; id = 'WINNER_DISPLAY'; name = 'Winner Presentation Stage'; }
-      else if (u.indexOf('team') === 0) { id = u; var t = this.teams.find(function(team) { return team.id === u; }); if (t) name = t.name; }
-
-      socket.sendBack({
-        type: 'LOGIN_SUCCESS',
-        session_token: 'demo_token_' + id,
-        role: role,
-        id: id,
-        name: name,
-        initialState: this.getState(role, id)
-      });
-      return;
-    }
-
-    if (action === 'RESUME_SESSION') {
-      socket.sendBack({
-        type: 'LOGIN_SUCCESS',
-        session_token: data.session_token || 'demo_token_host',
-        role: currentRole || 'HOST',
-        id: 'host',
-        name: 'Master Control',
-        initialState: this.getState(currentRole || 'HOST', 'team1')
-      });
-      return;
-    }
-
-    if (action === 'LOGOUT') {
-      return;
-    }
-
-    if (action === 'ORDER') {
-      var ticker = data.ticker;
-      var type = data.type;
-      var quantity = data.quantity;
-      var stock = this.companies.find(function(c) { return c.ticker === ticker; });
-      var team = this.teams[0];
-
-      if (!stock) {
-        socket.sendBack({ type: 'ORDER_REJECTED', reason: 'Unknown stock ticker: ' + ticker });
-        return;
-      }
-      if (stock.isHalted) {
-        socket.sendBack({ type: 'ORDER_REJECTED', reason: 'Trading is halted on ' + ticker + ' due to circuit breaker.' });
-        return;
-      }
-      var qty = parseInt(quantity, 10);
-      if (isNaN(qty) || qty <= 0) {
-        socket.sendBack({ type: 'ORDER_REJECTED', reason: 'Invalid order quantity specified.' });
-        return;
-      }
-
-      if (type === 'BUY') {
-        var cost = stock.price * qty;
-        if (team.cash < cost) {
-          socket.sendBack({ type: 'ORDER_REJECTED', reason: 'Insufficient cash. Needed ₹' + cost.toFixed(2) + ', available ₹' + team.cash.toFixed(2) + '.' });
-          return;
-        }
-        team.cash -= cost;
-        team.holdings[ticker] = (team.holdings[ticker] || 0) + qty;
-        team.avgBuyPrice[ticker] = stock.price;
-        team.tradesCount++;
-        this.recalcTeam(team);
-        socket.sendBack({ type: 'ORDER_FILLED', orderType: 'BUY', ticker: ticker, quantity: qty, price: stock.price, totalImpact: cost });
-        socket.sendBack(this.getState('TRADER', team.id));
-      } else if (type === 'SELL') {
-        var cur = team.holdings[ticker] || 0;
-        if (cur < qty) {
-          socket.sendBack({ type: 'ORDER_REJECTED', reason: 'Insufficient shares. You hold ' + cur + ' of ' + ticker + ', tried to sell ' + qty + '.' });
-          return;
-        }
-        var credit = stock.price * qty;
-        team.cash += credit;
-        team.holdings[ticker] -= qty;
-        team.tradesCount++;
-        this.recalcTeam(team);
-        socket.sendBack({ type: 'ORDER_FILLED', orderType: 'SELL', ticker: ticker, quantity: qty, price: stock.price, totalImpact: credit });
-        socket.sendBack(this.getState('TRADER', team.id));
-      }
-      return;
-    }
-
-    if (action === 'LIQUIDATE_ALL') {
-      var teamToLiq = this.teams[0];
-      var totalCredit = 0;
-      var count = 0;
-      for (var tickKey in (teamToLiq.holdings || {})) {
-        var hQty = teamToLiq.holdings[tickKey] || 0;
-        if (hQty > 0) {
-          var sStock = this.companies.find(function(c) { return c.ticker === tickKey; });
-          totalCredit += (sStock ? sStock.price : 0) * hQty;
-          teamToLiq.holdings[tickKey] = 0;
-          count++;
-        }
-      }
-      teamToLiq.cash += totalCredit;
-      this.recalcTeam(teamToLiq);
-      socket.sendBack({ type: 'PORTFOLIO_LIQUIDATED', tradesCount: count, totalNetCredit: totalCredit });
-      socket.sendBack(this.getState('TRADER', teamToLiq.id));
-      return;
-    }
-
-    if (action === 'HOST_PAUSE') {
-      this.gameState.isPaused = true;
-      this.gameState.status = 'PAUSED';
-      socket.sendBack({ type: 'MARKET_PAUSED', pauseMode: data.pauseMode || 'SOFT' });
-      socket.sendBack(this.getState(currentRole || 'HOST'));
-      return;
-    }
-
-    var self = this;
-    if (action === 'HOST_RESUME_COUNTDOWN') {
-      socket.sendBack({ type: 'COUNTDOWN_TARGET', targetTimestampMs: Date.now() + 3200, remainingSeconds: 3 });
-      setTimeout(function() {
-        self.gameState.isPaused = false;
-        self.gameState.status = 'LIVE';
-        socket.sendBack({ type: 'MARKET_RESUMED' });
-        socket.sendBack(self.getState(currentRole || 'HOST'));
-      }, 3200);
-      return;
-    }
-
-    if (action === 'HOST_TRIGGER_NEWS' || action === 'HOST_PUBLISH_NEWS_NOW') {
-      var item = data.news || {
-        id: 'news_' + Date.now(),
-        headline: data.headline || 'Institutional Block Deal Shock: Heavy Volume Surge',
-        explanation: data.explanation || 'Large domestic institutions execute portfolio rebalancing, injecting high liquidity across sectors.',
-        trafficLight: data.trafficLight || 'GOOD',
-        eventType: data.eventType || 'INSTITUTIONAL WIRE',
-        day: this.gameState.currentDay || 1,
-        timestamp: new Date().toISOString()
-      };
-      this.gameState.newsHistory.unshift(item);
-      var s1 = this.companies[Math.floor(Math.random() * this.companies.length)];
-      if (s1) { s1.price = Number((s1.price * 1.05).toFixed(2)); }
-      socket.sendBack({ type: 'NEWS_FLASH', news: item });
-      socket.sendBack(this.getState(currentRole || 'HOST'));
-      return;
-    }
-
-    if (action === 'HOST_UNHALT_STOCK') {
-      var uStock = this.companies.find(function(c) { return c.ticker === data.ticker; });
-      if (uStock) uStock.isHalted = false;
-      socket.sendBack(this.getState(currentRole || 'HOST'));
-      return;
-    }
-
-    if (action === 'HOST_TOGGLE_SHARE') {
-      var tStock = this.companies.find(function(c) { return c.ticker === data.ticker; });
-      if (tStock) tStock.isEnabled = !tStock.isEnabled;
-      socket.sendBack(this.getState(currentRole || 'HOST'));
-      return;
-    }
-
-    if (action === 'HOST_NEXT_DAY' || action === 'HOST_FINALIZE_DAY') {
-      var oldD = this.gameState.currentDay || 1;
-      this.gameState.currentDay = oldD + 1;
-      this.gameState.day = this.gameState.currentDay;
-      socket.sendBack({ type: 'DAY_TRANSITION', oldDay: oldD, newDay: this.gameState.currentDay });
-      socket.sendBack(this.getState(currentRole || 'HOST'));
-      return;
-    }
-
-    if (action === 'PROJECTOR_PAGE_NAV') {
-      this.gameState.projectorState.boardPage = data.page || 1;
-      socket.sendBack({ type: 'PROJECTOR_STATE_UPDATE', projectorState: this.gameState.projectorState });
-      return;
-    }
-
-    if (action === 'PROJECTOR_TOGGLE_BOARD_PAUSE') {
-      this.gameState.projectorState.isBoardPaused = !this.gameState.projectorState.isBoardPaused;
-      socket.sendBack({ type: 'PROJECTOR_STATE_UPDATE', projectorState: this.gameState.projectorState });
-      return;
-    }
-
-    if (action === 'HOST_TEST_SOUND_CUE') {
-      playInstitutionalSound(data.cueName);
-      return;
-    }
-  }
-}
-
-class MockWebSocket {
-  constructor(engine) {
-    this.engine = engine;
-    this.readyState = 1;
-    var self = this;
-    setTimeout(function() {
-      if (self.onopen) self.onopen();
-    }, 40);
-  }
-  send(raw) {
-    try {
-      var data = JSON.parse(raw);
-      var self = this;
-      this.engine.handleClientMessage(data, {
-        sendBack: function(msg) {
-          if (self.onmessage) {
-            self.onmessage({ data: JSON.stringify(msg) });
-          }
-        }
-      });
-    } catch (e) {
-      console.warn('[MOCK WS MSG ERROR]', e);
-    }
-  }
-  close() {
-    this.readyState = 3;
-    if (this.onclose) this.onclose();
-  }
-}
-
-let isDemoMode = false;
-let mockEngineInstance = null;
-
-const crossTabChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ttf_simulation_sync_v1') : null;
-if (crossTabChannel) {
-  crossTabChannel.onmessage = function(ev) {
-    if (ev.data && ev.data.type === 'DEMO_STATE_SYNC' && mockEngineInstance) {
-      mockEngineInstance.ImportSnapshot(ev.data.snapshot);
-      if (typeof renderCurrentView === 'function') renderCurrentView();
-    }
-  };
-}
-
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-  document.addEventListener('visibilitychange', function() {
+  document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
-      if (ws && ws.readyState === WebSocket.OPEN && typeof sessionToken === 'string' && sessionToken && !isDemoMode) {
+      if (ws && ws.readyState === WebSocket.OPEN && typeof sessionToken === 'string' && sessionToken) {
         ws.send(JSON.stringify({ action: 'GET_STATE', session_token: sessionToken }));
-      } else if (mockEngineInstance) {
-        mockEngineInstance.catchUpElapsedTicks();
-        if (typeof renderCurrentView === 'function') renderCurrentView();
       }
     }
   });
-}
-
-function activateDemoShowcaseMode(preselectedRole) {
-  const isGhPages = typeof location !== 'undefined' && (location.hostname.includes('github.io') || new URLSearchParams(location.search).get('demo') === '1');
-  if (!isGhPages) return;
-  if (!mockEngineInstance) {
-    mockEngineInstance = new MockEngine();
-  }
-  isDemoMode = true;
-
-  var demoBanner = document.getElementById('ttfDemoBanner');
-  if (demoBanner) demoBanner.classList.remove('hidden');
-  var quickAccessCard = document.getElementById('demoQuickAccessCard');
-  if (quickAccessCard) quickAccessCard.classList.remove('hidden');
-
-  ws = new MockWebSocket(mockEngineInstance);
-  attachWebSocketEvents();
-
-  if (preselectedRole) {
-    launchDemoRole(preselectedRole);
-  }
-}
-
-function launchDemoRole(role) {
-  if (!isDemoMode) activateDemoShowcaseMode();
-  getSharedAudioContext();
-
-  currentRole = role;
-  isLoggedIn = true;
-  sessionToken = 'demo_token_' + role.toLowerCase();
-  sessionStorage.setItem('ttf_session_token', sessionToken);
-
-  ['Host', 'Projector', 'Trader', 'Winner', 'Sound'].forEach(function(name) {
-    var el = document.getElementById('demoPill' + name);
-    if (el) el.classList.remove('active');
-  });
-  var pillKey = role === 'SOUND_CONSOLE' ? 'Sound' : role === 'WINNER_DISPLAY' ? 'Winner' : role.charAt(0) + role.slice(1).toLowerCase();
-  var activePill = document.getElementById('demoPill' + pillKey);
-  if (activePill) activePill.classList.add('active');
-
-  switchSpaView(role);
-  if (mockEngineInstance) {
-    handleStateUpdate(mockEngineInstance.getState(role, 'team1'));
-  }
-}
-
-function exitDemoMode() {
-  sessionToken = null;
-  sessionStorage.removeItem('ttf_session_token');
-  currentRole = null;
-  isLoggedIn = false;
-  switchSpaView(null);
-  var quickAccessCard = document.getElementById('demoQuickAccessCard');
-  if (quickAccessCard) quickAccessCard.classList.remove('hidden');
-}
-
-function hideDemoOverlays() {
-  var demoBanner = document.getElementById('ttfDemoBanner');
-  if (demoBanner) demoBanner.classList.add('hidden');
-  var quickAccessCard = document.getElementById('demoQuickAccessCard');
-  if (quickAccessCard) quickAccessCard.classList.add('hidden');
 }
 
 function openDeveloperInfoModal() {
@@ -1913,11 +1507,6 @@ function closeDeveloperInfoModal() {
 
 window.openDeveloperInfoModal = openDeveloperInfoModal;
 window.closeDeveloperInfoModal = closeDeveloperInfoModal;
-window.launchDemoRole = launchDemoRole;
-window.exitDemoMode = exitDemoMode;
-window.activateDemoShowcaseMode = activateDemoShowcaseMode;
-
-/* Demo ticker interval disabled - production LAN server engine is authoritative */
 
 let reconnectTimerHandle = null;
 
@@ -1935,7 +1524,7 @@ function connectWebSocket() {
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close();
       }
-    } catch (e) {}
+    } catch (e) { }
     ws = null;
   }
 
@@ -1965,7 +1554,6 @@ function connectWebSocket() {
 function attachWebSocketEvents(onOpenHook) {
   ws.onopen = () => {
     if (onOpenHook) onOpenHook();
-    if (!isDemoMode) hideDemoOverlays();
     const connDot = document.getElementById('loginServerConnectionDot');
     const connText = document.getElementById('loginServerConnectionText');
     if (connDot) connDot.style.background = '#10B981';
@@ -2131,6 +1719,14 @@ function attachWebSocketEvents(onOpenHook) {
       playInstitutionalSound('heavy_news_boom');
       // Open the BIG Center-Screen Breaking News Modal immediately with full details!
       openBigBreakingNewsModal(msg.news);
+      const newsObj = msg.news || {};
+      window.__activeNewsCategory = newsObj.type || newsObj.phase || 'SECTOR';
+      const evId = newsObj.event_id || newsObj.id || newsObj.headline;
+      if (evId && window.__lastPlayedNewsCueId !== evId) {
+        window.__lastPlayedNewsCueId = evId;
+        playInstitutionalSound('heavy_news_boom');
+      }
+      openBigBreakingNewsModal(newsObj);
       return;
     }
 
@@ -2304,6 +1900,7 @@ function attachWebSocketEvents(onOpenHook) {
       }
       if (isLoggedIn) {
         playInstitutionalSound('order_placed');
+        playInstitutionalSound('competition_ready');
         const timeStr = formatClock12H(msg.scheduledStartTime);
         showOrderToast(`📅 Event scheduled for ${timeStr}. Waiting room countdown armed.`, true);
       }
@@ -2312,7 +1909,7 @@ function attachWebSocketEvents(onOpenHook) {
 
     if (msg.type === 'EVENT_CONFIG_LOCKED' || msg.type === 'EVENT_CONFIG_LOCKED_ACK') {
       closeLockSetupConfirmModal();
-      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) {}
+      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) { }
 
       if (!latestState) latestState = {};
       if (!latestState.gameState) latestState.gameState = {};
@@ -2396,7 +1993,7 @@ function attachWebSocketEvents(onOpenHook) {
         latestState.gameState.pauseMode = 'NONE';
         latestState.gameState.isAutomaticEnd = isAuto;
         latestState.gameState.concludedReason = msg.reason || (isAuto ? 'TIMER_EXPIRY' : 'MANUAL_HOST_ACTION');
-        latestState.gameState.isConcluded = (msg.day >= (latestState.gameState.totalDays || 3));
+        if (msg.gameState && msg.gameState.isConcluded !== undefined) { latestState.gameState.isConcluded = !!msg.gameState.isConcluded; }
         if (msg.daySnapshot) {
           if (!latestState.gameState.dailyLeaderboards) latestState.gameState.dailyLeaderboards = {};
           latestState.gameState.dailyLeaderboards[`day_${msg.day}`] = msg.daySnapshot;
@@ -2448,7 +2045,7 @@ function attachWebSocketEvents(onOpenHook) {
       playInstitutionalSound('bell_close');
       cancelAuthoritativeCountdown();
       // Safely close all active dialogs & modals across desks
-      ['tradeModal', 'detailsModal', 'fullChartModal', 'liquidateConfirmModal', 'newsFlashModal', 'winnerPodiumModal', 'softPauseOverlay', 'blackoutOverlay'].forEach((id) => {
+      ['tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'softPauseOverlay', 'blackoutOverlay'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -2472,7 +2069,7 @@ function attachWebSocketEvents(onOpenHook) {
       latestState.allScheduledNews = [];
       latestState.newsEvents = [];
       setupInitialized = false;
-      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) {}
+      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) { }
       const hostNewsListReset = document.getElementById('hostNewsList');
       if (hostNewsListReset) {
         hostNewsListReset.innerHTML = '<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No breaking news scheduled for this session. Complete event setup to configure news timeline.</div>';
@@ -2529,7 +2126,7 @@ function attachWebSocketEvents(onOpenHook) {
       latestState.allScheduledNews = [];
       latestState.newsEvents = [];
       setupInitialized = false;
-      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) {}
+      try { localStorage.removeItem('ttf_setup_draft'); } catch (e) { }
       const hostNewsListAck = document.getElementById('hostNewsList');
       if (hostNewsListAck) {
         hostNewsListAck.innerHTML = '<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No breaking news scheduled for this session. Complete event setup to configure news timeline.</div>';
@@ -2609,13 +2206,13 @@ function attachWebSocketEvents(onOpenHook) {
       }
       updateLoginEventStatusBanner(latestState);
       if (currentRole === 'HOST') {
-        const setupEl = document.getElementById('eventSetupView');
         const hostEl = document.getElementById('hostView');
-        if (setupEl) {
-          setupEl.classList.remove('hidden');
-          initOrRestoreEventSetup();
-        }
-        if (hostEl) hostEl.classList.add('hidden');
+        const setupEl = document.getElementById('eventSetupView');
+        if (setupEl) setupEl.classList.add('hidden');
+        if (hostEl) hostEl.classList.remove('hidden');
+        if (typeof switchHostTab === 'function') switchHostTab('event');
+        if (typeof switchSetupSection === 'function') switchSetupSection('details');
+        initOrRestoreEventSetup();
       }
       showOrderToast('🔓 Event setup is now unlocked.', true);
       return;
@@ -2786,7 +2383,7 @@ function logoutTerminal() {
   currentRole = null;
   isLoggedIn = false;
   teamEquityHistory = [];
-  ['softPauseOverlay', 'blackoutOverlay', 'countdownOverlay', 'traderDayCompletedOverlay', 'traderWaitingRoomOverlay', 'waitingRoomOverlay', 'tradeModal', 'detailsModal', 'fullChartModal', 'liquidateConfirmModal', 'newsFlashModal', 'winnerPodiumModal', 'circuitBreakerAlertBanner'].forEach((id) => {
+  ['softPauseOverlay', 'blackoutOverlay', 'countdownOverlay', 'traderDayCompletedOverlay', 'traderWaitingRoomOverlay', 'waitingRoomOverlay', 'tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'circuitBreakerAlertBanner'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
@@ -2801,14 +2398,6 @@ document.getElementById('loginForm').addEventListener('submit', (e) => {
 
   const username = document.getElementById('loginUsername').value;
   const password = document.getElementById('loginPassword').value;
-  if (isDemoMode) {
-    const lower = (username || '').toLowerCase().trim();
-    if (lower === 'host') return launchDemoRole('HOST');
-    if (lower === 'projector') return launchDemoRole('PROJECTOR');
-    if (lower === 'sound') return launchDemoRole('SOUND_CONSOLE');
-    if (lower === 'winner') return launchDemoRole('WINNER_DISPLAY');
-    return launchDemoRole('TRADER');
-  }
   if (!ws || ws.readyState !== WebSocket.OPEN) {
     const errEl = document.getElementById('loginError');
     if (errEl) {
@@ -2841,9 +2430,7 @@ window.addEventListener('keydown', (e) => {
       closeTradeModal();
       return;
     }
-    if (currentRole === 'PROJECTOR') {
-      logoutTerminal();
-    }
+    // ESC never logs out the live Auditorium Projector
     return;
   }
 
@@ -2869,13 +2456,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-function toggleProjectorFullscreen() {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  } else {
-    document.exitFullscreen().catch(() => {});
-  }
-}
 
 // ==========================================
 // 3. UTILITY FORMATTERS
@@ -3092,6 +2672,13 @@ function handleStateUpdate(state) {
 
   const gs = state.gameState || {};
   handleGuidedHostAutoRouting(gs);
+  if (isLoggedIn && (currentRole === 'TRADER' || currentRole === 'PROJECTOR') && gs.activeNewsFlash && gs.activeNewsFlash.reactionEndEpochMs && Date.now() < gs.activeNewsFlash.reactionEndEpochMs) {
+    const activeId = gs.activeNewsFlash.event_id || gs.activeNewsFlash.id || gs.activeNewsFlash.headline;
+    const prevId = lastActiveBannerNews ? (lastActiveBannerNews.event_id || lastActiveBannerNews.id || lastActiveBannerNews.headline) : null;
+    if (activeId && activeId !== prevId) {
+      openBigBreakingNewsModal(gs.activeNewsFlash);
+    }
+  }
   const incomingEventId = gs.eventId || state.eventId;
   const incomingVersion = gs.stateVersion !== undefined ? gs.stateVersion : (state.stateVersion !== undefined ? state.stateVersion : 0);
 
@@ -3102,7 +2689,7 @@ function handleStateUpdate(state) {
       currentProjectorBoardPage = 1;
       cleanupProjectorPaginationTimers();
       const projBoard = document.getElementById('projSceneMarketBoard');
-      if (projBoard) projBoard.innerHTML = '';
+      if (projBoard) { for (let i = 0; i < 8; i++) { const sl = document.getElementById('projCardSlot_' + i); if (sl) sl.classList.add('hidden'); } }
     } else if (currentEventId === null) {
       currentEventId = incomingEventId;
       currentEventStateVersion = incomingVersion;
@@ -3294,10 +2881,10 @@ function dismissTraderDayCompleted() {
   if (banner) {
     banner.classList.remove('hidden');
     const curDay = latestState?.gameState?.currentDay || 1;
-    const bannerText = document.getElementById('traderReadOnlyBannerText');
-    if (bannerText) {
-      bannerText.innerHTML = '<strong>🔒 Day ' + curDay + ' Trading Concluded:</strong> You are in Read-Only Mode. Portfolios and past order history are available to inspect below. Order execution and liquidation are disabled.';
-    }
+    const bannerTitle = document.getElementById('traderReadOnlyBannerTitle');
+    const bannerSub = document.getElementById('traderReadOnlyBannerSub');
+    if (bannerTitle) bannerTitle.textContent = `🔒 Day ${curDay} Trading Concluded • Read-Only Mode`;
+    if (bannerSub) bannerSub.textContent = 'Portfolios and past order history remain available below. Order execution and liquidation are disabled.';
     const btnReopen = document.getElementById('btnReopenDaySummary');
     if (btnReopen) {
       btnReopen.textContent = '📊 Re-open Day ' + curDay + ' Official Standings';
@@ -3397,10 +2984,10 @@ function ensureTraderWaitingRoomTicker() {
   traderWaitingRoomTickerHandle = setInterval(() => {
     if (!latestState || !latestState.gameState) return;
     const gs = latestState.gameState;
-    const isPreEvent = gs.status === 'SCHEDULED' || 
-                       gs.status === 'PRE_EVENT_COUNTDOWN' || 
-                       gs.status === 'NOT_STARTED' ||
-                       (gs.elapsedSeconds === 0 && gs.status !== 'LIVE');
+    const isPreEvent = gs.status === 'SCHEDULED' ||
+      gs.status === 'PRE_EVENT_COUNTDOWN' ||
+      gs.status === 'NOT_STARTED' ||
+      (gs.elapsedSeconds === 0 && gs.status !== 'LIVE');
     if (!isPreEvent) {
       clearInterval(traderWaitingRoomTickerHandle);
       traderWaitingRoomTickerHandle = null;
@@ -3444,14 +3031,13 @@ function renderTraderView(state) {
   document.getElementById('traderDayBadge').textContent = `DAY ${gameState.currentDay} / ${gameState.totalDays}`;
   document.getElementById('traderClock').textContent = formatMMSS(gameState.elapsedSeconds);
 
-  const isTournamentComplete = gameState.isConcluded || 
-                               gameState.status === 'COMPLETED' || 
-                               gameState.status === 'CHAMPIONSHIP_CONCLUDED' || 
-                               gameState.status === 'FINAL_ANALYSIS' ||
-                               (gameState.currentDay >= gameState.totalDays && gameState.status === 'DAY_COMPLETED');
+  const isTournamentComplete = !!(gameState.isConcluded ||
+    gameState.status === 'COMPLETED' ||
+    gameState.status === 'CHAMPIONSHIP_CONCLUDED' ||
+    gameState.status === 'FINAL_ANALYSIS');
 
-  const isWinnerCeremony = (gameState.presentationState && gameState.presentationState.active) || 
-                           (gameState.projectorState && gameState.projectorState.isWinnerActive);
+  const isWinnerCeremony = (gameState.presentationState && gameState.presentationState.active) ||
+    (gameState.projectorState && gameState.projectorState.isWinnerActive);
 
   const statusEl = document.getElementById('traderMarketStatus');
   if (isWinnerCeremony) {
@@ -3506,7 +3092,7 @@ function renderTraderView(state) {
   const blackoutOverlay = document.getElementById('blackoutOverlay');
 
   // Handle Dedicated Day Completed Modal for Traders
-  if (gameState.status === 'DAY_COMPLETED') {
+  if (gameState.status === 'DAY_COMPLETED' && !isTournamentComplete) {
     if (dayCompletedOverlay && !dayCompletedDismissed) {
       dayCompletedOverlay.classList.remove('hidden');
       const badge = document.getElementById('traderDayCompletedBadge');
@@ -3562,11 +3148,11 @@ function renderTraderView(state) {
 
   // Pre-event or tournament-complete lobby management
   const isPreEventTrader = !isTournamentComplete && (
-                           gameState.status === 'SCHEDULED' || 
-                           gameState.status === 'PRE_EVENT_COUNTDOWN' || 
-                           gameState.status === 'STANDBY' ||
-                           gameState.status === 'NOT_STARTED' ||
-                           (gameState.elapsedSeconds === 0 && gameState.status !== 'LIVE' && gameState.status !== 'COUNTDOWN')
+    gameState.status === 'SCHEDULED' ||
+    gameState.status === 'PRE_EVENT_COUNTDOWN' ||
+    gameState.status === 'STANDBY' ||
+    gameState.status === 'NOT_STARTED' ||
+    (gameState.elapsedSeconds === 0 && gameState.status !== 'LIVE' && gameState.status !== 'COUNTDOWN')
   );
 
   if (isTournamentComplete) {
@@ -3680,7 +3266,7 @@ function renderTraderView(state) {
         if (wrStatusText) wrStatusText.textContent = isDayStandby ? `★ Day ${gameState.currentDay} Standby Lobby ★` : '★ Pre-Market Lobby & Desk Briefing ★';
         if (wrTimeDisplay) wrTimeDisplay.textContent = isDayStandby ? `Day ${gameState.currentDay} • Waiting for Host to Open Floor` : 'Awaiting Host Event Schedule / Launch Signal';
         if (wrTimerDisplay) wrTimerDisplay.textContent = 'STANDBY';
-        if (wrTimerNote) wrTimerNote.textContent = isDayStandby 
+        if (wrTimerNote) wrTimerNote.textContent = isDayStandby
           ? `Day ${gameState.currentDay - 1} completed! Your portfolio and cash have carried forward. Please stand by, the host will launch Day ${gameState.currentDay} shortly.`
           : 'Your trading terminal is connected and verified. Review your desk parameters and stand by for host launch.';
         if (dualTimerLabel) dualTimerLabel.textContent = 'STATUS:';
@@ -4059,11 +3645,11 @@ function renderTraderView(state) {
           <!-- Directional Circuit Breaker Banner -->
           ${stock.isHalted ? `
             <div class="badge ${stock.haltDirection === 'UPPER' ? 'cb-halt-banner-upper' : stock.haltDirection === 'LOWER' ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
-              ${stock.haltDirection === 'UPPER' 
-                ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
-                : stock.haltDirection === 'LOWER'
-                ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
-                : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)}) • BUY & SELL HALTED`}
+              ${stock.haltDirection === 'UPPER'
+          ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
+          : stock.haltDirection === 'LOWER'
+            ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
+            : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)}) • BUY & SELL HALTED`}
             </div>
           ` : ''}
 
@@ -4637,6 +4223,26 @@ function closeDetailsModal() {
 }
 
 let activeChartTimeframe = 'TODAY'; // 'TODAY' | 'ALL' | 'day_1' | 'day_2'
+let activeChartType = 'AREA'; // 'AREA' | 'CANDLE' | 'BAR'
+
+function setChartType(type) {
+  if (type !== 'AREA' && type !== 'CANDLE' && type !== 'BAR') type = 'AREA';
+  activeChartType = type;
+  if (typeof window !== 'undefined') window.activeChartType = type;
+  playInstitutionalSound('ui_click');
+
+  const btnArea = document.getElementById('btnChartType_AREA');
+  const btnCandle = document.getElementById('btnChartType_CANDLE');
+  const btnBar = document.getElementById('btnChartType_BAR');
+  if (btnArea) btnArea.className = type === 'AREA' ? 'btn btn-sage' : 'btn btn-outline';
+  if (btnCandle) btnCandle.className = type === 'CANDLE' ? 'btn btn-sage' : 'btn btn-outline';
+  if (btnBar) btnBar.className = type === 'BAR' ? 'btn btn-sage' : 'btn btn-outline';
+
+  if (currentSelectedTickerForChart) {
+    updateFullChartModalData(currentSelectedTickerForChart);
+  }
+}
+window.setChartType = setChartType;
 
 function setChartTimeframe(tf) {
   activeChartTimeframe = tf;
@@ -4650,10 +4256,19 @@ function setChartTimeframe(tf) {
 function openFullChartModal(ticker) {
   currentSelectedTickerForChart = ticker;
   activeChartTimeframe = 'TODAY';
-  updateFullChartModalData(ticker);
-  document.getElementById('fullChartModal').classList.remove('hidden');
+  const modal = document.getElementById('fullChartModal');
+  if (modal) modal.classList.remove('hidden');
   syncBodyModalScrollLock();
   playInstitutionalSound('modal_open');
+
+  updateFullChartModalData(ticker);
+  if (typeof requestAnimationFrame !== 'undefined') {
+    requestAnimationFrame(function () {
+      if (currentSelectedTickerForChart === ticker) {
+        updateFullChartModalData(ticker);
+      }
+    });
+  }
 }
 
 function closeFullChartModal() {
@@ -4689,6 +4304,13 @@ function updateFullChartModalData(ticker) {
   const btnAll = document.getElementById('btnChartTf_ALL');
   if (btnToday) btnToday.className = activeChartTimeframe === 'TODAY' ? 'btn btn-sage' : 'btn btn-outline';
   if (btnAll) btnAll.className = activeChartTimeframe === 'ALL' ? 'btn btn-sage' : 'btn btn-outline';
+
+  const btnArea = document.getElementById('btnChartType_AREA');
+  const btnCandle = document.getElementById('btnChartType_CANDLE');
+  const btnBar = document.getElementById('btnChartType_BAR');
+  if (btnArea) btnArea.className = activeChartType === 'AREA' ? 'btn btn-sage' : 'btn btn-outline';
+  if (btnCandle) btnCandle.className = activeChartType === 'CANDLE' ? 'btn btn-sage' : 'btn btn-outline';
+  if (btnBar) btnBar.className = activeChartType === 'BAR' ? 'btn btn-sage' : 'btn btn-outline';
 
   // Select appropriate dataset and reference price based on selected timeframe
   let chartHistory = stock.history || [];
@@ -4900,21 +4522,149 @@ let projectorBoardAutoFlipInterval = null;
 let currentProjectorActiveScene = 'SCENE_MARKET_BOARD';
 const PROJECTOR_CYCLE_SCENES = ['SCENE_MARKET_BOARD', 'SCENE_INDICES', 'SCENE_STRATEGY', 'SCENE_LEADERBOARD', 'SCENE_NEWS'];
 
+// ========================================== 
+// LIVE AUDIENCE EVENT NARRATIVE & TIMELINE SYNTHESIZER
+// ========================================== 
+function updateProjectorNarrativeTimeline(state) {
+  const { gameState, companies, leaderboard } = state;
+  if (!gameState) return;
+
+  const curDay = gameState.currentDay || 1;
+  const totDays = gameState.totalDays || 3;
+  const elapsed = gameState.elapsedSeconds || 0;
+  const duration = gameState.dayDurationSeconds || gameState.dayDuration || 1800;
+  const progressRatio = duration > 0 ? elapsed / duration : 0;
+
+  const isScheduled = gameState.status === 'SCHEDULED';
+  const isStandby = (gameState.status === 'STANDBY' || (elapsed === 0 && gameState.status !== 'LIVE' && gameState.status !== 'COUNTDOWN')) && !isScheduled;
+  const isDayCompleted = gameState.status === 'DAY_COMPLETED' || gameState.status === 'MARKET_CLOSED';
+  const isConcluded = gameState.isConcluded || gameState.status === 'COMPLETED' || gameState.status === 'CHAMPIONSHIP_CONCLUDED';
+  const isPaused = gameState.isPaused;
+
+  // 1. Determine active step (1 to 5)
+  let activeStep = 1;
+  if (isConcluded || (isDayCompleted && curDay >= totDays)) {
+    activeStep = 5; // SETTLEMENT
+  } else if (isDayCompleted) {
+    activeStep = 5; // SETTLEMENT
+  } else if (isStandby || isScheduled || elapsed === 0) {
+    activeStep = 1; // OPENING BELL
+  } else if (progressRatio < 0.35) {
+    activeStep = 1; // OPENING BELL / MORNING RUSH
+  } else if (progressRatio < 0.70) {
+    activeStep = 2; // MID-SESSION
+  } else if (progressRatio < 0.90) {
+    activeStep = 3; // POWER HOUR
+  } else {
+    activeStep = 4; // CLOSING BELL
+  }
+
+  // Update Stepper UI pills
+  for (let s = 1; s <= 5; s++) {
+    const stepEl = document.getElementById(`projStep_${s}`);
+    if (stepEl) {
+      if (s === activeStep) {
+        stepEl.className = 'proj-timeline-step active';
+      } else if (s < activeStep) {
+        stepEl.className = 'proj-timeline-step completed';
+      } else {
+        stepEl.className = 'proj-timeline-step';
+      }
+    }
+  }
+
+  // 2. Generate Audience Storyline Wire Text
+  const narrativeTextEl = document.getElementById('projNarrativeText');
+  if (narrativeTextEl) {
+    let storyText = '';
+    const haltedStock = (companies || []).find(c => c.isHalted && c.isEnabled !== false);
+    const activeCompanies = (companies || []).filter(c => c.isEnabled !== false);
+    let topGainer = null;
+    if (activeCompanies.length > 0) {
+      const sorted = [...activeCompanies].sort((a, b) => {
+        const da = a.dayOpenPrice > 0 ? (a.currentPrice - a.dayOpenPrice) / a.dayOpenPrice : 0;
+        const db = b.dayOpenPrice > 0 ? (b.currentPrice - b.dayOpenPrice) / b.dayOpenPrice : 0;
+        return db - da;
+      });
+      topGainer = sorted[0];
+    }
+    const leaderTeam = (leaderboard && leaderboard.length > 0) ? leaderboard[0] : null;
+
+    if (isConcluded) {
+      storyText = `🏆 CHAMPIONSHIP CONCLUDED: All ${curDay} days finalized. Final audit verified. Ready for the Grand Awards Ceremony!`;
+    } else if (isDayCompleted) {
+      storyText = `🔔 DAY ${curDay} TRADING CONCLUDED: Portfolios locked. All student gains and deductions audited. Stand by for next session.`;
+    } else if (isPaused) {
+      storyText = gameState.pauseMode === 'BLACKOUT'
+        ? '🕶️ BLACKOUT MODE: Desks are trading blind. Market paused safely by host.'
+        : '⏸️ MARKET PAUSED: Host has temporarily frozen trading. Portfolios and prices are completely secure.';
+    } else if (isStandby) {
+      storyText = curDay > 1
+        ? `⏳ DAY ${curDay} PRE-MARKET: Desks are preparing orders. Host will launch the live 3-second countdown shortly.`
+        : '⏳ PRE-MARKET OPENING: Terminals armed across all trading desks. Opening bell in a moment.';
+    } else if (haltedStock) {
+      storyText = `⚡ CIRCUIT HALT: ${haltedStock.name || haltedStock.ticker} hit the circuit limit! Trading halted to protect market stability.`;
+    } else if (gameState.newsHistory && gameState.newsHistory.length > 0 && (Date.now() - (gameState.newsHistory[0].timestamp || 0)) < 45000) {
+    } else if (gameState.newsHistory && gameState.newsHistory.length > 0 && (Date.now() - (gameState.newsHistory[0].publishedEpochMs || Date.parse(gameState.newsHistory[0].timestamp) || 0)) < 45000) {
+      const n = gameState.newsHistory[0];
+      storyText = `📰 BREAKING NEWS: "${(n.headline || '').toUpperCase()}" — ${n.simple_explanation || 'Market digesting price shock.'}`;
+    } else if (leaderTeam && topGainer) {
+      const gainPct = topGainer.dayOpenPrice > 0 ? ((topGainer.currentPrice - topGainer.dayOpenPrice) / topGainer.dayOpenPrice) * 100 : 0;
+      storyText = `📈 LIVE FLOOR: ${leaderTeam.name || 'Leader'} in 1st place with ${formatINR(leaderTeam.netWorth || 500000)} • ${topGainer.ticker} leading market (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(1)}%)`;
+    } else {
+      storyText = `🔴 LIVE TRADING: Day ${curDay} • Continuous sub-millisecond order matching • Real-time student portfolio standings`;
+    }
+    narrativeTextEl.textContent = storyText;
+  }
+
+  // 3. Compute Market Sentiment Gauge
+  const sentimentEl = document.getElementById('projNarrativeSentiment');
+  const sentimentIconEl = document.getElementById('projSentimentIcon');
+  const sentimentTextEl = document.getElementById('projSentimentText');
+  if (sentimentEl && sentimentIconEl && sentimentTextEl) {
+    const activeCompanies = (companies || []).filter(c => c.isEnabled !== false);
+    let advancing = 0;
+    let declining = 0;
+    activeCompanies.forEach(c => {
+      const open = c.dayOpenPrice || c.base_price || c.currentPrice;
+      if (c.currentPrice > open) advancing++;
+      else if (c.currentPrice < open) declining++;
+    });
+    const tot = activeCompanies.length || 1;
+    const advPct = Math.round((advancing / tot) * 100);
+
+    if (advancing > declining) {
+      sentimentEl.className = 'proj-narrative-sentiment sentiment-bullish';
+      sentimentIconEl.textContent = '🐂';
+      sentimentTextEl.textContent = `BULLISH FLOOR (${advPct}% Advancing)`;
+    } else if (declining > advancing) {
+      sentimentEl.className = 'proj-narrative-sentiment sentiment-bearish';
+      sentimentIconEl.textContent = '🐻';
+      sentimentTextEl.textContent = `BEARISH FLOOR (${Math.round((declining / tot) * 100)}% Declining)`;
+    } else {
+      sentimentEl.className = 'proj-narrative-sentiment sentiment-neutral';
+      sentimentIconEl.textContent = '⚖️';
+      sentimentTextEl.textContent = 'MARKET BALANCED';
+    }
+  }
+}
+
 function renderProjectorView(state) {
   const { gameState, companies, leaderboard, marketIndices, teamSectorAllocations, projectorState } = state;
   if (!gameState || !companies) return;
+  updateProjectorNarrativeTimeline(state);
 
   const dayEl = document.getElementById('projDayText');
   if (dayEl) dayEl.textContent = `DAY ${gameState.currentDay} / ${gameState.totalDays}`;
 
   const isScheduled = gameState.status === 'SCHEDULED';
   const isDayCompleted = gameState.status === 'DAY_COMPLETED' || gameState.status === 'MARKET_CLOSED';
-  const isTournamentFinished = gameState.isConcluded || 
-                               gameState.status === 'COMPLETED' || 
-                               gameState.status === 'CHAMPIONSHIP_CONCLUDED' || 
-                               gameState.status === 'FINAL_ANALYSIS' ||
-                               gameState.status === 'WINNER_ANNOUNCEMENT' ||
-                               (gameState.currentDay >= gameState.totalDays && isDayCompleted);
+  const isTournamentFinished = gameState.isConcluded ||
+    gameState.status === 'COMPLETED' ||
+    gameState.status === 'CHAMPIONSHIP_CONCLUDED' ||
+    gameState.status === 'FINAL_ANALYSIS' ||
+    gameState.status === 'WINNER_ANNOUNCEMENT' ||
+    (gameState.currentDay >= gameState.totalDays && isDayCompleted);
 
   const isStandby = (gameState.status === 'STANDBY' || (gameState.elapsedSeconds === 0 && gameState.status !== 'LIVE' && gameState.status !== 'COUNTDOWN')) && !isScheduled && !isTournamentFinished && !isDayCompleted;
   const isPaused = gameState.isPaused && !isStandby && !isScheduled && !gameState.isConcluded && !isDayCompleted && !isTournamentFinished;
@@ -4938,7 +4688,7 @@ function renderProjectorView(state) {
       const bSub = document.getElementById('projStandbySub');
       if (bBadge) bBadge.textContent = `DAY ${gameState.currentDay} STANDBY`;
       if (bTitle) bTitle.textContent = `Day ${gameState.currentDay} Standby • Waiting for Host to Open Floor`;
-      if (bSub) bSub.textContent = gameState.currentDay > 1 
+      if (bSub) bSub.textContent = gameState.currentDay > 1
         ? `Day ${gameState.currentDay - 1} concluded! Stand by for host to launch the opening countdown.`
         : `Market opening shortly. Stand by on your trading terminals for host signal.`;
     } else {
@@ -5761,7 +5511,7 @@ function drawNewsReactionTrajectory(canvasId, history, startPrice, endPrice, isU
     ctx.stroke();
   }
 
-  const pts = (history && history.length >= 2) ? history : [startPrice, (startPrice + endPrice) / 2, endPrice];
+  const rawPts = (history && history.length >= 2) ? history : [startPrice, (startPrice + endPrice) / 2, endPrice]; const pts = rawPts.map((p) => (typeof p === 'number' ? p : Number(p && p.price))).filter(Number.isFinite); if (pts.length < 2) pts.push(startPrice, endPrice);
   const minP = Math.min(...pts) * 0.995;
   const maxP = Math.max(...pts) * 1.005;
   const range = maxP - minP || 1;
@@ -6153,7 +5903,7 @@ function getNewsWireTime(item) {
       if (!isNaN(d.getTime())) {
         return (d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) + ' IST').toUpperCase();
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   return (new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) + ' IST').toUpperCase();
 }
@@ -6222,7 +5972,7 @@ function renderProjectorStrategy(allocations) {
             <span class="badge badge-champagne" style="font-size: 11px; font-weight: 800;">EASY STRATEGY GUIDE</span>
           </div>
           <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
-            Across all ${allocations.length} teams: <strong>${roomCashPct.toFixed(0)}%</strong> is safe in cash (₹${formatINR(totalCash)}), while <strong>${roomInvestedPct.toFixed(0)}%</strong> is actively working in companies (₹${formatINR(totalInvested)}).
+            Across all ${allocations.length} teams: <strong>${roomCashPct.toFixed(0)}%</strong> is safe in cash (${formatINR(totalCash)}), while <strong>${roomInvestedPct.toFixed(0)}%</strong> is actively working in companies (${formatINR(totalInvested)}).
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--subtle-border);">
@@ -6257,8 +6007,9 @@ function renderProjectorStrategy(allocations) {
     const cashAmt = Number(team.cashAmount != null ? team.cashAmount : (nw * cashPct / 100));
     const investedAmt = Math.max(0, nw - cashAmt);
     const secList = Object.entries(team.sectorPcts || team.sectorAllocations || {});
-    const returnVal = nw - 500000;
-    const returnPct = (returnVal / 500000) * 100;
+    const startCap = (latestState && latestState.gameState && latestState.gameState.startingCash) || 500000;
+    const returnVal = nw - startCap;
+    const returnPct = startCap > 0 ? ((returnVal / startCap) * 100) : 0;
     const isUp = returnPct >= 0;
 
     // Archetype badge & plain language description
@@ -6324,14 +6075,14 @@ function renderProjectorStrategy(allocations) {
           <div style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Invested Industries Breakdown:</div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">
             ${secList.length > 0 ? secList.map(([sec, pct]) => {
-              const secColor = getProjectorSectorColor(sec);
-              return `
+      const secColor = getProjectorSectorColor(sec);
+      return `
                 <span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #F1F5F9; font-size: 11px; font-weight: 700; color: var(--text-forest); border-left: 3px solid ${secColor};">
                   <span>${escapeHtml(sec)}</span>
                   <span style="color: ${secColor}; font-family: var(--font-mono); font-weight: 800;">${Number(pct).toFixed(0)}%</span>
                 </span>
               `;
-            }).join('') : '<span style="font-size: 11px; color: var(--text-muted); font-style: italic;">No shares bought yet (100% Cash)</span>'}
+    }).join('') : '<span style="font-size: 11px; color: var(--text-muted); font-style: italic;">No shares bought yet (100% Cash)</span>'}
           </div>
         </div>
       </div>
@@ -6341,7 +6092,7 @@ function renderProjectorStrategy(allocations) {
   container.innerHTML = overviewHtml + `<div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">${teamCardsHtml}</div>`;
 }
 
-// Scene 4: Daily & Championship Leaderboard
+// Scene 4: Daily & Championship Leaderboard (Adaptive 1-to-16 Teams Broadsheet)
 function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
   const container = document.getElementById('projSceneLeaderboard');
   if (!container) return;
@@ -6353,301 +6104,361 @@ function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
   // If day is concluded, strictly show DAILY profit/loss results
   const snapshot = (gameState && gameState.dailyLeaderboards && gameState.dailyLeaderboards[`day_${curDay}`]) || null;
   const isDailyView = isDayCompleted || (fullState && fullState.dailyLeaderboard && fullState.dailyLeaderboard.length > 0);
-  
+
   const displayList = isDailyView
     ? (snapshot && snapshot.rankings && snapshot.rankings.length > 0
-        ? snapshot.rankings
-        : (fullState && fullState.dailyLeaderboard ? fullState.dailyLeaderboard : leaderboard))
+      ? snapshot.rankings
+      : (fullState && fullState.dailyLeaderboard ? fullState.dailyLeaderboard : leaderboard))
     : leaderboard;
 
+  const teamList = displayList || [];
+  const teamCount = teamList.length;
+
   // Floor Macro Analytics & Uninvested Cash
-  const totalFloorCash = (leaderboard || []).reduce((sum, t) => sum + (Number(t.cash) || 0), 0);
-  const totalFloorEquity = (leaderboard || []).reduce((sum, t) => sum + (Number(t.holdingsValue) || 0), 0);
+  const totalFloorCash = teamList.reduce((sum, t) => sum + (Number(t.cash) || 0), 0);
+  const totalFloorEquity = teamList.reduce((sum, t) => sum + (Number(t.holdingsValue) || 0), 0);
   const totalFloorNetWorth = totalFloorCash + totalFloorEquity;
   const floorCashPct = totalFloorNetWorth > 0 ? (totalFloorCash / totalFloorNetWorth) * 100 : 0;
   const floorEquityPct = totalFloorNetWorth > 0 ? (totalFloorEquity / totalFloorNetWorth) * 100 : 0;
 
+  // Top Compact Macro Strip
   const floorOverviewHtml = `
-    <div class="proj-floor-overview-bar">
-      <div class="proj-floor-metric-cards">
-        <div class="proj-floor-stat-box">
+    <div class="proj-floor-overview-bar" style="margin-bottom: clamp(6px, 0.8vmin, 10px);">
+      <div class="proj-floor-metric-cards" style="margin-bottom: clamp(6px, 0.6vmin, 8px);">
+        <div class="proj-floor-stat-box" style="padding: clamp(6px, 0.8vmin, 10px);">
           <div class="proj-floor-stat-header">
             <span>Total Floor Capital</span>
-            <span>🏦 ${(leaderboard || []).length} Desks</span>
+            <span>🏦 ${teamCount} Desks</span>
           </div>
-          <div class="proj-floor-stat-val">
+          <div class="proj-floor-stat-val" style="font-size: clamp(16px, 1.8vmin, 22px);">
             ${formatINR(totalFloorNetWorth)}
           </div>
-          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px;">
+          <div style="font-size: clamp(9px, 0.8vmin, 11px); color: var(--text-muted); font-weight: 600; margin-top: 2px;">
             Audited aggregate student net worth
           </div>
         </div>
 
-        <div class="proj-floor-stat-box" style="border-left: 3px solid #10B981;">
+        <div class="proj-floor-stat-box" style="border-left: 3px solid #10B981; padding: clamp(6px, 0.8vmin, 10px);">
           <div class="proj-floor-stat-header">
             <span style="color: #059669; font-weight: 800;">💵 Uninvested Liquid Cash</span>
             <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 10px; font-weight: 800;">${floorCashPct.toFixed(1)}% LIQUID</span>
           </div>
-          <div class="proj-floor-stat-val" style="color: #059669;">
+          <div class="proj-floor-stat-val" style="color: #059669; font-size: clamp(16px, 1.8vmin, 22px);">
             ${formatINR(totalFloorCash)}
           </div>
-          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px;">
-            Uninvested reserves waiting for opportunities
+          <div style="font-size: clamp(9px, 0.8vmin, 11px); color: var(--text-muted); font-weight: 600; margin-top: 2px;">
+            Uninvested reserves ready for trades
           </div>
         </div>
 
-        <div class="proj-floor-stat-box" style="border-left: 3px solid #2563EB;">
+        <div class="proj-floor-stat-box" style="border-left: 3px solid #2563EB; padding: clamp(6px, 0.8vmin, 10px);">
           <div class="proj-floor-stat-header">
             <span style="color: #2563EB; font-weight: 800;">📈 Active Stock Exposure</span>
             <span class="badge" style="background: rgba(37, 99, 235, 0.12); color: #2563EB; font-size: 10px; font-weight: 800;">${floorEquityPct.toFixed(1)}% DEPLOYED</span>
           </div>
-          <div class="proj-floor-stat-val" style="color: #2563EB;">
+          <div class="proj-floor-stat-val" style="color: #2563EB; font-size: clamp(16px, 1.8vmin, 22px);">
             ${formatINR(totalFloorEquity)}
           </div>
-          <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px;">
+          <div style="font-size: clamp(9px, 0.8vmin, 11px); color: var(--text-muted); font-weight: 600; margin-top: 2px;">
             Capital actively committed in equities
           </div>
         </div>
       </div>
 
       <div class="proj-liquidity-gauge-wrap">
-        <div class="proj-liquidity-bar-labels">
-          <span style="color: #059669;">💵 Uninvested Cash: ${formatINR(totalFloorCash)} (${floorCashPct.toFixed(1)}%)</span>
-          <span style="color: #2563EB;">📈 Invested Equities: ${formatINR(totalFloorEquity)} (${floorEquityPct.toFixed(1)}%)</span>
-        </div>
-        <div class="proj-liquidity-bar-track" title="Floor Capital Allocation: ${floorCashPct.toFixed(1)}% Cash / ${floorEquityPct.toFixed(1)}% Stocks">
+        <div class="proj-liquidity-bar-track" style="height: 8px;" title="Floor Capital Allocation: ${floorCashPct.toFixed(1)}% Cash / ${floorEquityPct.toFixed(1)}% Stocks">
           <div class="proj-liquidity-bar-cash" style="width: ${floorCashPct}%;"></div>
           <div class="proj-liquidity-bar-equity" style="width: ${floorEquityPct}%;"></div>
-        </div>
-        <div style="font-size: 10.5px; color: var(--text-muted); text-align: center; margin-top: 2px;">
-          Auditorium Capital Flow Monitor &bull; Instant liquidity ratio across all competing trading desks
         </div>
       </div>
     </div>
   `;
 
-  if (isDailyView) {
-    container.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid var(--subtle-border); padding-bottom: 12px;">
-        <div>
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span class="badge badge-champagne" style="font-size: 11px; font-weight: 800;">OFFICIAL AUDITED DAILY RESULTS</span>
-            <span class="badge" style="background: rgba(33, 134, 83, 0.12); color: #166534; font-size: 11px; font-weight: 800;">SESSION LOCKED</span>
-          </div>
-          <h2 style="font-size: 24px; font-weight: 900; color: var(--text-forest); margin: 6px 0 2px 0; font-family: var(--font-serif);">
-            DAY ${curDay} — DAILY PROFIT &amp; LOSS
-          </h2>
-          <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
-            Ranked by profit or loss made during Day ${curDay} only.
-          </div>
+  // Header Bar HTML
+  const headerBarHtml = `
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: clamp(6px, 0.8vmin, 10px); border-bottom: 2px solid var(--subtle-border); padding-bottom: clamp(4px, 0.6vmin, 8px);">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="proj-masthead-stamp">${isDailyView ? '★ OFFICIAL AUDITED DAILY RESULTS ★' : '★ AUDITED FLOOR STANDINGS ★'}</span>
+          <span class="badge ${isDailyView ? 'badge-active' : 'badge-champagne'}" style="font-size: 10px; font-weight: 800;">${isDailyView ? 'SESSION LOCKED' : 'LIVE ACCUMULATION'}</span>
         </div>
-        <div class="cream-panel" style="padding: 8px 16px; font-size: 12px; font-weight: 800; color: var(--champagne-accent); border: 1.5px solid var(--champagne-accent);">
-          ★ AUDITED DAY ${curDay} PERFORMANCE ONLY
+        <h2 style="font-size: clamp(18px, 2vmin, 24px); font-weight: 900; color: var(--text-forest); margin: 3px 0 1px 0; font-family: var(--font-serif);">
+          ${isDailyView ? `DAY ${curDay} — DAILY PROFIT &amp; LOSS` : `Championship Cumulative Standings • Day ${curDay}`}
+        </h2>
+        <div style="font-size: clamp(10px, 1vmin, 12px); color: var(--text-muted); font-weight: 600;">
+          ${isDailyView ? `Ranked by audited daily profit/loss achieved during Day ${curDay} only.` : 'Ranked by total net worth (Liquid Cash + Live Equities Valuation - Brokerage).'}
         </div>
       </div>
+      <div class="cream-panel" style="padding: 4px 12px; font-size: 11px; font-weight: 800; color: var(--champagne-accent); border: 1.5px solid var(--champagne-accent); font-family: var(--font-mono);">
+        BASE CAPITAL: ${formatINR(startCash)}
+      </div>
+    </div>
+  `;
 
-      ${floorOverviewHtml}
+  // Helper to extract team metrics
+  function extractMetrics(item, rank) {
+    const dayOpenVal = item.dayOpeningValuation !== undefined ? item.dayOpeningValuation : (item.dayOpeningPortfolioValue !== undefined ? item.dayOpeningPortfolioValue : (item.startingCash || startCash));
+    const closingWorth = item.netWorth !== undefined ? item.netWorth : (item.closingPortfolioValue !== undefined ? item.closingPortfolioValue : startCash);
+    const dayPnl = item.dailyPnl !== undefined ? item.dailyPnl : (item.dayPnl !== undefined ? item.dayPnl : (closingWorth - dayOpenVal));
+    const cumPnl = closingWorth - startCash;
+    const pnl = isDailyView ? dayPnl : cumPnl;
+    const baseForRet = isDailyView ? dayOpenVal : startCash;
+    const retPct = item.dailyReturnPct !== undefined ? item.dailyReturnPct : (baseForRet > 0 ? (pnl / baseForRet) * 100 : 0);
+    const cash = Number(item.cash) || 0;
+    const eq = Number(item.holdingsValue) || 0;
+    const worth = closingWorth;
+    const cashPct = worth > 0 ? Math.round((cash / worth) * 100) : 0;
+    const eqPct = Math.max(0, 100 - cashPct);
+    const isUp = pnl >= 0;
+    const intensity = getMovementIntensity(retPct);
 
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: left;">
-          <thead>
-            <tr style="border-bottom: 2px solid var(--subtle-border); color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
-              <th style="padding: 10px;">Daily Rank</th>
-              <th style="padding: 10px;">Trading Desk</th>
-              <th style="padding: 10px; text-align: right;">Day Open Valuation</th>
-              <th style="padding: 10px; text-align: right;">Closing Net Worth</th>
-              <th style="padding: 10px; text-align: right;">Day Profit / Loss</th>
-              <th style="padding: 10px; text-align: right;">Day Return %</th>
-              <th style="padding: 10px; text-align: center;">Session Trades</th>
-            </tr>
-          </thead>
-          <tbody style="font-family: var(--font-mono);">
-            ${displayList.map((item, idx) => {
-              const rank = item.rank || (idx + 1);
-              const dayOpenVal = item.dayOpeningValuation !== undefined ? item.dayOpeningValuation : (item.dayOpeningPortfolioValue !== undefined ? item.dayOpeningPortfolioValue : (item.startingCash || startCash));
-              const closingWorth = item.netWorth !== undefined ? item.netWorth : (item.closingPortfolioValue !== undefined ? item.closingPortfolioValue : startCash);
-              const dayPnl = item.dailyPnl !== undefined ? item.dailyPnl : (item.dayPnl !== undefined ? item.dayPnl : (closingWorth - dayOpenVal));
-              const retVal = item.dailyReturnPct !== undefined ? item.dailyReturnPct : (item.dayReturnPercent !== undefined ? item.dayReturnPercent : (dayOpenVal > 0 ? (dayPnl / dayOpenVal) * 100 : 0));
-              const intensity = getMovementIntensity(retVal);
-              const isUp = dayPnl >= 0;
+    let rankBadge = `<span class="projector-rank-badge" style="font-size: 11px;">#${rank}</span>`;
+    if (rank === 1) rankBadge = `<span class="badge badge-champagne" style="font-size: 11px; font-weight: 900;">🥇 #1</span>`;
+    else if (rank === 2) rankBadge = `<span class="badge" style="background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 800;">🥈 #2</span>`;
+    else if (rank === 3) rankBadge = `<span class="badge" style="background: #FEF3C7; color: #92400E; font-size: 11px; font-weight: 800;">🥉 #3</span>`;
 
-              let rankBadge = `<span class="projector-rank-badge" style="font-size: 12px;">#${rank}</span>`;
-              if (rank === 1) rankBadge = `<span class="badge badge-champagne" style="font-size: 12px; font-weight: 900;">🥇 #1 Daily Leader</span>`;
-              else if (rank === 2) rankBadge = `<span class="badge" style="background: #F1F5F9; color: #475569; font-size: 12px; font-weight: 800;">🥈 #2</span>`;
-              else if (rank === 3) rankBadge = `<span class="badge" style="background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 800;">🥉 #3</span>`;
+    return { rank, name: item.name || item.teamName || ('Team ' + rank), cash, eq, worth, pnl, retPct, cashPct, eqPct, isUp, intensity, rankBadge, trades: item.tradeCount || item.tradesCount || 0 };
+  }
 
-              return `
-                <tr style="border-bottom: 1px solid var(--subtle-border); ${rank === 1 ? 'background: #FAF9F6;' : ''}">
-                  <td style="padding: 10px;">${rankBadge}</td>
-                  <td style="padding: 10px; font-family: var(--font-sans); font-weight: 800; color: var(--text-forest);">${escapeHtml(item.name || item.teamName || ('Team ' + rank))}</td>
-                  <td style="padding: 10px; text-align: right; color: var(--text-muted);">${formatINR(dayOpenVal)}</td>
-                  <td style="padding: 10px; text-align: right; font-weight: 800; color: var(--text-forest);">${formatINR(closingWorth)}</td>
-                  <td style="padding: 10px; text-align: right; font-weight: 900;" class="${intensity.textClass}">
-                    ${isUp ? '+' : ''}${formatINR(dayPnl)}
-                  </td>
-                  <td style="padding: 10px; text-align: right; font-weight: 900;" class="${intensity.textClass}">
-                    <span class="badge" style="${intensity.badgeStyle}; font-family: var(--font-mono); font-size: 12px; padding: 2px 8px;">
-                      ${isUp ? '+' : ''}${retVal.toFixed(2)}%
-                    </span>
-                  </td>
-                  <td style="padding: 10px; text-align: center; font-weight: 700; color: var(--text-muted);">${item.tradeCount || item.tradesCount || 0}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+  // CASE 0: Zero Teams Connected
+  if (teamCount === 0) {
+    container.innerHTML = `
+      ${headerBarHtml}
+      <div style="background: #FFFFFF; border: 2px dashed var(--border-aged); border-radius: 8px; padding: 48px 24px; text-align: center; margin-top: 20px;">
+        <div style="font-size: 48px; margin-bottom: 12px;">🏛️</div>
+        <h3 style="font-size: 22px; color: var(--text-forest); margin-bottom: 6px;">Trading Desks Standby</h3>
+        <p style="font-size: 14px; color: var(--text-muted); max-width: 480px; margin: 0 auto;">No trading teams are currently active. Desks will appear here automatically when the host establishes the event roster.</p>
       </div>
     `;
     return;
   }
 
-  // Top 3 Podium Cards Deck (When 3+ teams exist)
-  let podiumDeckHtml = '';
-  if (leaderboard.length >= 3) {
-    const top3 = leaderboard.slice(0, 3);
-    const podiumMeta = [
-      { class: 'rank-1', badge: '🥇 GRAND CHAMPION LEADER', border: '#D4AF37' },
-      { class: 'rank-2', badge: '🥈 2ND PLACE RUNNER-UP', border: '#94A3B8' },
-      { class: 'rank-3', badge: '🥉 3RD PLACE CONTENDER', border: '#D97706' }
-    ];
-
-    podiumDeckHtml = `
-      <div class="proj-podium-deck">
-        ${top3.map((tm, pIdx) => {
-          const meta = podiumMeta[pIdx];
-          const pCash = Number(tm.cash) || 0;
-          const pHoldings = Number(tm.holdingsValue) || 0;
-          const pWorth = Number(tm.netWorth) || (pCash + pHoldings);
-          const pPnl = pWorth - startCash;
-          const pRet = startCash > 0 ? (pPnl / startCash) * 100 : 0;
-          const pIsUp = pPnl >= 0;
-          const pCashPct = pWorth > 0 ? Math.round((pCash / pWorth) * 100) : 0;
-          const pEqPct = Math.max(0, 100 - pCashPct);
-          const pIntensity = getMovementIntensity(pRet);
-
-          return `
-            <div class="proj-podium-card ${meta.class}">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-                <span class="badge ${pIdx === 0 ? 'badge-champagne' : ''}" style="font-size: 11px; font-weight: 900; letter-spacing: 0.05em;">${meta.badge}</span>
-                <span class="badge" style="${pIntensity.badgeStyle}; font-family: var(--font-mono); font-size: 12px; font-weight: 800;">
-                  ${pIsUp ? '+' : ''}${pRet.toFixed(2)}%
-                </span>
-              </div>
-              <h3 style="font-size: 18px; font-weight: 900; color: var(--text-forest); margin: 2px 0 6px 0; font-family: var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${escapeHtml(tm.name)}
-              </h3>
-              <div style="font-family: var(--font-mono); font-size: 24px; font-weight: 900; color: var(--text-forest); margin-bottom: 8px;">
-                ${formatINR(pWorth)}
-              </div>
-              <div class="team-alloc-wrap" style="background: rgba(0,0,0,0.02); padding: 6px 8px; border-radius: 6px;">
-                <div class="team-alloc-text" style="margin-bottom: 2px;">
-                  <span class="alloc-cash-lbl">💵 Cash ${pCashPct}% (${formatINR(pCash)})</span>
-                  <span class="alloc-eq-lbl">📈 Eq ${pEqPct}%</span>
-                </div>
-                <div class="team-alloc-bar">
-                  <div class="team-alloc-cash" style="width: ${pCashPct}%;"></div>
-                  <div class="team-alloc-eq" style="width: ${pEqPct}%;"></div>
-                </div>
-              </div>
+  // CASE 1: Exactly 1 Team (Solo Desk Exhibition & Spotlight)
+  if (teamCount === 1) {
+    const m = extractMetrics(teamList[0], 1);
+    container.innerHTML = `
+      ${headerBarHtml}
+      ${floorOverviewHtml}
+      <div class="proj-solo-spotlight">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid var(--border-light); padding-bottom: 12px;">
+          <div>
+            <span class="badge badge-champagne" style="font-size: 12px; font-weight: 900;">★ SOLO DESK EXHIBITION SPOTLIGHT ★</span>
+            <h1 style="font-size: clamp(26px, 3.2vmin, 38px); font-weight: 900; color: var(--text-forest); margin: 6px 0 2px 0; font-family: var(--font-serif);">
+              ${escapeHtml(m.name)}
+            </h1>
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
+              Audited Floor Performance &bull; Continuous Real-Time Tracking
             </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Net Valuation</div>
+            <div style="font-family: var(--font-mono); font-size: clamp(28px, 3.6vmin, 42px); font-weight: 900; color: var(--text-forest);">
+              ${formatINR(m.worth)}
+            </div>
+            <span class="badge" style="${m.intensity.badgeStyle}; font-family: var(--font-mono); font-size: 14px; font-weight: 800; padding: 3px 12px; margin-top: 4px;">
+              ${m.isUp ? '▲ +' : '▼ '}${m.retPct.toFixed(2)}% (${m.isUp ? '+' : ''}${formatINR(m.pnl)})
+            </span>
+          </div>
+        </div>
 
-  // Standard cumulative championship leaderboard (used during live market cycles)
-  container.innerHTML = `
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 2px solid var(--subtle-border); padding-bottom: 12px;">
-      <div>
-        <h2 style="font-size: 22px; font-weight: 900; color: var(--text-forest); margin: 0; font-family: var(--font-serif);">
-          Championship Cumulative Standings &bull; Day ${curDay}
-        </h2>
-        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-          Audited Net Worth (Cash + Live Stock Holdings Valuation - Deducted Brokerage)
+        <div class="proj-solo-stats-grid">
+          <div class="cream-panel" style="padding: 12px 14px; border: 1px solid var(--border-light);">
+            <div style="font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Liquid Cash Available</div>
+            <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: #059669; margin-top: 4px;">${formatINR(m.cash)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${m.cashPct}% of total net worth</div>
+          </div>
+          <div class="cream-panel" style="padding: 12px 14px; border: 1px solid var(--border-light);">
+            <div style="font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Stocks Held Valuation</div>
+            <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: #2563EB; margin-top: 4px;">${formatINR(m.eq)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${m.eqPct}% committed in equity</div>
+          </div>
+          <div class="cream-panel" style="padding: 12px 14px; border: 1px solid var(--border-light);">
+            <div style="font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Executed Transactions</div>
+            <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--text-forest); margin-top: 4px;">${m.trades} Trades</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Continuous matching fills</div>
+          </div>
+          <div class="cream-panel" style="padding: 12px 14px; border: 1px solid var(--border-light);">
+            <div style="font-size: 10.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Starting Capital</div>
+            <div style="font-family: var(--font-mono); font-size: 20px; font-weight: 800; color: var(--text-charcoal); margin-top: 4px;">${formatINR(startCash)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Day 1 allocated cash</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; background: rgba(0,0,0,0.02); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border-light);">
+          <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; font-family: var(--font-mono); margin-bottom: 6px;">
+            <span style="color: #059669;">💵 Liquid Cash: ${formatINR(m.cash)} (${m.cashPct}%)</span>
+            <span style="color: #2563EB;">📈 Committed Equities: ${formatINR(m.eq)} (${m.eqPct}%)</span>
+          </div>
+          <div style="height: 12px; background: #E2E8F0; border-radius: 999px; overflow: hidden; display: flex;">
+            <div style="background: linear-gradient(90deg, #10B981, #059669); width: ${m.cashPct}%;"></div>
+            <div style="background: linear-gradient(90deg, #3B82F6, #1D4ED8); width: ${m.eqPct}%;"></div>
+          </div>
         </div>
       </div>
-      <div class="cream-panel" style="padding: 6px 14px; font-size: 12px; font-weight: 800; color: var(--champagne-accent);">
-        STARTING CAPITAL: ${formatINR(startCash)}
+    `;
+    return;
+  }
+
+  // CASE 2: 2 to 4 Teams (Championship Duel & Quad Showcase)
+  if (teamCount <= 4) {
+    const cardsHtml = teamList.map((item, idx) => {
+      const m = extractMetrics(item, idx + 1);
+      return `
+        <div class="proj-team-card ${idx === 0 ? 'rank-1-highlight' : ''}">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div style="margin-bottom: 4px;">${m.rankBadge}</div>
+              <h3 style="font-size: clamp(18px, 2vmin, 24px); font-weight: 900; color: var(--text-forest); margin: 0; font-family: var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;">
+                ${escapeHtml(m.name)}
+              </h3>
+            </div>
+            <span class="badge" style="${m.intensity.badgeStyle}; font-family: var(--font-mono); font-size: clamp(11px, 1.2vmin, 13px); font-weight: 800; padding: 3px 10px;">
+              ${m.isUp ? '▲ +' : '▼ '}${m.retPct.toFixed(2)}% 
+            </span>
+          </div>
+
+          <div style="margin: 12px 0;">
+            <div style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Net Valuation</div>
+            <div style="font-family: var(--font-mono); font-size: clamp(22px, 2.6vmin, 32px); font-weight: 900; color: var(--text-forest);">
+              ${formatINR(m.worth)}
+            </div>
+            <div style="font-size: 11px; font-weight: 700;" class="${m.intensity.textClass}">
+              ${m.isUp ? '+' : ''}${formatINR(m.pnl)} vs base
+            </div>
+          </div>
+
+          <div class="team-alloc-wrap" style="background: rgba(0,0,0,0.02); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-light);">
+            <div class="team-alloc-text" style="margin-bottom: 4px;">
+              <span class="alloc-cash-lbl">💵 Cash ${m.cashPct}% (${formatINR(m.cash)})</span>
+              <span class="alloc-eq-lbl">📈 Eq ${m.eqPct}%</span>
+            </div>
+            <div class="team-alloc-bar" style="height: 8px;">
+              <div class="team-alloc-cash" style="width: ${m.cashPct}%;"></div>
+              <div class="team-alloc-eq" style="width: ${m.eqPct}%;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 4px;">
+              <span>Trades: <strong>${m.trades}</strong></span>
+              <span>Audited</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${headerBarHtml}
+      ${floorOverviewHtml}
+      <div class="proj-teams-showcase" style="grid-template-columns: repeat(${teamCount}, minmax(0, 1fr));">
+        ${cardsHtml}
       </div>
-    </div>
+    `;
+    return;
+  }
 
+  // CASE 3: 5 to 8 Teams (Conclave 4x2 Cards Deck)
+  if (teamCount <= 8) {
+    const cardsHtml = teamList.map((item, idx) => {
+      const m = extractMetrics(item, idx + 1);
+      return `
+        <div class="proj-team-card ${idx === 0 ? 'rank-1-highlight' : ''}" style="padding: clamp(8px, 1vmin, 12px);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+              ${m.rankBadge}
+              <span style="font-size: clamp(13px, 1.4vmin, 16px); font-weight: 900; color: var(--text-forest); font-family: var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                ${escapeHtml(m.name)}
+              </span>
+            </div>
+            <span class="badge" style="${m.intensity.badgeStyle}; font-family: var(--font-mono); font-size: clamp(9px, 1vmin, 11px); font-weight: 800; padding: 2px 6px;">
+              ${m.isUp ? '+' : ''}${m.retPct.toFixed(1)}%
+            </span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0;">
+            <div style="font-family: var(--font-mono); font-size: clamp(16px, 1.8vmin, 22px); font-weight: 900; color: var(--text-forest);">
+              ${formatINR(m.worth)}
+            </div>
+            <div style="font-size: 10.5px; font-weight: 700;" class="${m.intensity.textClass}">
+              ${m.isUp ? '+' : ''}${formatINR(m.pnl)}
+            </div>
+          </div>
+
+          <div class="team-alloc-bar" style="height: 6px; margin-top: 4px;">
+            <div class="team-alloc-cash" style="width: ${m.cashPct}%;"></div>
+            <div class="team-alloc-eq" style="width: ${m.eqPct}%;"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-muted); margin-top: 2px;">
+            <span>💵 ${m.cashPct}% Cash</span>
+            <span>📈 ${m.eqPct}% Eq</span>
+            <span>${m.trades} tr</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${headerBarHtml}
+      ${floorOverviewHtml}
+      <div class="proj-teams-deck">
+        ${cardsHtml}
+      </div>
+    `;
+    return;
+  }
+
+  // CASE 4: 9 to 16 Teams (Dual-Column Broadsheet Television Grid)
+  const half = Math.ceil(teamCount / 2);
+  const leftColTeams = teamList.slice(0, half);
+  const rightColTeams = teamList.slice(half);
+
+  function renderColumnRows(teams, startIdx) {
+    return teams.map((item, i) => {
+      const rank = startIdx + i + 1;
+      const m = extractMetrics(item, rank);
+      return `
+        <div class="proj-compact-row ${rank === 1 ? 'highlight-1' : ''}">
+          <div>${m.rankBadge}</div>
+          <div style="font-family: var(--font-sans); font-weight: 800; color: var(--text-forest); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            ${escapeHtml(m.name)}
+          </div>
+          <div style="text-align: right; color: var(--text-forest); font-weight: 800;">
+            ${formatINR(m.worth)}
+          </div>
+          <div style="text-align: right; font-weight: 800;" class="${m.intensity.textClass}">
+            <span class="badge" style="${m.intensity.badgeStyle}; font-size: 10px; padding: 1px 5px;">
+              ${m.isUp ? '+' : ''}${m.retPct.toFixed(1)}%
+            </span>
+          </div>
+          <div style="text-align: center; color: var(--text-muted); font-size: 10px;">
+            ${m.trades} tr
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  container.innerHTML = `
+    ${headerBarHtml}
     ${floorOverviewHtml}
+    <div class="proj-dual-board">
+      <div class="proj-column-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--border-dark); padding-bottom: 4px; margin-bottom: 4px;">
+          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-forest);">★ TOP CONTENDERS (RANKS 1–${half}) ★</span>
+          <span style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">Rank • Team • Net Worth • Return • Trades</span>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around;">
+          ${renderColumnRows(leftColTeams, 0)}
+        </div>
+      </div>
 
-    ${podiumDeckHtml}
-
-    <!-- Confidentiality & Anti-Copy Protection Notice -->
-    <div style="background: rgba(30, 41, 59, 0.04); border: 1px solid var(--subtle-border); border-radius: 8px; padding: 7px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 600;">
-      <span>🔒 <strong>Anti-Copy Strategy Shield:</strong> Specific stock holdings and share quantities are concealed to protect proprietary team strategies.</span>
-      <span style="font-family: var(--font-mono); color: var(--text-forest); font-weight: 700;">★ RANKED BY AUDITED NET WORTH</span>
-    </div>
-
-    <div style="overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse; font-size: 14px; text-align: left;">
-        <thead>
-          <tr style="border-bottom: 2px solid var(--subtle-border); color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
-            <th style="padding: 10px;">Rank</th>
-            <th style="padding: 10px;">Team Desk</th>
-            <th style="padding: 10px; text-align: right;">Cash Available</th>
-            <th style="padding: 10px; text-align: right;">Stock Valuation</th>
-            <th style="padding: 10px;">Asset Allocation</th>
-            <th style="padding: 10px; text-align: right;">Net Portfolio Worth</th>
-            <th style="padding: 10px; text-align: right;">Cumulative P/L</th>
-            <th style="padding: 10px; text-align: right;">Total Return %</th>
-            <th style="padding: 10px; text-align: center;">Trades</th>
-          </tr>
-        </thead>
-        <tbody style="font-family: var(--font-mono);">
-          ${leaderboard.map((item, idx) => {
-            const teamCash = Number(item.cash) || 0;
-            const teamHoldings = Number(item.holdingsValue) || 0;
-            const teamWorth = Number(item.netWorth) || (teamCash + teamHoldings);
-            const teamCashPct = teamWorth > 0 ? Math.round((teamCash / teamWorth) * 100) : 0;
-            const teamEqPct = Math.max(0, 100 - teamCashPct);
-
-            const pnl = teamWorth - startCash;
-            const retPct = startCash > 0 ? (pnl / startCash) * 100 : 0;
-            const isUp = pnl >= 0;
-            const intensity = getMovementIntensity(retPct);
-
-            let rankBadge = `<span class="projector-rank-badge" style="font-size: 12px;">#${idx + 1}</span>`;
-            if (idx === 0) rankBadge = `<span class="badge badge-champagne" style="font-size: 12px; font-weight: 900;">🥇 #1 LEADER</span>`;
-            else if (idx === 1) rankBadge = `<span class="badge" style="background: #F1F5F9; color: #475569; font-size: 12px; font-weight: 800;">🥈 #2</span>`;
-            else if (idx === 2) rankBadge = `<span class="badge" style="background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 800;">🥉 #3</span>`;
-
-            return `
-              <tr style="border-bottom: 1px solid var(--subtle-border); ${idx < 3 ? 'background: #FAF9F6;' : ''}">
-                <td style="padding: 10px;">${rankBadge}</td>
-                <td style="padding: 10px; font-family: var(--font-sans); font-weight: 800; color: var(--text-forest);">${escapeHtml(item.name)}</td>
-                <td style="padding: 10px; text-align: right;">${formatINR(teamCash)}</td>
-                <td style="padding: 10px; text-align: right;">${formatINR(teamHoldings)}</td>
-                <td style="padding: 10px;">
-                  <div class="team-alloc-wrap" title="Uninvested Cash: ${formatINR(teamCash)} (${teamCashPct}%) | Stocks: ${formatINR(teamHoldings)} (${teamEqPct}%)">
-                    <div class="team-alloc-bar">
-                      <div class="team-alloc-cash" style="width: ${teamCashPct}%;"></div>
-                      <div class="team-alloc-eq" style="width: ${teamEqPct}%;"></div>
-                    </div>
-                    <div class="team-alloc-text">
-                      <span class="alloc-cash-lbl">${teamCashPct}% Cash</span>
-                      <span class="alloc-eq-lbl">${teamEqPct}% Eq</span>
-                    </div>
-                  </div>
-                </td>
-                <td style="padding: 10px; text-align: right; font-weight: 900; color: var(--text-forest); font-size: 15px;">${formatINR(teamWorth)}</td>
-                <td style="padding: 10px; text-align: right; font-weight: 800;" class="${intensity.textClass}">
-                  ${isUp ? '+' : ''}${formatINR(pnl)}
-                </td>
-                <td style="padding: 10px; text-align: right; font-weight: 800;" class="${intensity.textClass}">
-                  <span class="badge" style="${intensity.badgeStyle}; font-family: var(--font-mono); font-size: 12px; padding: 2px 8px;">
-                    ${isUp ? '+' : ''}${retPct.toFixed(2)}%
-                  </span>
-                </td>
-                <td style="padding: 10px; text-align: center; font-weight: 700; color: var(--text-muted);">${item.tradeCount || 0}</td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
+      <div class="proj-column-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--border-dark); padding-bottom: 4px; margin-bottom: 4px;">
+          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">★ FLOOR CHALLENGERS (RANKS ${half + 1}–${teamCount}) ★</span>
+          <span style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">Rank • Team • Net Worth • Return • Trades</span>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around;">
+          ${renderColumnRows(rightColTeams, half)}
+        </div>
+      </div>
     </div>
   `;
 }
@@ -6697,54 +6508,13 @@ function renderProjectorNews(newsHistory) {
   `;
 }
 
-// Fallback client indices calculation if server payload is brief
-function calculateClientIndices(companies) {
-  if (!companies || companies.length === 0) return {};
-  const base = 10000;
-  const sectorGroups = {
-    'NIFTY_TF20': { name: 'Championship Benchmark 20', sector: 'BROAD MARKET', tickers: companies.map((c) => c.ticker) },
-    'BANK_TF': { name: 'Championship Banking Index', sector: 'BANKING & FINANCE', tickers: ['HDFCBANK', 'ICICIBANK', 'SBIN', 'BAJFINANCE'] },
-    'IT_TF': { name: 'Championship IT Index', sector: 'INFORMATION TECHNOLOGY', tickers: ['TCS', 'INFY'] },
-    'AUTO_TF': { name: 'Championship Auto Index', sector: 'AUTOMOTIVE', tickers: ['TATAMOTORS', 'MARUTI', 'M&M'] },
-    'ENERGY_TF': { name: 'Championship Energy Index', sector: 'POWER & ENERGY', tickers: ['RELIANCE', 'NTPC', 'POWERGRID'] },
-    'METALS_TF': { name: 'Championship Metals Index', sector: 'METALS & MINING', tickers: ['TATASTEEL', 'JSWSTEEL'] }
-  };
-
-  const results = {};
-  Object.entries(sectorGroups).forEach(([key, conf]) => {
-    const list = companies.filter((c) => conf.tickers.includes(c.ticker));
-    if (list.length === 0) return;
-    let sumRel = 0;
-    list.forEach((c) => {
-      const b = c.base_price || c.dayOpenPrice || c.currentPrice || 1;
-      sumRel += c.currentPrice / b;
-    });
-    const avgRel = sumRel / list.length;
-    const val = +(base * avgRel).toFixed(2);
-    const chgPoints = +(val - base).toFixed(2);
-    const chgPct = +(((val - base) / base) * 100).toFixed(2);
-
-    results[key] = {
-      id: key,
-      name: conf.name,
-      sector: conf.sector,
-      value: val,
-      changePoints: chgPoints,
-      changePct: chgPct,
-      constituentsCount: list.length,
-      tickers: conf.tickers
-    };
-  });
-  return results;
-}
-
 // Embedded Winner Presentation Stage Renderer (Natively on Projector Screen)
 function renderEmbeddedProjectorWinnerStage(state) {
   const snapshot = state.finalResultsSnapshot || generateClientSnapshotFromLeaderboard(state);
   const rankings = snapshot.rankings || snapshot.teams || [];
   const curScene = (state.projectorState && state.projectorState.winnerScene) ||
-                   (state.presentationState && state.presentationState.scene) ||
-                   'SCENE_INTRO';
+    (state.presentationState && state.presentationState.scene) ||
+    'SCENE_INTRO';
 
   const scenes = ['projSceneIntro', 'projSceneBronze', 'projSceneSilver', 'projSceneChampion', 'projScenePodium', 'projSceneStandings'];
   scenes.forEach((s) => {
@@ -7316,7 +7086,7 @@ function updateHostTournamentFlow(state) {
     disablePauseButtons('Cannot pause before market has opened');
   } else if (isStandby || gs.status === 'STANDBY') {
     if (titleEl) titleEl.textContent = `⏳ Day ${day} on Standby`;
-    if (subEl) subEl.textContent = day > 1 
+    if (subEl) subEl.textContent = day > 1
       ? `Day ${day - 1} concluded • Standings ready • Press Start (3-2-1) or Schedule Day ${day}`
       : `Floor Ready • Press Start (3-2-1) or Schedule Day ${day}`;
     if (btnEl) {
@@ -7338,8 +7108,8 @@ function updateHostTournamentFlow(state) {
       subEl.textContent = isAutoEnd
         ? 'The trading timer has ended. Results have been finalized, and trading cannot be resumed for this day.'
         : (day < total
-            ? `Daily standings saved • Ready to advance to Day ${day + 1} or extend tournament`
-            : `All planned days completed • Ready for Championship Finalization`);
+          ? `Daily standings saved • Ready to advance to Day ${day + 1} or extend tournament`
+          : `All planned days completed • Ready for Championship Finalization`);
     }
     if (btnEl) {
       if (day < total) {
@@ -7524,7 +7294,7 @@ function updateHostTournamentFlow(state) {
     const pmBlackout = gs.pauseMode === 'BLACKOUT';
     if (nextIcon) nextIcon.textContent = pmHalt ? '🚨' : '⏸️';
     if (nextBadgePhase) nextBadgePhase.textContent = pmHalt ? 'EMERGENCY HALT' : pmBlackout ? 'BLACKOUT PAUSE' : 'SOFT FREEZE';
-    if (nextTitle) nextTitle.textContent = pmHalt ? 'Emergency Halt Active' : `Market Paused (${pmBlackout ? 'Blind Blackout' : 'Prices Visible'})`  ;
+    if (nextTitle) nextTitle.textContent = pmHalt ? 'Emergency Halt Active' : `Market Paused (${pmBlackout ? 'Blind Blackout' : 'Prices Visible'})`;
     if (nextDesc) nextDesc.textContent = pmHalt
       ? 'Emergency halt is active. All screens are blinded. Resolve the situation, then Resume to restart with a 3-2-1 countdown across all desks.'
       : 'Trading orders are frozen on all student desks. When ready to resume, click below to trigger a synchronized 3-2-1 countdown across all screens.';
@@ -8290,7 +8060,7 @@ function updateLoginEventStatusBanner(state) {
       titleEl.style.color = '#1D4ED8';
     }
     if (descEl) {
-      descEl.textContent = currentDay > 1 
+      descEl.textContent = currentDay > 1
         ? `Day ${currentDay - 1} completed! Cash and stock holdings have carried forward. Trading will begin when host opens floor.`
         : 'Tournament setup is locked and confirmed. Team terminals may log in. Floor opens when host starts session.';
     }
@@ -8316,7 +8086,7 @@ function initOrRestoreEventSetup() {
   try {
     const raw = localStorage.getItem('ttf_setup_draft');
     if (raw) draft = JSON.parse(raw);
-  } catch (e) {}
+  } catch (e) { }
 
   const gs = (latestState && latestState.gameState) || {};
 
@@ -8401,7 +8171,7 @@ function saveSetupDraft() {
 
   try {
     localStorage.setItem('ttf_setup_draft', JSON.stringify(draft));
-  } catch (e) {}
+  } catch (e) { }
 
   const indicator = document.getElementById('setupAutoSaveIndicator');
   if (indicator) {
@@ -9412,7 +9182,7 @@ function hostAudioSelfTest() {
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.36);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   if (ws && sessionToken && currentRole === 'HOST') {
     ws.send(JSON.stringify({
@@ -9727,8 +9497,8 @@ function renderHostActivityFeed(state) {
     const pauseDesc = pm === 'EMERGENCY_HALT'
       ? `🚨 Emergency halt active — all terminals frozen. Resume when ready.`
       : pm === 'BLACKOUT'
-      ? `🕶️ Blackout mode — prices hidden on all desks. Resume with 3-2-1 countdown.`
-      : `⏸️ Soft freeze — prices visible, orders blocked. Resume with 3-2-1 countdown.`;
+        ? `🕶️ Blackout mode — prices hidden on all desks. Resume with 3-2-1 countdown.`
+        : `⏸️ Soft freeze — prices visible, orders blocked. Resume with 3-2-1 countdown.`;
     events.unshift({
       time: formatMMSS(state.gameState.elapsedSeconds || 0),
       type: pauseLabel,
@@ -10013,7 +9783,7 @@ function hostSelectOrSwitchPauseMode(mode = 'VISIBLE_FROZEN') {
   hostSelectedPauseMode = mode;
   const btnSoft = document.getElementById('btnModeSelectSoft');
   const btnBlackout = document.getElementById('btnMarketPauseBlackout');
-  
+
   if (btnSoft && btnBlackout) {
     if (mode === 'BLACKOUT') {
       btnSoft.classList.remove('active-soft');
@@ -11515,19 +11285,33 @@ function prepareFullNewsModal(news) {
 }
 
 let bigNewsFlashInterval = null;
+let newsBroadcastRafHandle = null;
 let lastActiveBannerNews = null;
+let lastNewsTickSecond = null;
+let newsImpactGongPlayedForId = null;
 
 function openBigBreakingNewsModal(news) {
   if (!news) return;
   lastActiveBannerNews = news;
+  lastNewsTickSecond = null;
+  newsImpactGongPlayedForId = null;
 
-  // Hide the small top toast banner so there is never a duplicate popup
   const smallBanner = document.getElementById('breakingNewsToastBanner');
   if (smallBanner) smallBanner.classList.add('hidden');
 
+  // Route by Role: PROJECTOR -> 5-Stage Extra Edition Studio Broadcast; TRADER -> Non-Blocking Top Wire Ribbon; HOST -> Classic Modal
+  if (currentRole === 'PROJECTOR') {
+    startProjectorBroadcastOverlay(news);
+    return;
+  }
+  if (currentRole === 'TRADER') {
+    startTraderWireRibbon(news);
+    return;
+  }
+
+  // HOST / Fallback Modal
   const modal = document.getElementById('newsFlashModal');
   if (!modal) return;
-
   const badgeEl = document.getElementById('flashTrafficBadge');
   const typeEl = document.getElementById('flashEventType');
   const tickersEl = document.getElementById('flashAffectedTickers');
@@ -11537,15 +11321,8 @@ function openBigBreakingNewsModal(news) {
   const cdBadge = document.getElementById('flashCountdownBadge');
   const cdBar = document.getElementById('flashCountdownBar');
 
-  if (badgeEl) {
-    badgeEl.textContent = news.trafficLightBadge || '🔴 BREAKING NEWS';
-    badgeEl.className = 'badge badge-halted';
-  }
-  if (typeEl) {
-    typeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'MARKET SHOCK'} • 🕒 ${getNewsWireTime(news)}`;
-  }
-
-  // Extract affected sector / stocks (or show Market-Wide if macro)
+  if (badgeEl) { badgeEl.textContent = news.trafficLightBadge || '🔴 BREAKING NEWS'; badgeEl.className = 'badge badge-halted'; }
+  if (typeEl) typeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'MARKET SHOCK'} • 🕒 ${getNewsWireTime(news)}`;
   if (tickersEl) {
     if (news.impacts && typeof news.impacts === 'object') {
       const keys = Object.keys(news.impacts).filter((k) => k !== 'GLOBAL_WEIGHTED');
@@ -11554,55 +11331,210 @@ function openBigBreakingNewsModal(news) {
       tickersEl.textContent = `${news.type || 'SECTOR'} CATALYST`;
     }
   }
-
   if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Market Announcement';
-  if (explainEl) {
-    explainEl.textContent = news.simple_explanation || news.explanation || 'Institutional desks are repricing sector equities based on this disclosure.';
-  }
-
+  if (explainEl) explainEl.textContent = news.simple_explanation || news.explanation || 'Institutional desks are repricing sector equities.';
   const readSec = news.readingDurationSec && news.readingDurationSec > 0 ? news.readingDurationSec : 15;
   if (mandateEl) {
-    mandateEl.innerHTML = news.readingDurationSec > 0
-      ? `⏱️ <strong>${readSec}s READING WINDOW:</strong> Analyze sector impact and position your portfolio before the smoothstep price wave begins!`
-      : `⚡ <strong>IMMEDIATE MARKET REACTION:</strong> Stock prices are actively repricing across the trading floor!`;
-    mandateEl.style.background = '#FEF3C7';
-    mandateEl.style.color = '#B45309';
-    mandateEl.style.borderColor = '#FCD34D';
+    mandateEl.innerHTML = `⏱️ <strong>${readSec}s READING WINDOW:</strong> Analyze sector impact before the smoothstep price wave begins!`;
   }
-
   modal.classList.remove('hidden');
   syncBodyModalScrollLock();
 
-  // Auto-countdown bar (15 seconds)
   if (bigNewsFlashInterval) clearInterval(bigNewsFlashInterval);
   if (flashTimerHandle) clearInterval(flashTimerHandle);
-  let rem = 15;
+  let rem = readSec;
   if (cdBadge) cdBadge.textContent = `Auto-closing in ${rem}s`;
   if (cdBar) cdBar.style.width = '100%';
-
   bigNewsFlashInterval = setInterval(() => {
     rem--;
     if (cdBadge) cdBadge.textContent = `Auto-closing in ${Math.max(0, rem)}s`;
-    if (cdBar) cdBar.style.width = `${Math.max(0, (rem / 15) * 100)}%`;
-    if (rem <= 0) {
-      clearInterval(bigNewsFlashInterval);
-      bigNewsFlashInterval = null;
-      dismissNewsFlash();
-    }
+    if (cdBar) cdBar.style.width = `${Math.max(0, (rem / readSec) * 100)}%`;
+    if (rem <= 0) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; dismissNewsFlash(); }
   }, 1000);
 }
 
+function startTraderWireRibbon(news) {
+  const ribbon = document.getElementById('traderNewsWireRibbon');
+  if (!ribbon) return;
+  const catEl = document.getElementById('traderWireCategory');
+  const headlineEl = document.getElementById('traderWireHeadline');
+  const briefEl = document.getElementById('traderWireBrief');
+  const pillEl = document.getElementById('traderWireCountdownPill');
+  const barEl = document.getElementById('traderWireProgressBar');
+
+  if (catEl) catEl.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
+  if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Wire Dispatch';
+  if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Review affected sectors before prices adjust.';
+  ribbon.classList.remove('hidden', 'wire-reacting');
+
+  const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
+  const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
+  const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
+
+  if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
+  function stepTraderWire() {
+    const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
+    const remMs = targetMs - nowServer;
+    const remSec = Math.max(0, remMs / 1000);
+    if (remMs > 0) {
+      if (pillEl) {
+        pillEl.textContent = `IMPACT IN ${remSec.toFixed(1)}s`;
+        pillEl.className = remSec <= 5 ? 'trader-wire-countdown-pill urgent' : 'trader-wire-countdown-pill';
+      }
+      if (barEl) barEl.style.width = `${Math.min(100, (remSec / readSec) * 100)}%`;
+      newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+    } else if (nowServer < endReactionMs) {
+      ribbon.classList.add('wire-reacting');
+      if (pillEl) {
+        pillEl.textContent = '⚡ PRICES MOVING';
+        pillEl.className = 'trader-wire-countdown-pill reacting';
+      }
+      if (barEl) barEl.style.width = '100%';
+      newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+    } else {
+      ribbon.classList.remove('wire-reacting');
+      if (pillEl) {
+        pillEl.textContent = '✓ REACTION SETTLED';
+        pillEl.className = 'trader-wire-countdown-pill';
+      }
+    }
+  }
+  newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+}
+
+function dismissTraderWireRibbon() {
+  if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
+  const ribbon = document.getElementById('traderNewsWireRibbon');
+  if (ribbon) ribbon.classList.add('hidden');
+}
+
+function openFullNewsModalFromWire() {
+  if (lastActiveBannerNews && typeof openFullNewsModal === 'function') {
+    openFullNewsModal(lastActiveBannerNews);
+  }
+}
+
+function filterTraderByNewsSector() {
+  const searchInput = document.getElementById('traderStockSearch');
+  if (!lastActiveBannerNews) return;
+  const text = `${lastActiveBannerNews.headline || ''} ${lastActiveBannerNews.simple_explanation || ''}`.toLowerCase();
+  let matchedSector = '';
+  if (latestState && Array.isArray(latestState.companies)) {
+    for (const c of latestState.companies) {
+      if (c.sector && text.includes(c.sector.toLowerCase())) { matchedSector = c.sector; break; }
+      if (c.ticker && text.includes(c.ticker.toLowerCase())) { matchedSector = c.sector || c.ticker; break; }
+    }
+  }
+  if (searchInput) {
+    searchInput.value = matchedSector;
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    showOrderToast(matchedSector ? `🔍 Filtered desk to: ${matchedSector}` : 'Showing all active market equities', true);
+  }
+}
+
+function startProjectorBroadcastOverlay(news) {
+  const overlay = document.getElementById('projNewsBroadcastOverlay');
+  if (!overlay) return;
+  const catBadge = document.getElementById('projBroadcastCategoryBadge');
+  const stageBadge = document.getElementById('projBroadcastStageBadge');
+  const wallTime = document.getElementById('projBroadcastWallTime');
+  const headlineEl = document.getElementById('projBroadcastHeadline');
+  const briefEl = document.getElementById('projBroadcastBrief');
+  const timerWrap = document.getElementById('projBroadcastTimerWrap');
+  const ringFg = document.getElementById('projBroadcastRingFg');
+  const timerDigits = document.getElementById('projBroadcastTimerDigits');
+  const timerLabel = document.getElementById('projBroadcastTimerLabel');
+  const linearBar = document.getElementById('projBroadcastLinearBar');
+  const splitGrid = document.getElementById('projBroadcastSplitGrid');
+  const reactionCol = document.getElementById('projBroadcastLiveReactionCol');
+
+  if (catBadge) catBadge.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
+  if (wallTime) wallTime.textContent = getNewsWireTime(news);
+  if (headlineEl) headlineEl.textContent = news.headline || 'Special Wire Dispatch';
+  if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Market desks evaluating incoming disclosure.';
+  if (splitGrid) splitGrid.classList.remove('split-active');
+  if (reactionCol) reactionCol.classList.add('hidden');
+  overlay.classList.remove('hidden');
+
+  const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
+  const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
+  const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
+  const evId = news.event_id || news.id || news.headline;
+  const CIRCUMFERENCE = 213.6;
+
+  if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
+  function stepBroadcast() {
+    const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
+    const remMs = targetMs - nowServer;
+    const remSec = Math.max(0, remMs / 1000);
+    const ceilSec = Math.ceil(remSec);
+
+    if (remMs > 0) {
+      if (stageBadge) stageBadge.textContent = 'READING & STRATEGY WINDOW';
+      if (timerDigits) timerDigits.textContent = `${ceilSec}s`;
+      if (timerLabel) timerLabel.textContent = 'IMPACT IN';
+      const frac = Math.min(1, remSec / readSec);
+      if (ringFg) ringFg.setAttribute('stroke-dashoffset', String(CIRCUMFERENCE * (1 - frac)));
+      if (linearBar) linearBar.style.width = `${frac * 100}%`;
+
+      const colorClass = remSec <= 5 ? 'timer-crimson' : (remSec <= 10 ? 'timer-amber' : 'timer-gold');
+      if (timerWrap) timerWrap.className = `proj-broadcast-ring-wrap ${colorClass}`;
+      if (linearBar) linearBar.className = `proj-broadcast-linear-fill ${colorClass}`;
+
+      if (ceilSec >= 1 && ceilSec <= 5 && lastNewsTickSecond !== ceilSec) {
+        lastNewsTickSecond = ceilSec;
+        playStudioWoodblockTick(ceilSec);
+      }
+      newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+    } else if (nowServer < endReactionMs) {
+      if (newsImpactGongPlayedForId !== evId) {
+        newsImpactGongPlayedForId = evId;
+        playImpactLockInGong();
+      }
+      if (stageBadge) stageBadge.textContent = '⚡ MARKET REACTING NOW';
+      if (timerDigits) timerDigits.textContent = 'LIVE';
+      if (timerLabel) timerLabel.textContent = 'MOVING';
+      if (ringFg) ringFg.setAttribute('stroke-dashoffset', '0');
+      if (timerWrap) timerWrap.className = 'proj-broadcast-ring-wrap timer-reacting';
+      if (linearBar) { linearBar.className = 'proj-broadcast-linear-fill timer-reacting'; linearBar.style.width = '100%'; }
+      if (splitGrid) splitGrid.classList.add('split-active');
+      if (reactionCol) reactionCol.classList.remove('hidden');
+      renderProjectorBroadcastLiveStocks();
+      newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+    } else {
+      overlay.classList.add('hidden');
+      newsBroadcastRafHandle = null;
+    }
+  }
+  newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+}
+
+function renderProjectorBroadcastLiveStocks() {
+  const listEl = document.getElementById('projBroadcastLiveStocksList');
+  if (!listEl || !latestState || !Array.isArray(latestState.companies)) return;
+  const movers = [...latestState.companies]
+    .filter((c) => c.isEnabled !== false)
+    .sort((a, b) => {
+      const da = a.dayOpenPrice > 0 ? Math.abs((a.currentPrice - a.dayOpenPrice) / a.dayOpenPrice) : 0;
+      const db = b.dayOpenPrice > 0 ? Math.abs((b.currentPrice - b.dayOpenPrice) / b.dayOpenPrice) : 0;
+      return db - da;
+    })
+    .slice(0, 5);
+  listEl.innerHTML = movers.map((c) => {
+    const pct = c.dayOpenPrice > 0 ? ((c.currentPrice - c.dayOpenPrice) / c.dayOpenPrice) * 100 : 0;
+    const isUp = pct >= 0;
+    return `<div class="proj-broadcast-stock-row"><div><strong style="color:#18120A;">${escapeHtml(c.ticker)}</strong> <span style="font-size:10px;color:#735F47;">${escapeHtml(c.sector || '')}</span></div><div style="text-align:right;"><strong style="color:${isUp ? '#15803D' : '#DC2626'};">₹${Number(c.currentPrice).toFixed(2)}</strong> <span style="font-size:11px;font-weight:800;color:${isUp ? '#15803D' : '#DC2626'};">${isUp ? '▲ +' : '▼ '}${pct.toFixed(2)}%</span></div></div>`;
+  }).join('');
+}
+
 function dismissNewsFlash() {
-  if (bigNewsFlashInterval) {
-    clearInterval(bigNewsFlashInterval);
-    bigNewsFlashInterval = null;
-  }
-  if (flashTimerHandle) {
-    clearInterval(flashTimerHandle);
-    flashTimerHandle = null;
-  }
+  if (bigNewsFlashInterval) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; }
+  if (flashTimerHandle) { clearInterval(flashTimerHandle); flashTimerHandle = null; }
+  if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
   const modal = document.getElementById('newsFlashModal');
   if (modal) modal.classList.add('hidden');
+  const projOverlay = document.getElementById('projNewsBroadcastOverlay');
+  if (projOverlay) projOverlay.classList.add('hidden');
   syncBodyModalScrollLock();
 }
 
@@ -14553,3 +14485,16 @@ window.closeFullNewsModal = closeFullNewsModal;
     }
   }
 })();
+
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const r = (params.get('role') || '').toUpperCase();
+    const uEl = document.getElementById('loginUsername');
+    if (uEl && !uEl.value) {
+      if (r === 'PROJECTOR') uEl.value = 'projector';
+      else if (r === 'SOUND_CONSOLE') uEl.value = 'sound';
+      else if (r === 'HOST') uEl.value = 'host';
+    }
+  } catch (e) {}
+});
