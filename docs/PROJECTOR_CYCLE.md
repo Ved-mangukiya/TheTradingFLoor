@@ -1,92 +1,75 @@
-# Intelligent Projector Presentation Cycle, Automatic Pagination & Winner Reveal
+# Intelligent Projector Presentation Cycle, TV Broadsheet & Winner Reveal (v3.0.0)
 
 ## 1. Overview
-The stage projector terminal (`/?role=projector&pass=screen`) is engineered specifically for large-screen auditorium displays (1920×1080 and 4K displays). It operates in pure offline-first mode over WebSockets, synchronized in real-time with the authoritative Node.js server.
+The stage projector terminal (`/?role=projector&pass=screen` or `/?role=PROJECTOR`) renders the **Modular TV Broadsheet Projector** (`#projectorView` / `.tf-projector`), engineered specifically for zero-scroll auditorium displays across `4:3` (1024×768), `16:10`, `16:9` (1920×1080), and `4K` (2560×1440 / 3840×2160) resolutions. It operates in 100% offline-first mode over WebSockets synchronized with the authoritative Node.js server.
 
 ---
 
-## 2. Zero-Scroll Automatic Stock Board Pagination (Scene 1)
-When large stock universes (such as the 20 verified real NSE companies) are displayed, dumping all cards onto one screen forces a vertical scrollbar that audience members cannot see or scroll. 
-
-To guarantee **100% visibility without any vertical scrolling (`overflow: hidden;`)**, the market board utilizes an **Automatic Paginated Presentation Engine**:
-
-1. **Configurable Cards Per Page**:
-   - Default: **8 cards per page** arranged in a balanced $4 \times 2$ grid.
-   - Fits standard 1080p projectors with large typography, comfortable spacing, and zero page scrolling.
-2. **Slicing & Pages**:
-   - For 20 stocks: **3 pages** (Page 1: Stocks 1–8; Page 2: Stocks 9–16; Page 3: Stocks 17–20).
-   - For 8 test stocks: **1 page** (Stocks 1–8).
-3. **Smooth Auto-Rotation**:
-   - Automatically flips to the next page every **8 seconds** (configurable).
-   - Loops seamlessly back to Page 1 upon reaching the last page.
-4. **Stable In-Place Updates (Zero Timer Resets)**:
-   - On incoming WebSocket price ticks, the currently visible cards update their prices, percentage changes, and Bezier sparkline curves **in place**.
-   - Price ticks do **not** restart the page flip timer, and do **not** jump back to Page 1.
-5. **Page Navigation & Indicator**:
-   - Displays clear badge: `📄 Page 1 of 3 (Stocks 1–8 of 20)`.
-   - Includes manual navigation controls: `[◀ Prev]` `[⏸ Pause]` `[▶ Next]`.
+## 2. Viewport Lock & Universal Aspect-Ratio Responsiveness
+- **Zero-Scroll Lock (`100dvh`)**: `.tf-projector` enforces `height: 100dvh`, `width: 100vw`, and `overflow: hidden` so audience displays never require mouse scrolling.
+- **Aspect-Ratio Media Rules (`public/style.css?v=3.0.0`)**:
+  - **4:3 Legacy Projectors (`max-aspect-ratio: 4/3`)**: Compresses header/card padding, scales sparklines to `48px`, and hides timeline step pills so the live storyline headline remains completely legible.
+  - **16:10 / 16:9 Widescreen HD (`min-aspect-ratio: 16/10`)**: Balanced 4×2 grid (`grid-template-columns: repeat(4, minmax(0, 1fr))`) with `75px` sparkline canvases.
+  - **4K Auditorium Displays (`min-width: 2560px`)**: Scales tickers (`34px`), prices/clocks (`40px`), narrative headlines (`22px`), and sparklines (`110px`).
 
 ---
 
-## 3. Persistent Spotlight: Top Percentage Gainer & Loser
-Located permanently above the stock grid, the **Market Spotlight Bar** remains visible at all times across all page flips:
-
-### 3.1 Top Percentage Gainer Card
-- **Calculation Formula**:
-  $$\text{Change \%} = \frac{P_{\text{current}} - P_{\text{ref}}}{P_{\text{ref}}} \times 100$$
-  *(Where $P_{\text{ref}}$ is the day's opening baseline price)*.
-- **Displayed Fields**:
-  - `🏆 TOP GAINER` gold badge.
-  - Large verified ticker symbol (e.g. `RELIANCE`).
-  - Company full name and sector (e.g. `Reliance Industries Ltd • Energy`).
-  - Current simulated price (e.g. `₹2,950.00`).
-  - Forest green percentage badge: `+14.50% ▲`.
-- **Tie-Break Rule**: In case of identical percentage gain, ties are broken deterministically by alphabetical order of the ticker symbol (`a.ticker.localeCompare(b.ticker)`).
-
-### 3.2 Top Percentage Loser Card
-- **Calculation Formula**: Evaluates the minimum (most negative) percentage change across all enabled companies.
-- **Displayed Fields**:
-  - `📉 TOP LOSER` crimson badge.
-  - Large verified ticker symbol (e.g. `TATAMOTORS`).
-  - Company full name and sector (e.g. `Tata Motors Ltd • Automobile`).
-  - Current simulated price (e.g. `₹920.00`).
-  - Crimson red percentage badge: `-8.20% ▼`.
-- **Tie-Break Rule**: In case of identical percentage loss, ties are broken deterministically by alphabetical order of the ticker symbol.
-
-### 3.3 Market Breadth Indicator
-- Evaluates active market sentiment in real-time across the entire universe:
-  $$\text{Advancing Count } (▲) \quad \bullet \quad \text{Declining Count } (▼)$$
-- Updates live with green and red color coding.
+## 3. Live Event Narrative & Timeline Bar (`#projNarrativeTimelineBar`)
+Positioned permanently beneath the broadsheet masthead header, the narrative bar tells the story of the trading day in real time (`public/app.js`):
+1. **5-Stage Tournament Timeline Stepper (`#projTimelineStepper`)**:
+   - `1. OPENING BELL` (`#projStep_1`)
+   - `2. MID-SESSION` (`#projStep_2`)
+   - `3. POWER HOUR` (`#projStep_3`)
+   - `4. CLOSING BELL` (`#projStep_4`)
+   - `5. SETTLEMENT` (`#projStep_5`)
+2. **Live Storyline Wire (`#projNarrativeText`)**: Synthesizes real-time floor narratives (standby status, circuit halts, breaking wires, active leader + top market gainer, blackout/pause notices, or day settlement).
+3. **Floor Sentiment Gauge (`#projNarrativeSentiment`)**: Computes aggregate advancing vs. declining momentum across active companies (`sentiment-bullish`, `sentiment-bearish`, `sentiment-neutral`).
 
 ---
 
-## 4. Multi-Scene Intelligent Cycle
-Beyond the Market Board, the projector rotates between 5 distinct financial scenes:
-1. `SCENE_MARKET_BOARD`: Paginated real company cards with persistent Top Gainer/Loser spotlight and high-FPS Bezier sparklines.
-2. `SCENE_INDICES`: 6 real market benchmark cards (`NIFTY_TF20`, `BANK_TF`, `IT_TF`, `AUTO_TF`, `ENERGY_TF`, `METALS_TF`) showing points change, percentage, and weighting.
-3. `SCENE_STRATEGY`: Audience-friendly team macro sector allocations (Banking %, IT %, Auto %, Energy %, Metals %, Cash %) with concentration tags and zero stock ticker leakage.
-4. `SCENE_LEADERBOARD`: Complete live standings table with rank, net worth, daily profit/loss, and return %.
-5. `SCENE_NEWS`: Journalistic breaking wires feed with official regulatory notices.
+## 4. Zero-Scroll Automatic Stock Board Pagination (`SCENE_MARKET_BOARD`)
+To guarantee 100% visibility across 20 verified NSE equities without scrolling:
+1. **8 Cards Per Page (4×2 Grid)**: Uses 8 persistent DOM card slots (`#projCardSlot_0`..`#projCardSlot_7`) — 20 stocks paginate cleanly across 3 pages (1–8, 9–16, 17–20).
+2. **Smooth Auto-Rotation**: Flips pages every **8 seconds** and loops back to Page 1.
+3. **Stable In-Place Updates**: Incoming WebSocket `TICK_UPDATE` frames update prices, % deltas, and Bezier sparklines in place without destroying canvas contexts or resetting the 8s flip timer.
+4. **Manual Controls**: Displays `📄 Page X of Y` alongside `[◀]`, `[⏸]`, and `[▶]` controls.
 
 ---
 
-## 5. Host Remote Controls (Stage & Results)
-The Host has full authoritative remote control over the projector via WebSockets:
-- **`HOST_UPDATE_PROJECTOR_MODE`**: Switches between `AUTO_CYCLE` (rotates scenes every 12s) and `FIXED_SCREEN` (locks to a specific scene for speeches).
-- **`HOST_SET_PROJECTOR_BOARD_PAGE`**: Remotely commands the projector to jump to a specific stock board page.
-- **`HOST_TOGGLE_PROJECTOR_BOARD_PAUSE`**: Remotely pauses or resumes the 8-second stock board auto-flip timer.
+## 5. Persistent Spotlight: Top Percentage Gainer, Loser & Market Breadth
+Located permanently above the stock grid (`#projMarketSpotlightBar`):
+- **Top Percentage Gainer (`#projTopGainerCard`)**: Evaluates maximum percentage gain vs. `dayOpenPrice`; deterministic alphabetical tie-break (`a.ticker.localeCompare(b.ticker)`).
+- **Top Percentage Loser (`#projTopLoserCard`)**: Evaluates minimum (most negative) percentage change across enabled companies.
+- **Market Breadth (`#projBreadthCard`)**: Live advancing (`▲`) vs. declining (`▼`) count across all enabled stocks.
 
 ---
 
-## 6. Embedded Projector Winner Reveal Stage
-The auditorium projector embeds the complete cinematic awards ceremony directly behind the live market stage:
-- **Zero Separate URLs**: The projector display (`/?role=projector`) natively houses both the live market stage (`#projectorMainStage`) and the awards ceremony stage (`#projectorWinnerStage`).
-- **Instant Transformation**: When the host clicks **👑 Announce Winners on Projector Screen**, the live market grid smoothly hides and the verified settlement audit stage appears in full screen.
-- **Auditorium Ceremony Scenes**:
-  - `SCENE_INTRO`: Verified settlement audit notice confirming all portfolios, fees, and prices are frozen.
-  - `SCENE_BRONZE`: 3rd Place Bronze Medalist reveal with valuation and returns.
-  - `SCENE_SILVER`: 2nd Place Silver Runner-up reveal.
-  - `SCENE_CHAMPION`: 1st Place Grand Champion reveal with animated gold trophy bounce and dual-container confetti celebration.
-  - `SCENE_PODIUM`: The grand 3-tier championship podium.
-  - `SCENE_STANDINGS`: Complete official final classification of all teams.
-- **Graceful Exit**: Clicking **⏹️ Exit Winner Mode & Return to Market Cycle** instantly returns the projector to the live market cycle.
+## 6. 5-Stage Extra Edition Studio News Broadcast Overlay (`#projNewsBroadcastOverlay`)
+When breaking news fires during live trading, the projector automatically presents a theatrical broadcast takeover without losing background state:
+1. **Stage 1 — Crimson & Brass Masthead Slam**: Displays `SPECIAL WIRE DISPATCH — EXTRA EDITION`, category badge (`MACRO`, `SECTOR`, `RUMOR`, `FACT_CHECK`, `REAL_WORLD`), and official IST wall-clock timestamp, accompanied by the **4-Layer Broadcast News Stinger**.
+2. **Stage 2 — Reading & Strategy Window (`T_read > 0`)**: Shows headline, plain-English brief, linear progress strip, and a 60fps SVG circular countdown timer (`timer-gold` → `timer-amber` → `timer-crimson`). Plays **woodblock countdown ticks** (`playStudioWoodblockTick`) on the final 5 seconds.
+3. **Stage 3 — Impact Lock-In & Split-Screen Live Reaction (`T_read = 0`)**: Fires the **impact lock-in gong** (`playImpactLockInGong`), transitions `#projBroadcastSplitGrid` to `.split-active`, and reveals `#projBroadcastLiveReactionCol` (`⚡ MARKET REACTING NOW`) showing the top 5 moving equities updating in real time.
+4. **Stage 4 — Reaction Window Completion**: Auto-closes cleanly after `reactionEndEpochMs`, returning smoothly to the underlying scene.
+5. **Stage 5 — Narrative & Scene Archive**: Persists the story in `SCENE_NEWS` and the Live Event Narrative bar.
+
+---
+
+## 7. Multi-Scene Intelligent Cycle & 1-to-16 Adaptive Leaderboard
+The projector cycles every **12 seconds** (configurable 5–60s) across 5 scenes:
+1. `SCENE_MARKET_BOARD`: Paginated company cards with persistent Top Gainer/Loser spotlight and Bezier sparklines.
+2. `SCENE_INDICES`: Benchmark `NIFTY_TF20` and 6 sector indices with Vanilla Canvas trendlines.
+3. `SCENE_STRATEGY`: Audience-friendly macro sector allocations (Banking %, IT %, Auto %, Energy %, Metals %, Cash %) with zero stock ticker leakage.
+4. `SCENE_LEADERBOARD`: **1-to-16 Team Adaptive Leaderboard** that automatically selects the optimal layout for the active team count:
+   - `0` teams: Trading Desks Standby card.
+   - `1` team: `.proj-solo-spotlight` full-width Solo Desk Exhibition Spotlight.
+   - `2–4` teams: `.proj-teams-showcase` side-by-side showcase cards.
+   - `5–8` teams: `.proj-teams-deck` 4×2 cards deck.
+   - `9–16` teams: `.proj-dual-board` split dual-column broadsheet table (Ranks 1–8 left, Ranks 9–16 right).
+5. `SCENE_NEWS`: Journalistic breaking wires archive with official timestamps.
+
+---
+
+## 8. Host Remote Controls & Embedded Winner Reveal Stage
+- **Host Remote Commands**: `HOST_UPDATE_PROJECTOR_MODE` (`AUTO_CYCLE` / `FIXED_SCREEN` + scene duration), `HOST_SET_PROJECTOR_BOARD_PAGE`, and `HOST_TOGGLE_PROJECTOR_BOARD_PAUSE`.
+- **Day Conclusion Banner**: `#projDayCompletedBanner` displays audited daily closing standings when `status === 'DAY_COMPLETED'`.
+- **Embedded Winner Reveal Stage (`#projectorWinnerStage`)**: Triggered by `HOST_START_WINNER_PRESENTATION` and navigated via `HOST_SET_PRESENTATION_SCENE` across 6 scenes: `SCENE_INTRO`, `SCENE_BRONZE`, `SCENE_SILVER`, `SCENE_CHAMPION` (with animated trophy & confetti), `SCENE_PODIUM`, and `SCENE_STANDINGS`. Exiting via `HOST_EXIT_WINNER_PRESENTATION` returns cleanly to the market cycle.

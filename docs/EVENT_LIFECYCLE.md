@@ -1,66 +1,65 @@
-# Event Lifecycle & Authoritative Server State Machine
+# EVENT LIFECYCLE & AUTHORITATIVE SERVER STATE MACHINE (v3.0.0)
 
-## 1. Authoritative State Machine
+## 1. Canonical States & Derived Flag Synchronization
+
+[`server/state_machine.js`](../server/state_machine.js) defines 10 canonical statuses (`CANONICAL_STATUSES`):
+`SETUP`, `RESET`, `STANDBY`, `SCHEDULED`, `COUNTDOWN`, `LIVE`, `PAUSED`, `DAY_COMPLETED`, `CHAMPIONSHIP_CONCLUDED`, `WINNER_ANNOUNCEMENT`.
+
+`syncDerivedStateFlags(gs)` normalizes legacy aliases (`BLACKOUT` -> `PAUSED` + `pauseMode: 'BLACKOUT'`, `EMERGENCY_STOP` -> `PAUSED` + `pauseMode: 'EMERGENCY_HALT'`, `FINAL_ANALYSIS` -> `CHAMPIONSHIP_CONCLUDED`) and deterministically derives:
+- `configLocked`: `true` for `STANDBY`, `SCHEDULED`, `COUNTDOWN`, `LIVE`, `PAUSED`, `DAY_COMPLETED`, `CHAMPIONSHIP_CONCLUDED`, `WINNER_ANNOUNCEMENT`.
+- `isConcluded`: `true` for `CHAMPIONSHIP_CONCLUDED` and `WINNER_ANNOUNCEMENT`.
+- `isPaused`: `status !== 'LIVE' && status !== 'DAY_COMPLETED'`.
+- `isTradingOpen`: `status === 'LIVE' && !isPaused && !isConcluded && !activeCountdown`.
+- `isFinalDayCompleted`: `status === 'DAY_COMPLETED' && currentDay >= totalDays`.
+- `stateVersion`: Monotonically incremented on every call.
 
 ```
-[SETUP / DRAFT] (Logins Gated)
-      │
-      ▼  HOST_SET_EVENT_LOCK
-[STANDBY] (Logins Open • Ready to Launch)
-      │
-      ├─── HOST_SCHEDULE_EVENT ──> [SCHEDULED] ──> Auto-Timer ──┐
-      │                                                          │
-      ▼  HOST_RESUME_COUNTDOWN / HOST_START_DAY1_NOW             ▼
-[COUNTDOWN] (3-2-1 Synchronized Audio/Visual Countdown)
-      │
-      ▼  Countdown Finishes
-[LIVE] (Active Trading Floor • Prices Tick • Orders Execute)
-      │
-      ├─── HOST_PAUSE ───────────────> [PAUSED / BLACKOUT] ───> HOST_RESUME_COUNTDOWN ──> [LIVE]
-      │
-      ▼  Clock Expiry (Elapsed >= Duration) OR HOST_CONCLUDE_DAY
-[DAY_COMPLETED] (Daily Snapshot Locked • #traderDayCompletedOverlay & #projDayCompletedBanner)
-      │
-      ├─── If currentDay < totalDays: HOST_START_NEXT_DAY ────> [STANDBY] (Day N+1 • Balances Carried)
-      │                                                          │
-      │                                                          └──> HOST_RESUME_COUNTDOWN ──> [LIVE]
-      │
-      ▼  If currentDay == totalDays: FINAL_DAY_COMPLETED (requiresExplicitFinalization)
-[DAY_COMPLETED / FINAL REVIEW] (Pre-Generated Standings Audit • Host Review)
-      │
-      ▼  HOST_CONCLUDE_CHAMPIONSHIP (Requires status === 'DAY_COMPLETED' & currentDay === totalDays)
-[CHAMPIONSHIP_CONCLUDED] (Audited Results Snapshot Locked • isConcluded = true)
-      │
-      ▼  HOST_START_WINNER_PRESENTATION
-[WINNER_ANNOUNCEMENT] (Ceremonial Reveal: Bronze ➔ Silver ➔ Champion ➔ Podium)
-      │
-      ▼  HOST_RESET_ENTIRE_CHAMPIONSHIP ("RESET CHAMPIONSHIP")
-[SETUP / DRAFT] (Mandatory Full-Screen Client Logout • Fresh Roster)
+[SETUP] ──(HOST_SET_EVENT_LOCK / HOST_INITIALIZE_NEW_CHAMPIONSHIP)──> [STANDBY]
+   ▲                                                                      │
+   └──(HOST_UNLOCK_EVENT_CONFIG, before start; invalidates TRADERs)───────┘
+                                                                          │
+   ┌──(HOST_SCHEDULE_EVENT)──> [SCHEDULED] ──(HOST_CANCEL_SCHEDULE)───────┤
+   │                                │                                     │
+   │                        (target time reached)                         │
+   │                                ▼                                     ▼
+   │                           [COUNTDOWN] <──(HOST_RESUME_COUNTDOWN)─────┤
+   │                                │                                     │
+   │                         (3s finishes)         (HOST_START_EVENT_NOW) │
+   │                                ▼                                     │
+   │                              [LIVE] <────────────────────────────────┘
+   │                                │  ▲
+   │       (HOST_PAUSE /            │  │ (HOST_RESUME_COUNTDOWN /
+   │        HOST_EMERGENCY_STOP)    ▼  │  HOST_START_EVENT_NOW)
+   │                             [PAUSED] (pauseMode: VISIBLE_FROZEN | BLACKOUT | EMERGENCY_HALT | RECOVERY)
+   │                                │
+   │  (Clock expiry or HOST_CONCLUDE_DAY from LIVE/PAUSED)
+   ▼
+[DAY_COMPLETED] ──(currentDay < totalDays: HOST_START_NEXT_DAY)──> [STANDBY] (Day N+1)
+   │
+   └──(currentDay == totalDays: HOST_CONCLUDE_CHAMPIONSHIP)──> [CHAMPIONSHIP_CONCLUDED]
+                                                                    │      ▲
+                        (HOST_START_WINNER_PRESENTATION) ───────────┘      │
+                                ▼                                          │
+                       [WINNER_ANNOUNCEMENT] ──(HOST_EXIT_WINNER_PRESENTATION / HOST_DISMISS_PODIUM)
+
+Any state ──(HOST_RESET_ENTIRE_CHAMPIONSHIP)──> [RESET] ──(Lock / Init)──> [STANDBY]
 ```
 
 ---
 
-## 2. Server-Enforced Configuration Lock (`EVENT_CONFIG_LOCKED`)
+## 2. Key Lifecycle Control Contracts
 
-1. **Trigger Condition**:
-   - Host clicks `Lock Configuration` in Step 8 of Event Setup (`HOST_SET_EVENT_LOCK`).
-   - Server validates title, dynamic roster ($N \ge 1$), and stock catalogue ($\ge 4$ stocks).
-   - State sets `gameState.configLocked = true`, `gameState.status = 'STANDBY'`.
-2. **Pre-Start Unlock Safeguard (`HOST_UNLOCK_EVENT_CONFIG`)**:
-   - Permitted only while in `STANDBY` before trading begins (`elapsedSeconds === 0`).
-   - Once the market has gone `LIVE` or seconds have elapsed, configuration is permanently frozen.
-3. **Forbidden Mid-Competition Operations (Fairness Protection)**:
-   - `HOST_ADD_SHARE`: Rejected with `EVENT_CONFIG_LOCKED`.
-   - `HOST_REMOVE_SHARE`: Rejected with `EVENT_CONFIG_LOCKED`.
-   - `HOST_EDIT_SHARE`: Rejected with `EVENT_CONFIG_LOCKED`.
-   - `HOST_UPDATE_EVENT_CONFIG` (attempting to alter starting capital or total days mid-round): Rejected with `EVENT_CONFIG_LOCKED`.
-4. **Allowed In-Competition Host Operations**:
-   - Market pause (`HOST_PAUSE`) and resume with 3-2-1 synchronized countdown (`HOST_RESUME_COUNTDOWN`).
-   - Directional circuit breaker unhalt (`HOST_UNHALT_STOCK`) and manual halt testing (`HOST_HALT_STOCK`).
-   - Dynamic breaking news shocks (`HOST_CREATE_CUSTOM_NEWS`, `HOST_PUBLISH_NEWS_NOW`).
-   - Day conclusion (`HOST_CONCLUDE_DAY`) and advancing to next day (`HOST_START_NEXT_DAY`).
-   - Extending tournament length dynamically by adding a day (`HOST_ADD_DAY`).
-   - Projector remote control (`HOST_UPDATE_PROJECTOR_MODE`, `HOST_PROJECTOR_BOARD_NAV`).
-   - Winner presentation stage remote (`HOST_START_WINNER_PRESENTATION`, `HOST_SET_PRESENTATION_SCENE`).
-   - Emergency halt (`HOST_EMERGENCY_STOP`) and full reset (`HOST_RESET_ENTIRE_CHAMPIONSHIP`).
-   - Audio volume and sound console routing (`HOST_UPDATE_AUDIO_SETTINGS`).
+### 2.1 Configuration Lock & Pre-Start Unlock (`HOST_UNLOCK_EVENT_CONFIG`)
+- Locking via `HOST_SET_EVENT_LOCK` or `HOST_INITIALIZE_NEW_CHAMPIONSHIP` validates parameters (`validateEventConfigPayload`), locks the universe/teams, sets `status = 'STANDBY'`, and opens `TRADER` logins.
+- `HOST_UNLOCK_EVENT_CONFIG` (or `HOST_UNLOCK_EVENT`) is permitted **only before trading starts** (`status !== 'LIVE'`, `status !== 'COUNTDOWN'`, `elapsedSeconds === 0`, `currentDay === 1`).
+- When unlocked, the server sets `configLocked = false`, `status = 'SETUP'`, clears `activeSocketByTeamId`, deletes **all `TRADER` sessions** from `sessions`, sets `t.connected = false`, clears `client.session` and sends `SESSION_EXPIRED` to connected `TRADER` sockets, and broadcasts `EVENT_CONFIG_UNLOCKED`.
+
+### 2.2 Immediate Launch (`HOST_START_EVENT_NOW` / `HOST_START_MARKET`)
+- Validates eligibility via `validateActionEligibility()`.
+- **Clears any active countdown**: Calls `clearTimeout(activeCountdownTimer)`, sets `activeCountdownTimer = null`, and clears `gameState.activeCountdown = null`.
+- If launching from `SETUP`, `STANDBY`, or `SCHEDULED`, resets `elapsedSeconds = 0` and broadcasts `bell_open` / `BELL_EVENT` (`OPEN`).
+- Shifts `activeTransitions[].startTimeMs` by `pausedMs` so mid-shock transitions resume seamlessly without jumping.
+- Sets `startMode = 'IMMEDIATE'`, `status = 'LIVE'`, `scheduledStartTime = null`, `pauseMode = 'NONE'`, `pauseStartedAt = null`, and runs `syncDerivedStateFlags(gameState)`.
+
+### 2.3 Centralized Action Eligibility (`validateActionEligibility`)
+[`server/state_machine.js`](../server/state_machine.js) rejects invalid lifecycle transitions with `ACTION_REJECTED`, while `public/app.js` protects buttons with `applyActionContractLock` (double-click shield + 5000ms safety timeout).

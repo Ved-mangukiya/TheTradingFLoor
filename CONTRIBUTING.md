@@ -1,88 +1,85 @@
-# CONTRIBUTING TO THE TRADING FLOOR CHAMPIONSHIP
+# Contributing to The Trading Floor Championship
 
-Thank you for contributing to **The Trading Floor Championship**. This document outlines the development workflow, architectural invariants, testing procedures, and standards for maintaining the platform.
+Thank you for contributing to **The Trading Floor Championship** (v3.0.0). Please follow the setup, commit standards, architectural invariants, and verification gates below before submitting changes.
 
 ---
 
 ## 1. Quick Development Setup
 
-1. **Prerequisites**:
-   - Node.js LTS (v18.x or higher)
-   - Git
-   - A modern web browser (Chrome, Edge, Firefox, or Safari)
+- **Prerequisites**: Node.js `>= 18.0` (LTS v20+ recommended), Git, and a modern browser.
+- **Install & Boot**:
+  ```bash
+  git clone https://github.com/Ved-mangukiya/TheTradingFLoor.git
+  cd TheTradingFLoor
+  npm install
 
-2. **Clone & Install**:
-   ```bash
-   git clone https://github.com/Ved-mangukiya/TheTradingFLoor.git
-   cd TheTradingFLoor
-   npm install
-   ```
+  # Live mode (port 3000)
+  npm start
 
-3. **Run Development Server**:
-   ```bash
-   # Boot Live Simulation Mode (real Indian blue-chips & real news engine)
-   npm start
-
-   # Or boot Test Scenario Mode
-   npm run start:test
-   ```
-
-4. **Access Terminal Desks**:
-   - **Host Matrix**: `http://localhost:3000/?role=host` (Username: `host` / Password: `host`)
-   - **Stage Projector**: `http://localhost:3000/?role=projector` (Username: `projector` / Password: `screen`)
-   - **Audio Engineer Console**: `http://localhost:3000/?role=sound` (Username: `sound` / Password: `sound`)
-   - **Ceremony Podium**: `http://localhost:3000/?role=winner` (Username: `winner` / Password: `winner`)
-   - **Trader Teams**: `http://localhost:3000/` (Username: `team1`..`team16` / Password: `trade100`..`trade1600`)
+  # Dry-run test scenario mode
+  npm run start:test
+  ```
 
 ---
 
-## 2. Core Architecture & Repository Layout
+## 2. Commit Message Standard (Conventional Commits)
 
-- `server.js` — Authoritative Node.js/Express & WebSocket server. Handles market math, orders, circuit breakers, news propagation, and audit logging.
-- `server/real_news_feed.js` — Real-world live financial news engine with Indian Equities Google News RSS parsing, ticker mapping, and offline disk caching.
-- `server/state_machine.js` — Canonical event state transitions, lifecycle guards, and action eligibility validators.
-- `server/logger.js` — Clean terminal telemetry and structured system debug logger.
-- `public/index.html` — Universal single-page application (SPA) containing Trader Desk, Host Controller, Projector View, and modals.
-- `public/style.css` — 100% offline-ready CSS implementing the ivory luxury financial terminal design system. Zero external CDN dependencies.
-- `public/app.js` — Client WebSocket controller, state updates, chart renderer, and Web Audio API synthesizer.
-- `data/` — Static baseline scenarios (`scenario_live.json`), active persisted universe (`universe_active.json`), and offline news cache (`real_news_cache.json`).
-- `logs/` — Millisecond-accurate JSON and CSV audit logs generated on each championship run.
-- `docs/` — Permanent technical documentation suite.
-- `tests/` — Automated end-to-end integration test suites (195 verified assertions).
+Use [Conventional Commits](https://www.conventionalcommits.org/) for all commits and pull requests:
+
+```text
+<type>(<scope>): <imperative summary>
+```
+
+Allowed types:
+- `feat`: New feature or capability (e.g., `feat(news): add 30-template balanced deck`)
+- `fix`: Bug fix or security hardening (e.g., `fix(blackout): purge canvas pixel buffers on halt`)
+- `refactor`: Internal restructuring without behavior change (e.g., `refactor(server): extract accounting engine`)
+- `docs`: Documentation updates (e.g., `docs(readme): add v3.0.0 mermaid architecture diagram`)
+- `test`: Test additions or fixes (e.g., `test(state): cover emergency stop during countdown`)
+- `chore`: Build scripts, tooling, or packaging updates
 
 ---
 
 ## 3. Mandatory Architectural Invariants
 
-1. **Zero External CDN Policy**:
-   Never add `<script src="https://...">` or `<link href="https://fonts.googleapis.com...">` tags. The application must operate flawlessly in an auditorium or campus network with zero internet connection.
-2. **Server-Authoritative Engine**:
-   Never calculate prices, cash deductions, fee deductions, holdings, or leaderboard ranks on client JavaScript. All orders must flow through `server.js` WebSocket actions.
-3. **One Business Action = One Entry Point**:
-   Never create duplicate buttons across tabs for the same operational action. Market operations reside canonically on the Live Market Operations Bar.
-4. **Formula Injection Protection**:
-   In all CSV exports, any value starting with `=`, `+`, `-`, or `@` must be prepended with `'` to prevent spreadsheet formula execution.
-5. **Rate Limiting & Anti-Spam**:
-   Maintain 200ms debounce per team session and universal client-side action locks to prevent duplicate order frames.
-6. **Timelessness Invariant**:
-   Never hardcode specific calendar years into UI headers, footers, documentation titles, or terminal outputs. The software must remain timeless across all academic years.
+1. **Zero-CDN Offline-First Invariant**: Never add external `<script>`, `<link>`, font, or media URLs. Everything must operate from local disk over an offline campus LAN.
+2. **Authoritative Server Math**: All order execution, 10 bps fees, Mulberry32 PRNG price evolution, directional circuit breakers, and rankings run strictly on the Node.js server (`server.js` + `server/*.js`). Never trust client math or expose server PRNG seeds/impacts to non-Host roles.
+3. **True Zero-Data Blackout**: Never relax `getSanitizedPublicState()` blackout redactions or `public/js/security_shield.js` DOM/RAM/canvas purges.
+4. **One Action = One Entry Point**: Do not duplicate Market Operations Bar controls across hubs.
+5. **CSV Formula Injection Shield**: Pass every CSV cell through `sanitizeCsvCell()` in `server/sanitizer.js`.
+6. **Timelessness Invariant**: Never hardcode specific calendar years into UI headers, footers, documentation titles, or terminal banners.
+7. **2-Dependency Budget**: Keep runtime dependencies restricted to `express` and `ws` unless approved and documented in [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md).
 
 ---
 
-## 4. Verification & Testing
+## 4. Mandatory Pre-Commit Verification Gate
 
-Always execute the automated verification test suite before committing code:
+Every PR or commit affecting code or HTML **must pass** both the full 195-assertion regression suite and the DOM ID uniqueness linter, plus syntax checks:
 
 ```bash
-# Run the complete test suite (195 assertions)
-npm test
+# 1. Full 4-suite regression gate (195/195 assertions must pass)
 npm run test:all
 
-# Verify zero duplicate DOM element IDs in public/index.html
-npm run test:ids
+# 2. Zero duplicate DOM ID check (must report 0 duplicates)
+npm run lint:ids
 
-# Check syntax of server and client files
-node -c server.js
-node -c public/app.js
+# 3. Syntax verification
+node -c server.js && node -c public/app.js && node -c public/js/security_shield.js
 ```
-All assertions must pass cleanly with zero errors before submitting pull requests.
+
+Optional unit check for the price engine:
+```bash
+npm run test:phase1
+```
+
+---
+
+## 5. Documentation Synchronization Rule
+
+Whenever you modify WebSocket actions, state machine transitions, REST endpoints, JSON schemas, UI element IDs, or operational scripts:
+1. Update the affected files in `docs/` (`ARCHITECTURE.md`, `EVENT_LIFECYCLE.md`, `DATA_MODEL.md`, `SECURITY.md`, `KNOWN_ISSUES.md`, etc.) and `tasks/` (`CURRENT_STATUS.md`, `NEXT_SESSION.md`).
+2. Keep `README.md`, `CHANGELOG.md`, `data/README.md`, and `AGENTS.md` aligned with the live codebase.
+3. Regenerate the LLM dossier if major modules changed:
+   ```bash
+   npm run dossier:split
+   ```

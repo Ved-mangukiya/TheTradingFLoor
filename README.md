@@ -1,259 +1,246 @@
-# THE TRADING FLOOR CHAMPIONSHIP
-### Institutional-Grade Offline Stock Market Simulator for College Competitions
+# The Trading Floor Championship
 
-> **A Complete, Portable, 100% Offline Trading Simulation Platform**  
-> Engineered specifically for collegiate business conclaves, finance festivals, and institutional investment challenges. Operates entirely over a local Wi-Fi router or campus LAN with **zero external internet connection required**.
+**An offline-first, server-authoritative LAN stock exchange simulator for collegiate business conclaves and finance competitions.**
 
----
-
-## TABLE OF CONTENTS
-1. [Platform Overview](#1-platform-overview)
-2. [Lead Developer & System Architect](#2-lead-developer--system-architect)
-3. [Key Championship Features](#3-key-championship-features)
-4. [Terminal Desks & Access Credentials](#4-terminal-desks--access-credentials)
-5. [System Requirements & Zero-CDN Architecture](#5-system-requirements--zero-cdn-architecture)
-6. [1-Click Launchers & Setup](#6-1-click-launchers--setup)
-7. [LAN Deployment & Connecting Trader Devices](#7-lan-deployment--connecting-trader-devices)
-8. [Event Configuration & Guided Setup Hub](#8-event-configuration--guided-setup-hub)
-9. [Share Universe & Market Builder](#9-share-universe--market-builder)
-10. [Real-World Live Financial News System](#10-real-world-live-financial-news-system)
-11. [Running the Live Market Operations](#11-running-the-live-market-operations)
-12. [Multi-Day Tournament & Daily Snapshots](#12-multi-day-tournament--daily-snapshots)
-13. [Auditorium Projector & Sound Console](#13-auditorium-projector--sound-console)
-14. [Grand Finale Ceremonial Winner Reveal](#14-grand-finale-ceremonial-winner-reveal)
-15. [Audited Exports, Marksheets & Formula Protection](#15-audited-exports-marksheets--formula-protection)
-16. [Disaster Recovery & Checkpoints](#16-disaster-recovery--checkpoints)
-17. [Troubleshooting & Verification](#17-troubleshooting--verification)
-18. [Documentation Index](#18-documentation-index)
+[![Version](https://img.shields.io/badge/Version-3.0.0-1A3026?style=for-the-badge)](CHANGELOG.md)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D%2018.0-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](package.json)
+[![Stack](https://img.shields.io/badge/Stack-Express%20%2B%20ws-8E6D3B?style=for-the-badge)](package.json)
+[![Architecture](https://img.shields.io/badge/Network-Zero--CDN%20Offline%20LAN-1D3A2A?style=for-the-badge)](docs/ARCHITECTURE.md)
+[![Tests](https://img.shields.io/badge/Tests-195%2F195%20Passing-16804A?style=for-the-badge)](docs/TEST_PLAN.md)
 
 ---
 
-## 1. PLATFORM OVERVIEW
-**The Trading Floor Championship** is a standalone, server-authoritative stock market exchange simulator. It transforms an ordinary laptop into a high-speed institutional exchange hosting dozens of competing student teams over local Wi-Fi.
+## Why This Exists
 
-Participants execute live orders across blue-chip Indian equities (IT, Banking, Automotive, Energy, FMCG, Pharmaceuticals). Prices evolve dynamically through a server-authoritative stochastic engine responding to breaking financial news, sector-wide macroeconomic shocks, and directional circuit breakers.
+Campus auditoriums and computer labs rarely have reliable external internet or tolerance for cloud dependencies during live competitions. **The Trading Floor Championship** turns a single Windows/macOS/Linux laptop into a real-time institutional stock exchange over local Wi-Fi or LAN—with **zero external CDNs, zero remote fonts, and zero client-side price trust**.
 
----
+Every order, 10 bps transaction fee, ±20% directional circuit breaker, multi-day portfolio carry-over, and Mulberry32 stochastic price path is computed authoritatively on the Node.js server (`server.js` + 8 modular `server/*.js` engines) and streamed over WebSockets (`ws`) to a single canonical SPA ([`public/index.html`](public/index.html)).
 
-## 2. LEAD DEVELOPER & SYSTEM ARCHITECT
+### 5 Synchronized Roles
 
-| Role | Details |
-| :--- | :--- |
-| **Architect & Lead Developer** | **Ved Mangukiya** |
-| **Academic Program** | Bachelor of Business Administration (BBA Hons.) |
-| **Institution** | Shri Swami Atmanand Saraswati Institute of Technology (SSASIT), Surat |
-| **Affiliation** | Gujarat Technological University (GTU Code: 076) |
-| **System Vision** | High-performance, offline-first collegiate technology with institutional UX standards |
-
----
-
-## 3. KEY CHAMPIONSHIP FEATURES
-
-- **100% Offline-First (Zero CDN)**: Runs cleanly in auditoriums or campus networks with zero active internet connection. All CSS, local SVG icons, typography, and procedural audio operate locally from disk.
-- **Authoritative Server Math**: Order books, cash balances, weighted portfolio valuations, 10 bps transaction fees, circuit breakers, and leaderboard rankings are computed and enforced strictly on Node.js.
-- **Directional Circuit Breakers (±20%)**: Upper circuit freezes BUY orders while allowing SELL liquidation; lower circuit freezes SELL orders while permitting recovery BUY flow. Unhalting requires an authoritative 0.8% price buffer.
-- **Real-World Live News Feeds**: Authenticated Indian Equities RSS integration (Google News / NSE / custom APIs) with genuine publication timestamps, real publisher sources (*The Economic Times*, *Reuters*, *Mint*, *Moneycontrol*), financial sentiment parsing, and transparent offline disk caching.
-- **Dynamic Multi-Day Lifecycle**: Fully supports multi-day championships with overnight portfolio carry-over, daily opening baselines, and locked daily P&L snapshots.
-- **Zero-Scroll Stage Projector**: 8-card responsive pagination rotating every 8s, top gainer/loser persistent spotlights, animated price tickers, and ceremonial reveal sequences.
-- **Web Audio Sound Console**: Built-in institutional sound synthesizer delivering trading bells, countdown chimes, circuit alarms, breaking news klaxons, and victory fanfares without external audio files.
-- **Enterprise Action Contract Locks**: In-flight debounce prevents double-click order duplicates; 5000ms safety timeout auto-unlocks UI on network dropouts.
-- **Disaster Recovery**: Automatic state persistence every 4s, auto-checkpoints every 120s, and instant crash recovery restoring active sessions safely in paused state.
+| Role | URL Query | Purpose | Key Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Host Matrix** | `/?role=host` | Organizer command center | 6-step Event Setup, Live Market Operations Bar, 30-template News Deck & Real-World RSS Broadcast, Security Tamper Feed, Checkpoints, Audited CSV/JSON Exports |
+| **Trader Desk** | `/` | Competing student teams (`1..N`) | Live equity cards, BUY/SELL/LIQUIDATE_ALL affordability modal, Area/Candlestick/OHLC charts, Kiosk anti-tamper shield (`security_shield.js`), Read-only post-close ledger |
+| **Stage Projector** | `/?role=projector` | Auditorium big screen | Flicker-free 8-card slot pagination (`4×2` & 4:3 support), Top Gainer/Loser spotlights, `SCENE_INDICES` & `SCENE_STRATEGY`, 5-stage Extra Edition Studio News Broadcast |
+| **Sound Console** | `/?role=sound` | Dedicated venue PA audio desk | Isolated Web Audio API synthesizer (opening/closing bells, 3-layer broadcast news stinger, woodblock countdown ticks, circuit klaxons, ceremony fanfare) |
+| **Winner Stage** | `/?role=winner` | Grand Finale podium screen | 6-stage progressive awards reveal (Intro, Roll of Honour, Bronze, Silver, Tension Drumroll, Champion Fanfare + Confetti) |
 
 ---
 
-## 4. TERMINAL DESKS & ACCESS CREDENTIALS
+## System Architecture
 
-All roles connect through a single unified web portal. Default credentials provide direct access:
+```mermaid
+flowchart LR
+  subgraph Roles["5 Synchronized Browser Roles (public/index.html)"]
+    R1["Host Matrix<br/>?role=host"]
+    R2["Trader Desks (1..N)<br/>/ + security_shield.js"]
+    R3["Stage Projector<br/>?role=projector"]
+    R4["Sound Console<br/>?role=sound"]
+    R5["Winner Stage<br/>?role=winner"]
+  end
 
-| Desk / Terminal | Purpose | Default URL | Username | Password |
-| :--- | :--- | :--- | :--- | :--- |
-| **Host Matrix** | Complete championship orchestrator | `http://localhost:3000/?role=host` | `host` | `host` |
-| **Stage Projector** | Auditorium big-screen presentation | `http://localhost:3000/?role=projector` | `projector` | `screen` |
-| **Sound Console** | Dedicated remote audio technician | `http://localhost:3000/?role=sound` | `sound` | `sound` |
-| **Winner Stage** | Ceremony podium display | `http://localhost:3000/?role=winner` | `winner` | `winner` |
-| **Trader Desks** | 16 competing student teams | `http://<LAN_IP>:3000/` | `team1` .. `team16` | `trade100` .. `trade1600` |
+  SRV["Express + WebSocket Server<br/>server.js (Port 3000, RBAC, 200ms Debounce)"]
 
-*Note: All credentials can be customized in Event Setup before locking the championship.*
+  subgraph Engines["8 Modular server/*.js Engines"]
+    E1["state_machine.js<br/>4D State & Guards"]
+    E2["market_engine.js<br/>Mulberry32 & Smoothstep"]
+    E3["accounting.js<br/>Valuation, Indices & Tie-Break"]
+    E4["news_scheduler.js<br/>Proportional Timing & Feasibility"]
+    E5["real_news_feed.js<br/>RSS Fetch & 15m Cache"]
+    E6["sanitizer.js<br/>Role Filter & CSV Shield"]
+    E7["persistence.js<br/>Sessions & Checkpoints"]
+    E8["logger.js<br/>ANSI Stream & Debug Log"]
+  end
+
+  subgraph Disk["Atomic .tmp + rename JSON Persistence"]
+    D1["data/live_game_state.json"]
+    D2["data/universe_active.json"]
+    D3["data/real_news_cache.json"]
+    D4["data/checkpoints/*.json"]
+    D5["logs/AUDIT_LOG_*.json"]
+  end
+
+  R1 <-->|WS + REST| SRV
+  R2 <-->|WS + StateGuard| SRV
+  R3 <-->|WS + Slot Reuse| SRV
+  R4 <-->|WS Audio Cues| SRV
+  R5 <-->|WS Ceremony| SRV
+
+  SRV <--> E1
+  SRV <--> E2
+  SRV <--> E3
+  SRV <--> E4
+  SRV <--> E5
+  SRV <--> E6
+  SRV <--> E7
+  SRV <--> E8
+
+  E7 -->|"Atomic .tmp + rename"| D1
+  E7 --> D4
+  SRV --> D2
+  E5 --> D3
+  SRV --> D5
+```
 
 ---
 
-## 5. SYSTEM REQUIREMENTS & ZERO-CDN ARCHITECTURE
+## Event Lifecycle State Machine
 
-- **Operating System**: Windows 10/11, macOS 10.15+, or Linux (Ubuntu 20.04+)
-- **Runtime**: Node.js v18 LTS or higher (v20+ recommended)
-- **Dependencies**: Only 2 production packages (`express` and `ws`)
-- **Zero Remote Dependencies**: Zero CDN links, zero Google Fonts, zero external media calls. All assets are served strictly from the local `public/` directory.
+```mermaid
+stateDiagram-v2
+  [*] --> SETUP : Boot / Load Scenario
+  SETUP --> STANDBY : HOST_SET_EVENT_LOCK
+  STANDBY --> SCHEDULED : HOST_SCHEDULE_EVENT
+  STANDBY --> COUNTDOWN : HOST_RESUME_COUNTDOWN
+  SCHEDULED --> COUNTDOWN : Auto-Timer Reached
+  COUNTDOWN --> LIVE : 3-2-1 Complete
+  COUNTDOWN --> PAUSED : HOST_PAUSE / Emergency Stop
+
+  LIVE --> PAUSED : HOST_PAUSE (Soft / Blackout / Emergency)
+  PAUSED --> COUNTDOWN : HOST_RESUME_COUNTDOWN
+  PAUSED --> LIVE : Direct Resume (Internal)
+
+  LIVE --> DAY_COMPLETED : Timer Expiry / HOST_CONCLUDE_DAY
+  PAUSED --> DAY_COMPLETED : HOST_CONCLUDE_DAY
+  DAY_COMPLETED --> STANDBY : HOST_START_NEXT_DAY (Day < Total)
+  DAY_COMPLETED --> CHAMPIONSHIP_CONCLUDED : HOST_CONCLUDE_CHAMPIONSHIP (Final Day)
+
+  CHAMPIONSHIP_CONCLUDED --> WINNER_ANNOUNCEMENT : HOST_START_WINNER_PRESENTATION
+  WINNER_ANNOUNCEMENT --> CHAMPIONSHIP_CONCLUDED : HOST_EXIT_WINNER_PRESENTATION
+
+  STANDBY --> RESET : HOST_RESET_ENTIRE_CHAMPIONSHIP
+  PAUSED --> RESET : HOST_RESET_ENTIRE_CHAMPIONSHIP
+  DAY_COMPLETED --> RESET : HOST_RESET_ENTIRE_CHAMPIONSHIP
+  CHAMPIONSHIP_CONCLUDED --> RESET : HOST_RESET_ENTIRE_CHAMPIONSHIP
+  WINNER_ANNOUNCEMENT --> RESET : HOST_RESET_ENTIRE_CHAMPIONSHIP
+  RESET --> SETUP : Fresh Event ID & Client Logout
+```
 
 ---
 
-## 6. 1-CLICK LAUNCHERS & SETUP
+## 30-Second Quick Start
 
-### Windows 1-Click Launch
-Double-click `Launch_The_Trading_Floor.bat` in the repository root.
-- Automatically verifies Node.js runtime (or downloads portable Node LTS).
-- Installs production dependencies if missing.
-- Launches the server and opens the Host Operations Matrix in your default browser.
+### Option A — 1-Click Windows Launchers (Recommended for Organizers)
+1. **Host Server**: Double-click [`Launch_The_Trading_Floor.bat`](Launch_The_Trading_Floor.bat) (auto-detects Node.js or portable `tools\node.exe`, installs dependencies if needed, starts `server.js live`, and opens `http://localhost:3000/?role=host`).
+2. **Locked Lab PCs (Trader Kiosk)**: Run [`tools/Launch_Trader_Kiosk.bat`](tools/Launch_Trader_Kiosk.bat) on participant lab computers, enter the Host LAN IP printed in the server banner, and launch Chrome/Edge in `--kiosk --incognito --disable-dev-tools`.
 
-### Manual Terminal Commands
-```powershell
-# 1. Install dependencies
+### Option B — Terminal Commands
+```bash
+# 1. Install dependencies (only express + ws)
 npm install
 
-# 2. Boot production simulation (Live Mode)
+# 2. Start Live Championship Server (port 3000)
 npm start
 
-# 3. Boot with specific port or test scenario
-node server.js live 3000
-node server.js test 3099
+# Optional: Start Dry-Run Test Scenario
+npm run start:test
+```
+
+### Role URLs & Default Credentials
+
+| Role | URL | Default Username | Default Password | Env Override |
+| :--- | :--- | :--- | :--- | :--- |
+| **Host Matrix** | `http://localhost:3000/?role=host` | `host` | `host` | `HOST_PIN` |
+| **Stage Projector** | `http://localhost:3000/?role=projector` | `projector` | `screen` | `PROJECTOR_PIN` |
+| **Sound Console** | `http://localhost:3000/?role=sound` | `sound` | `sound` | `SOUND_PIN` |
+| **Winner Stage** | `http://localhost:3000/?role=winner` | `winner` | `winner` | `WINNER_PIN` |
+| **Trader Desks** | `http://<LAN_IP>:3000/` | `team1` .. `team16` | `trade100` .. `trade1600` | Configured in Hub 2 |
+
+### Ephemeral & Custom PIN Environment Variables
+
+| Variable | Default | Behavior |
+| :--- | :--- | :--- |
+| `SECURE_PINS` | Unset (`0`) | Set `SECURE_PINS=1` to auto-generate random 6-character alphanumeric PINs at boot for `host`, `projector`, `sound`, and `winner` (printed once in the server startup cheat-sheet). |
+| `HOST_PIN` | `host` (or ephemeral) | Overrides the Host Master Desk password (`altPassword` disabled when `SECURE_PINS=1` or overridden). |
+| `PROJECTOR_PIN` | `screen` (or ephemeral) | Overrides the Stage Projector password. |
+| `SOUND_PIN` | `sound` (or ephemeral) | Overrides the Venue Sound Console password. |
+| `WINNER_PIN` | `winner` (or ephemeral) | Overrides the Winner Podium Stage password. |
+| `PORT` | `3000` | Overrides HTTP/WebSocket listening port. |
+
+---
+
+## Repository Structure
+
+```text
+TheTradingFLoor/
+├── server.js                      # Authoritative Express + WebSocket exchange server (port 3000)
+├── server/                        # 8 modular backend engines
+│   ├── accounting.js              # Portfolio valuation, 5-tier tie-breakers, indices & allocations
+│   ├── logger.js                  # ANSI terminal telemetry & logs/system_debug.log writer
+│   ├── market_engine.js           # Server-private Mulberry32 PRNG, multi-factor log returns & smoothstep
+│   ├── news_scheduler.js          # Proportional schedule scaling & cognitive reading windows
+│   ├── persistence.js             # Session serialization & checkpoint recovery helpers
+│   ├── real_news_feed.js          # Indian Equities RSS fetcher, ticker mapper & 15m auto-sync
+│   ├── sanitizer.js               # Role payload isolation & RFC 4180 CSV formula injection guard
+│   └── state_machine.js           # 4D state model, syncDerivedStateFlags & eligibility guards
+├── public/                        # Zero-CDN offline single-page application
+│   ├── index.html                 # Canonical SPA (786 unique DOM IDs, 0 duplicates)
+│   ├── style.css                  # Warm Ivory institutional broadsheet & 4:3 projector styles
+│   ├── app.js                     # WS client, TFCharts (Area/Candlestick/OHLC), Web Audio synthesizer
+│   └── js/
+│       ├── security_shield.js     # True Zero-Data Blackout DOM/RAM purge & Kiosk anti-tamper guard
+│       └── state_guard.js         # Client monotonic stateVersion packet filter
+├── data/                          # JSON scenarios, runtime universe, news cache & checkpoints
+├── docs/                          # Complete engineering & organizer documentation (28 guides)
+├── tasks/                         # Verified system status & backlog tracking
+├── tests/                         # 4-suite regression framework (195 assertions) + Phase 1 unit tests
+├── tools/                         # Bootstrapper, Kiosk launcher, DOM ID linter & LLM dossier generator
+├── Launch_The_Trading_Floor.bat   # 1-click Windows Host launcher
+└── Pack_Portable_USB_Zip.bat      # Portable USB event distribution packager
 ```
 
 ---
 
-## 7. LAN DEPLOYMENT & CONNECTING TRADER DEVICES
+## Complete Documentation Hub
 
-1. **Connect All Devices to Same Wi-Fi / Router**:
-   Connect the Host laptop and participant smartphones/laptops to the same Wi-Fi router. Internet access is **not required**.
-2. **Read the Local Router LAN URL**:
-   The server startup banner prints the exact LAN address:
-   ```
-   • Router LAN URL: http://192.168.1.15:3000
-   ```
-3. **Distribute URL & Credentials**:
-   Participants open `http://<ROUTER_LAN_IP>:3000` on their mobile or laptop browser and sign in with their team username and password.
-
----
-
-## 8. EVENT CONFIGURATION & GUIDED SETUP HUB
-
-Before opening trading, the Host orchestrates the tournament using Hub 2 (Event Setup):
-
-1. **Step 1: Event Details**: Set Championship Title, Host Institution, Starting Cash (default ₹5,00,000), and Transaction Fee (default 10 bps).
-2. **Step 2: Circuit Breakers & Risk**: Configure directional limits (default 20%).
-3. **Step 3: Tournament Days & Duration**: Choose total days (1–5) and trading duration per day (default 30 minutes / 1800s).
-4. **Step 4: Breaking News Schedule**: Review automatically balanced news timeline across all days with 25s reading windows.
-5. **Step 5: Teams Roster & Credentials**: Add or edit team names and credentials; export printable credential slips.
-6. **Step 6: Review & Lock**: Review full configuration and click `🔒 Confirm & Lock Event Setup`. Once locked, participant logins open and the market advances to **Day 1 Standby**.
-
----
-
-## 9. SHARE UNIVERSE & MARKET BUILDER
-
-The simulation features 20 verified Indian corporate equities across high-impact economic sectors:
-
-- **Information Technology**: TCS, Infosys (INFY), Wipro (WIPRO), HCL Technologies (HCLTECH)
-- **Banking & Finance**: HDFC Bank (HDFCBANK), ICICI Bank (ICICIBANK), State Bank of India (SBIN), Kotak Mahindra (KOTAKBANK), Axis Bank (AXISBANK), Bajaj Finance (BAJFINANCE)
-- **Automotive & Industrials**: Tata Motors (TATAMOTORS), Maruti Suzuki (MARUTI), Larsen & Toubro (LT)
-- **Energy & Conglomerates**: Reliance Industries (RELIANCE), Adani Enterprises (ADANIENT), Adani Ports (ADANIPORTS)
-- **Consumer & Healthcare**: ITC Limited (ITC), Bharti Airtel (AIRTEL), Sun Pharma (SUNPHARMA), Titan Company (TITAN)
-
-Hosts can toggle constituent shares on/off or create custom campus stocks before locking setup.
+| Document | Focus |
+| :--- | :--- |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Express + WebSocket engine, 8 `server/*.js` modules, TFCharts & 4:3 projector layout |
+| [PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) | Core vision, simulation mechanics & competition format |
+| [USER_FLOWS.md](docs/USER_FLOWS.md) | End-to-end walkthroughs for Host, Traders, Projector, Sound & Winner roles |
+| [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) | Order execution, 10 bps fees, valuation math, ±20% circuit breakers & scoring |
+| [EVENT_LIFECYCLE.md](docs/EVENT_LIFECYCLE.md) | 4-dimensional state machine, config locking & action contracts |
+| [DATA_MODEL.md](docs/DATA_MODEL.md) | JSON schemas for companies, teams, trades, news events & snapshots |
+| [SECURITY.md](docs/SECURITY.md) | Timing-safe auth, RBAC, IP rate limiting, CSV formula protection & Blackout purge |
+| [NEWS_ENGINE.md](docs/NEWS_ENGINE.md) | 30-template balanced news deck, smoothstep shocks & real-world RSS cache |
+| [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Warm Ivory (`#FBF9F5`) luxury broadsheet palette, typography & contrast rules |
+| [MARKET_INDICES.md](docs/MARKET_INDICES.md) | `NIFTY_TF20` composite and 6 sectoral index calculations |
+| [MULTI_DAY_CHAMPIONSHIP.md](docs/MULTI_DAY_CHAMPIONSHIP.md) | Multi-day carry-over, daily vs. cumulative P&L & finalization gating |
+| [DAILY_LEADERBOARD.md](docs/DAILY_LEADERBOARD.md) | Daily snapshot locking & 5-tier tie-breaker hierarchy |
+| [PROJECTOR_CYCLE.md](docs/PROJECTOR_CYCLE.md) | Flicker-free 8-card slot reuse, scene rotation & 6-stage winner reveal |
+| [SOUND_CONSOLE.md](docs/SOUND_CONSOLE.md) | Procedural Web Audio API synthesizer & studio broadcast cues |
+| [COMMENTARY_INSIGHTS.md](docs/COMMENTARY_INSIGHTS.md) | Live anchor commentary prompts & market breadth insights |
+| [TEAM_SECTOR_ALLOCATION.md](docs/TEAM_SECTOR_ALLOCATION.md) | Aggregate floor capital allocation & privacy model |
+| [SHARE_MANAGEMENT.md](docs/SHARE_MANAGEMENT.md) | Dynamic share universe builder, templates & pre-lock editing |
+| [SHARE_CONFIGURATION_GUIDE.md](docs/SHARE_CONFIGURATION_GUIDE.md) | Organizer guide to tuning beta, volatility & lot presets |
+| [REAL_COMPANY_DATA.md](docs/REAL_COMPANY_DATA.md) | 20 Indian NSE blue-chip equities baseline specification |
+| [BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md) | Atomic `.tmp + rename` persistence, 120s auto-checkpoints & restore |
+| [RESET_AND_RECOVERY.md](docs/RESET_AND_RECOVERY.md) | Safe championship reset (`RESET CHAMPIONSHIP`) & crash recovery |
+| [TEST_PLAN.md](docs/TEST_PLAN.md) | 24 verification scenarios & 4-suite automated matrix (195 assertions) |
+| [TOOLS.md](docs/TOOLS.md) | `bootstrap.ps1`, `find_duplicate_ids.js`, `generate_llm_dossier.js`, Kiosk launcher |
+| [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | LAN firewall, `EADDRINUSE`, audio autoplay & Wi-Fi AP client isolation fixes |
+| [DEPENDENCIES.md](docs/DEPENDENCIES.md) | Strict 2-package production dependency policy (`express` & `ws`) |
+| [DECISIONS.md](docs/DECISIONS.md) | Architectural Decision Records (ADR-01 through ADR-10) |
+| [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Verified system boundaries & resolved defect ledger |
+| [RESEARCH_LOG.md](docs/RESEARCH_LOG.md) | Quantitative finance & UX research references |
 
 ---
 
-## 10. REAL-WORLD LIVE FINANCIAL NEWS SYSTEM
+## Testing, Linting & Dossier Commands
 
-The platform includes an authenticated live financial news integration engine:
-- **Live Market Feed**: Pulls real-world financial news from Google News Financial RSS / NSE feeds.
-- **Genuine Source Transparency**: Shows authentic publishers (*The Economic Times*, *Reuters*, *Mint*, *Moneycontrol*) and actual publication timestamps.
-- **Dynamic Stock Ticker Mapping**: Automatically correlates headlines with active market tickers (e.g. `RELIANCE`, `TCS`, `TATAMOTORS`).
-- **Offline Disk Cache**: Caches fetched news to `data/real_news_cache.json` with genuine cache age, guaranteeing complete offline reliability during campus conclaves.
-- **Host Broadcast to Market**: Event hosts can select any real-world breaking story and broadcast it to the trading floor with simulated price shocks.
-
----
-
-## 11. RUNNING THE LIVE MARKET OPERATIONS
-
-The Host Operations Desk provides a singular, non-duplicated Operations Bar:
-
-- **Launch Day 1 (3-2-1)**: Initiates synchronized 3-second countdown across all screens and rings the opening bell.
-- **Soft Pause (Prices Visible)**: Freezes order submissions while keeping live prices and charts visible.
-- **Blackout Pause (Blind)**: Freezes trading and conceals stock prices for high-tension strategy breaks.
-- **Resume Market (3-2-1)**: Authoritative countdown brings all screens back into live trading seamlessly.
-- **Emergency Halt**: Instantly stops the entire exchange with audio alarm klaxons during unexpected hall announcements.
-
----
-
-## 12. MULTI-DAY TOURNAMENT & DAILY SNAPSHOTS
-
-At the end of each session:
-1. Host clicks `🔔 Conclude Day N`.
-2. Official closing prices freeze, daily P&L is calculated independently from cash additions, and an immutable daily audit snapshot is stored.
-3. Trader screens display the Day Completed audited balance overlay.
-4. Host clicks `▶ Open Day N+1` to carry over team portfolios into the next trading day.
-
----
-
-## 13. AUDITORIUM PROJECTOR & SOUND CONSOLE
-
-- **Auditorium Projector (`/?role=projector`)**: Rotates 8 stocks per page every 8 seconds without page-flipping flickering. Shows persistent Top Gainer and Top Loser cards, rolling market index tickers, and breaking news banners.
-- **Web Audio Sound Console (`/?role=sound`)**: Dedicated remote audio technician interface with independent volume controls and individual cue testing for opening bells, countdown ticks, news alarms, and ceremony fanfares.
-
----
-
-## 14. GRAND FINALE CEREMONIAL WINNER REVEAL
-
-When the final tournament day concludes:
-1. Host clicks `🏆 Launch Winner Ceremony`.
-2. Projector transitions into full ceremonial presentation mode.
-3. Host orchestrates the 6-stage progressive reveal:
-   - **Scene 1**: Championship Concluded Title & Celebration
-   - **Scene 2**: Top 10 to 4th Place Roll of Honour
-   - **Scene 3**: 🥉 2nd Runner-Up (Bronze)
-   - **Scene 4**: 🥈 1st Runner-Up (Silver)
-   - **Scene 5**: 🥁 Dramatic Drumroll
-   - **Scene 6**: 🥇 Champion Announcement with Fireworks Fanfare
-
----
-
-## 15. AUDITED EXPORTS, MARKSHEETS & FORMULA PROTECTION
-
-The platform provides complete post-event compliance exports via Host Hub 5:
-- **Leaderboard Standings CSV**: Team rankings, starting cash, final portfolio value, ROI %, and trade counts.
-- **Daily Performance Audit CSV**: Daily P&L breakdown and day-by-day rank trajectory.
-- **Complete Trade Audit Log CSV**: Timestamped record of every transaction across the championship.
-- **Full Championship State JSON**: Machine-readable snapshot for permanent institutional archiving.
-- **Formula Injection Protection**: Any value beginning with `=`, `+`, `-`, or `@` is prepended with `'` to prevent spreadsheet code execution.
-
----
-
-## 16. DISASTER RECOVERY & CHECKPOINTS
-
-- **Auto-Save**: Active game state saves every 4 seconds to `data/live_game_state.json`.
-- **Auto-Checkpoints**: Deep checkpoints generate every 120 seconds in `data/checkpoints/`.
-- **Manual Checkpoints**: Host can create named checkpoints before major tournament milestones.
-- **Crash Recovery**: If the host laptop experiences power interruption, the server reboots and safely restores the active session in **PAUSED** state.
-
----
-
-## 17. TROUBLESHOOTING & VERIFICATION
-
-### Automated Self-Test Suite
-Run the comprehensive 195-point test suite:
-```powershell
-# Run all tests
-npm test
+```bash
+# Run all 4 automated regression suites (195 verified assertions)
 npm run test:all
 
-# Verify zero duplicate DOM IDs
-npm run test:ids
+# Verify zero duplicate DOM element IDs in public/index.html (786 unique IDs)
+npm run lint:ids
+
+# Generate LLM-ready split codebase dossier in dossier_parts/
+npm run dossier:split
 ```
 
-### Common Checks
-- **Port In Use (EADDRINUSE)**: Terminate stale node process: `taskkill /F /IM node.exe`
-- **Trader Cannot Connect**: Verify device is connected to the same Wi-Fi router and Windows Firewall permits Node.js incoming connections.
-
----
-
-## 18. DOCUMENTATION INDEX
-
-All operational specifications and engineering contracts are maintained in `docs/`:
-
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — Node.js engine, WebSocket protocol, and client state machine.
-- [BUSINESS_RULES.md](docs/BUSINESS_RULES.md) — Order execution, valuation math, circuit breakers, and fees.
-- [USER_FLOWS.md](docs/USER_FLOWS.md) — Complete walkthroughs for Host, Traders, and Projector.
-- [SECURITY.md](docs/SECURITY.md) — Authentication, rate limiting, and parameter isolation.
-- [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Warm Ivory luxury design system, typography, and contrast rules.
-- [NEWS_ENGINE.md](docs/NEWS_ENGINE.md) — Scenario news timing and real-world RSS integration.
-- [SOUND_CONSOLE.md](docs/SOUND_CONSOLE.md) — Procedural Web Audio API sound generator.
-- [BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md) — Checkpoint creation, crash recovery, and export audits.
-- [CHANGELOG.md](CHANGELOG.md) — Chronological release history up to v2.7.0.
+Additional focused commands:
+- `npm test` — Runs the primary 11-phase Unified Master Flow suite (`36/36` assertions on port `3099`).
+- `npm run test:phase1` — Runs Phase 1 Mulberry32 determinism & order-flow unit tests (`tests/test_phase1_simulation_and_sync.js`).
+- `node -c server.js && node -c public/app.js` — Fast syntax validation.

@@ -1,111 +1,118 @@
-# SYSTEM ARCHITECTURE — THE TRADING FLOOR CHAMPIONSHIP
+# SYSTEM ARCHITECTURE — THE TRADING FLOOR CHAMPIONSHIP (v3.0.0)
 
 ## 1. High-Level Architecture Overview
 
-The Trading Floor Championship is architected as an offline-first, client-server application built with Node.js, Express, native WebSockets (`ws`), and vanilla HTML5/CSS3/JavaScript.
+**The Trading Floor Championship** is an authoritative, offline-first, client-server exchange simulation platform engineered for collegiate finance conclaves. It operates over closed campus Wi-Fi or local area networks (LAN) with **zero external internet connection required**.
+
+### Pure Local LAN & Zero-CDN Invariant
+- **Single Canonical Entry Point**: All roles (Host Master Control, Student Trader Desks, Stage Projector, Venue Sound Console, Winner Podium) connect to the single SPA served by Express from [`public/index.html`](../public/index.html) on `http://localhost:3000/` or `http://<LAN_IP>:3000/`.
+- **Authoritative Server Execution**: All order routing, balance checks, brokerage fees, portfolio valuations, circuit breakers, and leaderboard tie-breakers execute strictly on the Node.js server (`server.js` + `server/*.js`).
+- **Offline-First Zero-CDN**: Zero remote scripts, zero Google Fonts, and zero external stylesheets. All styling, SVG iconography, system fonts, Canvas 2D charts (`TFCharts`), and Web Audio API synthesis run locally from disk.
 
 ```
                       +---------------------------------------+
                       |           Node.js Server              |
-                      |   Express HTTP (Static + REST API)    |
-                      |   WebSocket Server (Port 3000)        |
+                      |   Express HTTP (Port 3000)            |
+                      |   WebSocket Engine (ws, 64KB cap)     |
+                      |   Modular Engine (server/*.js)        |
                       +-------------------+-------------------+
                                           |
                      +--------------------+--------------------+
                      |                                         |
-     Persistent Storage (JSON)                       Live In-Memory State
-     ├── data/scenario_live.json                     ├── Companies Universe
-     ├── data/scenario_test.json                     ├── Teams & Portfolios
-     ├── data/universe_active.json                   ├── Executed Trades Ledger
-     └── logs/AUDIT_LOG_*.json                       └── Active News & Clocks
+     Atomic Persistence (.tmp + rename)              Live In-Memory State
+     ├── data/live_game_state.json                   ├── Companies Universe (activeTransitions[])
+     ├── data/checkpoints/checkpoint_*.json (v3.0.0) ├── Teams, Cash, Holdings, Fees
+     ├── data/universe_active.json                   ├── Executed Trades Ledger (UUID v4)
+     ├── data/real_news_cache.json                   ├── Per-Day Fired News Idempotency Map
+     └── logs/AUDIT_LOG_*.json & system_debug.log    └── Monotonic eventId & stateVersion
                      |                                         |
-         +-----------+-----------------------------------------+-----------+
+         +-----------+---------------------+-------------------+-----------+
          |                                 |                               |
 +--------v---------+             +---------v--------+            +---------v--------+
-|   Host Control   |             |   Trader Desks   |            | Stage Projector  |
-|  (Master Matrix) |             |  (Student Teams) |            |  (Full Screen)   |
+|   Host Matrix    |             |   Trader Desks   |            | Stage Projector  |
+|  (Control Hub)   |             |  (security_shield|            | & Sound / Winner |
 +------------------+             +------------------+            +------------------+
 ```
 
 ---
 
-## 2. Core Subsystems
+## 2. Canonical Module Map
 
-### 2.1 Authoritative Market Price Engine
-- **Tick Interval**: Runs on an atomic 1500ms `setInterval` loop in `server.js`.
-- **Geometric Random Walk with Mean Reversion & Order Flow Impact**:
-  $$P_{t+1} = P_t \times \left(1 + \mu \cdot dt + \sigma \cdot \epsilon \cdot \sqrt{dt} - \kappa (P_t - P_{\text{baseline}})\right) + \Delta P_{\text{flow}}$$
-  - $\sigma$: Stock-specific volatility factor (default: `0.004` to `0.012`).
-  - $\epsilon$: Normal Gaussian perturbation using Box-Muller transform.
-  - $\kappa$: Mean reversion force anchoring extreme drifts back towards economic baseline (`0.0004`).
-  - $\Delta P_{\text{flow}}$: Instantaneous order-flow liquidity pressure ($+Q \times P \times 2\times 10^{-6}$ on BUY, $-Q \times P \times 2\times 10^{-6}$ on SELL, capped at $\pm 0.8\%$ per trade).
-- **Active Transition Shock Engine**: When news breaks, target stocks undergo exponential price adjustments over 30–60 seconds, weighted by each company's $\beta$ (news sensitivity).
-- **Circuit Breakers**: Evaluated on every tick. If $|P_t - P_{\text{day\_open}}| / P_{\text{day\_open}} \ge \text{Limit}$ (default: 20%), trading in that stock is immediately frozen, setting `isHalted = true` and broadcasting a circuit breaker alarm.
-- **Circuit Breaker Reference Immutability**: $P_{\text{day\_open}}$ is established strictly at the start of each trading day and is immutable throughout active trading. Manual unhalting and sector unhalting clear halts without altering $P_{\text{day\_open}}$, guaranteeing boundary integrity.
-- **News Event Idempotency Registry**: Server maintains `firedNewsEventsPerDay = new Map()` (key: `day_${dayNum}_${event_id}`). Guaranteed execution exactly once per intended trading day, preventing duplicate shocks across tab reconnects or server restarts.
+### Server Modules (`server.js` & `server/*.js`)
+| Module | Primary Responsibility |
+| :--- | :--- |
+| [`server.js`](../server.js) | Express HTTP server, REST endpoints, WebSocket message router, 1000ms session/news clock, 1500ms market tick loop, checkpoint/recovery orchestration. |
+| [`server/state_machine.js`](../server/state_machine.js) | `LOCKED_STATUSES`, `CANONICAL_STATUSES`, `syncDerivedStateFlags`, `canExecuteTrades`, `validateEventConfigPayload`, `validateActionEligibility`, `canTransitionTo`. |
+| [`server/market_engine.js`](../server/market_engine.js) | `generateCryptoSeed`, Mulberry32 `createSeededRng`, `smoothstep`, Box-Muller `randomGaussian`, `clamp`, `initializeStockStochastics`, `computeMultiFactorStep`, `calculateOrderFlowImpact`. |
+| [`server/accounting.js`](../server/accounting.js) | `calculateLeaderboard` (5-level tie-breaker), `calculateTeamInvestments`, `calculateMarketIndices` (`NIFTY_TF20` + 6 sectors), `calculateTeamSectorAllocations`. |
+| [`server/news_scheduler.js`](../server/news_scheduler.js) | `getReadingWindowForDuration` (12s/18s/22s/25s) and `validateScheduleFeasibility` (>= 60s separation + end-of-day buffer). |
+| [`server/persistence.js`](../server/persistence.js) | `DATA_DIR`, `CHECKPOINTS_DIR`, `LIVE_STATE_FILE`, `serializeSessions`, `restoreSessions`. |
+| [`server/real_news_feed.js`](../server/real_news_feed.js) | CDATA-safe RSS parser (`parseRssFeed`), 20-equity matcher, sentiment scorer, 15-min `startAutoNewsSync`, `data/real_news_cache.json` fallback. |
+| [`server/sanitizer.js`](../server/sanitizer.js) | `sanitizeCsvCell` (spreadsheet formula injection guard) and `sanitizeNewsEventForRole` (strips private `impacts` for non-Host roles). |
+| [`server/logger.js`](../server/logger.js) | 12-hour ANSI terminal telemetry (`[BUY FILLED]`, `[SELL FILLED]`, `[CIRCUIT BREAKER]`, `[CIRCUIT RELEASE]`, `[BREAKING NEWS]`, `[DESK CONNECT]`, `[CHECKPOINT]`) + async `logs/system_debug.log`. |
 
-### 2.2 WebSocket Communication Protocol
-All real-time interaction occurs over a persistent WebSocket connection:
-- **Authentication**: Clients send `{ action: 'LOGIN', username, password }`. The server validates against registered credentials and returns a 32-character cryptographic session token (`session_token`).
-- **Session Continuity**: If a browser tab disconnects or reloads, the client automatically transmits `{ action: 'RESUME_SESSION', session_token }`. The server reconnects the existing session and pushes the latest authoritative state without losing portfolio data.
-- **Role-Based Sanitized State Broadcast**:
-  - `TRADER`: Receives only tradeable enabled stocks, team's own portfolio/cash, team's own executed trades, public leaderboard, and active news flash. Never receives other teams' private holdings.
-  - `PROJECTOR`: Receives public enabled stocks, top 5 leaderboard rankings, and active news flashes.
-  - `HOST`: Receives full administrative state including `allCompaniesUniverse` (both enabled and disabled shares), all teams' raw balances, all executed trades, and audit counters.
-- **Cryptographic Trade Identifiers**:
-  - All BUY, SELL, and LIQUIDATE_ALL transactions generate RFC 4122 v4 UUIDs via `crypto.randomUUID()`.
-  - An integer `seq` counter is preserved alongside the UUID for monotonic ordering and display.
-
-### 2.3 Offline Institutional Audio Engine (High-Suspense Synthesis)
-To operate without internet and without external audio assets:
-- Implemented in `public/app.js` using the standard browser **Web Audio API** (`AudioContext`).
-- Generates 6 distinct synthetic cues entirely in code to build intense auditorium pressure:
-  1. `bell_open` / `bell_close`: Multi-harmonic chime (C5-E5-G5-C6) with exponential decay.
-  2. `heavy_news_boom`: Cinematic 90Hz->32Hz sub-bass rumble combined with a high-tension triple sonar alert (520Hz->980Hz).
-  3. `emergency_klaxon`: Oscillating 6-burst alternating dual-pitch square-wave alarm (820Hz / 600Hz) triggered during circuit breaker limit halts.
-  4. `order_fill`: Mechanical double-register cash execution click (1480Hz & 1960Hz) on filled orders.
-  5. `countdown_tick`: High-pressure woodblock tick (920Hz) driving the 3-2-1 resume overlay and final seconds of each day.
-  6. `championship_fanfare`: Grand victory fanfare (G4-C5-E5-G5-C6) for the winner podium.
-
-### 2.4 Data Persistence, Crash Recovery & Host Tournament Reset
-- **Live Crash Recovery Auto-Save**: In active live mode, the engine automatically serializes the full in-memory state (`gameState`, `companies`, `teams`, `executedTrades`, `tradeSeqCounter`, `newsEvents`, `USERS`) to `data/live_game_state.json` every 4 seconds and immediately upon critical events (trades, news, circuit breaker, day transition).
-  - **Intelligent State-Preserving Resumption**: Restoring state from checkpoints or crash files preserves legitimate stopped lifecycle states (`SETUP`, `STANDBY`, `DAY_COMPLETED`, `CHAMPIONSHIP_CONCLUDED`). Only active `LIVE` market trading is paused into `pauseMode = 'RECOVERY'` awaiting Host 3-2-1 resume. Stale countdown timers are cleared and `firedNewsEventsPerDay` is rebuilt.
-- **Safe Championship Reset & Setup Wizard**:
-  - `HOST_RESET_ENTIRE_CHAMPIONSHIP`: Enforces high-friction typing security (`"RESET"` required). Destroys `live_game_state.json`, disconnects all student sessions, broadcasts `CHAMPIONSHIP_RESET`, and launches the Host Setup Wizard.
-  - `HOST_INITIALIZE_NEW_CHAMPIONSHIP`: Configures tournament parameters (title, starting cash, days, session duration, transaction fees, circuit breaker band), custom team roster (names, usernames, passwords, student members), and tradeable share universe.
-- **Active Share Universe**: Stored in `data/universe_active.json`. Created or modified whenever the host adds, edits, toggles, duplicates, or randomizes shares.
-- **Audit Ledger**: Stored in `logs/AUDIT_LOG_<timestamp>.json`. Written periodically and on every trade/pause/halt event using non-blocking asynchronous disk writes.
-- **Full State Backup & Restore API**:
-  - `GET /api/backup`: Serializes game state, teams, companies, and executed trades into a complete JSON snapshot.
-  - `POST /api/restore`: Ingests a previously exported snapshot and re-establishes server state cleanly.
-- **Protected Analytics APIs**:
-  - `GET /api/team-investments` and `GET /api/team-investments/:teamId` enforce `requireHostAuth` middleware, blocking unauthorized access with HTTP 403 Forbidden.
-
-### 2.5 High-Performance Institutional Charting Engine (`TFCharts`)
-Operating strictly under the **Offline-First Zero-CDN Invariant**, charting is handled by a bespoke vanilla Canvas 2D engine unified directly within `public/app.js` and styled in `public/style.css`:
-- **Monotone Cubic Splines (Fritsch-Carlson)**: Unlike standard Catmull-Rom or Bezier curves which notoriously overshoot market peaks and troughs, monotone tangents guarantee the price curve never dips below the true low or breaches the true high.
-- **HiDPI Screen Scaling**: Automatically rescales backing store based on `window.devicePixelRatio`, preventing blurry lines on Retina, Apple Silicon, and 4K auditorium projectors.
-- **Shared 60 FPS RAF Loop**: Single `requestAnimationFrame` loop driven by an internal `Map` registry. Automatically cleans up event listeners and unregisters canvases when removed from the DOM.
-- **Component Signatures**:
-  1. `drawSmoothMiniSparkline(canvasId, history, dayOpenPrice, isUp)`: Renders market cards with green/red gradient area fill, dashed Day Open baseline, and continuous harmonic pulse dot on the latest price tick.
-  2. `drawInteractiveMainChart(canvasId, stock, containerElement)`: High-fidelity interactive chart modal with snapping hover crosshair, floating coordinates tooltip, Day High/Low dashed guides, Day Open right-axis badge, live price pill, and prominent `TRADING HALTED` banner. Automatically resizes via `ResizeObserver`.
-  3. `drawPortfolioEquityCurve(canvasId, equityHistory, opts)`: Real-time team net worth tracker against the ₹5,00,000 baseline, featuring dual-zone P&L fills (green profit zone / red drawdown zone) and live `IN PROFIT` / `DRAWDOWN` badges.
-  4. **Auditorium Projector Variant (`.tf-projector`)**: High-contrast, double-thickness typography and canvas scaling engineered for 50-foot viewing distances.
-
-### 2.6 Responsive Architecture & Classroom Projector Optimization
-- **Dynamic Role Attribute**: `switchSpaView(role)` assigns `document.body.setAttribute('data-role', role)`, enabling pure CSS targeting (`body[data-role="PROJECTOR"]`, `body[data-role="TRADER"]`) without inline JS style hacks.
-- **Classroom 4:3 Aspect-Ratio Media Query**: Target query `@media (min-aspect-ratio: 4/3) and (max-aspect-ratio: 1.4/1)` adapts the auditorium display for standard Indian college projectors (`1024×768` and `800×600`).
-  - Automatically re-partitions cards into $4 \times 2$ (8-card) or $3 \times 2$ (6-card) layouts with zero horizontal scroll.
-  - Safe margins (5% horizontal, 8% vertical) guard against hardware overscan/bezel cutoffs.
-- **Mobile & Tablet Touch Breakpoints**: Breakpoints at 640px and 1024px provide single-column mobile layouts and 2-column tablet grids with touch targets $\ge 44\text{px}$ and smooth momentum scrolling.
-- **Loading & Skeleton System**: Visual feedback via `.btn-loading`, `.skeleton`, and animated progress bars provides instantaneous feedback during asynchronous WebSocket requests.
+### Client Modules (`public/`)
+| Module | Primary Responsibility |
+| :--- | :--- |
+| [`public/index.html`](../public/index.html) | Single-page application shell for Host, Trader, Projector, Sound Console, and Winner Stage views. |
+| [`public/app.js`](../public/app.js) | WebSocket client, role views, `TFCharts` Canvas 2D engine (Line/Area, Candlestick, OHLC Bar), 5-Stage Extra Edition broadcast, Web Audio synthesizer, action contract locks. |
+| [`public/style.css`](../public/style.css) | Ivory luxury styling, responsive breakpoints, and 4:3/16:9 projector layouts. |
+| [`public/js/state_guard.js`](../public/js/state_guard.js) | `StateGuard.shouldAcceptIncomingState` — enforces monotonic `stateVersion` per `eventId` to drop out-of-order HTTP/WS packets. |
+| [`public/js/security_shield.js`](../public/js/security_shield.js) | True Zero-Data Blackout purge (`purgeSensitiveClientMemoryAndDom`), MutationObserver tamper guard (`startBlackoutTamperGuard`), Trader kiosk shortcut blocks, `SECURITY_TAMPER_EVENT` reporting. |
 
 ---
 
-## 3. System Designer & Lead Architect
+## 3. Authoritative Server State Machine
 
-- **Creator & Lead System Architect**: **Ved Mangukiya**
-- **Academic Program**: Pursuing Bachelor of Business Administration (BBA)
-- **University**: Gujarat Technological University (GTU)
-- **Location**: Surat, Gujarat, India
-- **Engineering Benchmark**: Conceived, engineered, and optimized end-to-end from first principles with zero external framework bloat, zero CDN reliance, sub-millisecond server-authoritative liquidity execution, programmatic Web Audio synthesis, and crash-resilient deterministic state restoration. A system architecture unprecedented in collegiate financial simulations worldwide.
+```mermaid
+stateDiagram-v2
+    [*] --> SETUP: Boot clean scenario
+    SETUP --> STANDBY: HOST_SET_EVENT_LOCK / HOST_INITIALIZE_NEW_CHAMPIONSHIP
+    STANDBY --> SETUP: HOST_UNLOCK_EVENT_CONFIG (before start)
+    STANDBY --> SCHEDULED: HOST_SCHEDULE_EVENT
+    SCHEDULED --> STANDBY: HOST_CANCEL_SCHEDULE
+    STANDBY --> COUNTDOWN: HOST_RESUME_COUNTDOWN
+    SCHEDULED --> COUNTDOWN: Scheduled clock reached
+    STANDBY --> LIVE: HOST_START_EVENT_NOW
+    SCHEDULED --> LIVE: HOST_START_EVENT_NOW
+    COUNTDOWN --> LIVE: 3s countdown completes
+    COUNTDOWN --> PAUSED: HOST_PAUSE / HOST_EMERGENCY_STOP
+    LIVE --> PAUSED: HOST_PAUSE / HOST_EMERGENCY_STOP
+    PAUSED --> COUNTDOWN: HOST_RESUME_COUNTDOWN
+    PAUSED --> LIVE: HOST_START_EVENT_NOW
+    LIVE --> DAY_COMPLETED: Clock expires or HOST_CONCLUDE_DAY
+    PAUSED --> DAY_COMPLETED: HOST_CONCLUDE_DAY
+    DAY_COMPLETED --> STANDBY: HOST_START_NEXT_DAY (currentDay < totalDays)
+    DAY_COMPLETED --> CHAMPIONSHIP_CONCLUDED: HOST_CONCLUDE_CHAMPIONSHIP (final day)
+    CHAMPIONSHIP_CONCLUDED --> WINNER_ANNOUNCEMENT: HOST_START_WINNER_PRESENTATION
+    WINNER_ANNOUNCEMENT --> CHAMPIONSHIP_CONCLUDED: HOST_EXIT_WINNER_PRESENTATION / HOST_DISMISS_PODIUM
+    SETUP --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    STANDBY --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    LIVE --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    PAUSED --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    DAY_COMPLETED --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    CHAMPIONSHIP_CONCLUDED --> RESET: HOST_RESET_ENTIRE_CHAMPIONSHIP
+    RESET --> STANDBY: HOST_SET_EVENT_LOCK / HOST_INITIALIZE_NEW_CHAMPIONSHIP
+```
+
+---
+
+## 4. Atomic Persistence & Crash Recovery
+
+All critical disk writes use compact JSON (`JSON.stringify(obj)` without pretty-print padding) written to a `.tmp` file and atomically swapped via rename to prevent partial-write corruption on power loss:
+
+1. **Live State (`data/live_game_state.json`)**: `saveLiveGameState()` runs every **4 seconds** when `isStateDirty` is true (and immediately on critical transitions) using async `fs.promises.writeFile(tmpFile, ...)` + `fs.promises.rename(tmpFile, LIVE_STATE_FILE)`.
+2. **Checkpoints (`data/checkpoints/checkpoint_*.json`)**: `createCheckpoint()` auto-runs every **120 seconds** while `status === 'LIVE' && !isPaused` (and manually via `HOST_CREATE_CHECKPOINT`). Writes `version: '3.0.0'` snapshots atomically to both the checkpoint `.tmp` and `live_game_state.json.tmp` before `fs.renameSync`.
+3. **Audit Timeline (`logs/AUDIT_LOG_<timestamp>.json`)**: `flushAuditLogToDisk()` flushes `isAuditDirty` events every **5 seconds** via async `fs.writeFile(tmpAuditPath, ...)` + `fs.rename`.
+4. **Universe (`data/universe_active.json`)**: `saveUniverseToDisk()` persists host-customized share definitions in live mode.
+5. **Startup Recovery**: On boot (non-test mode), `restoreLiveGameState()` restores `gameState`, `companies`, `teams`, `executedTrades`, `newsEvents`, `traderUsers`, and `activeSessions`. Active `LIVE` sessions recover safely into `PAUSED` (`pauseMode: 'RECOVERY'`), while `SETUP`, `STANDBY`, `DAY_COMPLETED`, and `CHAMPIONSHIP_CONCLUDED` preserve their stopped state.
+
+---
+
+## 5. Automated Verification (`npm run test:all`)
+
+Four self-contained suites validate the platform (195 assertions total):
+1. [`tests/test_unified_master_flow.js`](../tests/test_unified_master_flow.js) (36 assertions) — Pre-auth gating, setup lock, role isolation, countdown, 10 bps fee math, 200ms debounce, directional circuit breakers, multi-day carry-over, finale, and reset.
+2. [`tests/test_chunk2_state_machine.js`](../tests/test_chunk2_state_machine.js) (5 assertions) — `StateGuard` monotonicity, countdown emergency stops, clock preservation, post-reset wizard gating.
+3. [`tests/test_chunk3_ui_and_overlays.js`](../tests/test_chunk3_ui_and_overlays.js) (90 assertions) — Unique DOM IDs, setup input parity, overlay mutual exclusion, persistent 8-card projector slot reuse, audio idempotency.
+4. [`tests/test_chunk4_action_contracts.js`](../tests/test_chunk4_action_contracts.js) (64 assertions) — `applyActionContractLock` / `releaseActionContractLock`, double-click shields, 5000ms safety timeout, `ACTION_REJECTED` unlocking.

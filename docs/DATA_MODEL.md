@@ -1,95 +1,193 @@
-# DATA MODEL SPECIFICATION — THE TRADING FLOOR CHAMPIONSHIP
+# DATA MODEL SPECIFICATION — THE TRADING FLOOR CHAMPIONSHIP (v3.0.0)
 
-This document defines the complete TypeScript-style schemas and JSON data structures utilized across the server engine, WebSocket contracts, and persistent disk files.
+This document defines the exact runtime schemas used across `server.js`, `server/*.js`, WebSocket payloads, and v3.0.0 checkpoint files.
 
 ---
 
 ## 1. User & Session Model
 
 ```typescript
-type UserRole = 'HOST' | 'TRADER' | 'PROJECTOR';
+type UserRole = 'HOST' | 'TRADER' | 'PROJECTOR' | 'SOUND_CONSOLE' | 'WINNER_DISPLAY';
 
 interface UserRecord {
-  username: string;       // e.g. "host", "projector", "team1"
-  password: string;       // Plaintext tournament password (e.g. "trade100")
-  role: UserRole;         // Authorization level
-  id: string;             // Unique ID: "host", "PROJECTOR", "team_1"
-  name: string;           // Display Name: "Dalal Street Titans"
-  members?: string;       // Optional member roster: "Alice, Bob"
+  username: string;       // e.g. "host", "projector", "sound", "winner", "team1"
+  password: string;       // Active password or ephemeral PIN (when SECURE_PINS=1)
+  altPassword?: string | null;
+  role: UserRole;
+  id: string;             // "host", "PROJECTOR", "SOUND_CONSOLE", "WINNER_DISPLAY", "team_1"
+  name: string;
+  members?: string;
 }
 
 interface ActiveSession {
-  token: string;          // 32-character hex cryptographic token
+  token: string;          // 32-char hex token (crypto.randomBytes(16).toString('hex'))
   role: UserRole;
   id: string;
   name: string;
   username: string;
   members: string;
-  lastOrderAt: number;    // Epoch ms of last trade (for 200ms debounce)
+  lastOrderAt: number;
+  lastOrderAtByTicker: Record<string, number>;
 }
 ```
 
 ---
 
-## 2. Team & Portfolio Model
+## 2. Global Competition State (`gameState`)
 
 ```typescript
-interface TeamRecord {
-  id: string;                         // "team_1"
-  username: string;                   // "team1"
-  name: string;                       // "Dalal Street Titans"
-  members: string;                    // "Trader 1A, Trader 1B"
-  cash: number;                       // Current available cash in INR
-  startingCash: number;               // Baseline starting cash (e.g. 500000)
-  holdings: Record<string, number>;   // ticker -> integer share count
-  avgBuyPrice: Record<string, number>;// ticker -> weighted acquisition price
-  realizedPnl: number;                // Cumulative realized profit/loss
-  tradeCount: number;                 // Total executed order counter
-}
+type CanonicalStatus =
+  | 'SETUP'
+  | 'RESET'
+  | 'STANDBY'
+  | 'SCHEDULED'
+  | 'COUNTDOWN'
+  | 'LIVE'
+  | 'PAUSED'
+  | 'DAY_COMPLETED'
+  | 'CHAMPIONSHIP_CONCLUDED'
+  | 'WINNER_ANNOUNCEMENT';
 
-// Client-calculated & Server-audited Standings
-interface LeaderboardEntry {
-  rank: number;
-  teamId: string;
-  teamName: string;
-  members: string;
-  cash: number;
-  holdingsValue: number;
-  netWorth: number;
-  returnPct: number;
-  tradeCount: number;
-}
-```
+type PauseMode = 'NONE' | 'VISIBLE_FROZEN' | 'BLACKOUT' | 'EMERGENCY_HALT' | 'RECOVERY';
 
----
-
-## 3. Company & Share Universe Model
-
-```typescript
-interface CompanyShare {
-  ticker: string;                     // "RELIANCE"
-  name: string;                       // "Reliance Industries Limited"
-  sector: string;                     // "Oil & Gas / Conglomerate"
-  base_price: number;                 // Initial baseline price
-  currentPrice: number;               // Live simulated market tick price
-  dayOpenPrice: number;               // Reference price at start of day
-  dayHigh: number;                    // Session maximum
-  dayLow: number;                     // Session minimum
-  previousClosePrice: number;         // Prior trading day close
-  lot_presets: number[];              // [1, 5, 10, 50, 100]
-  beta: number;                       // News sensitivity multiplier (e.g. 1.15)
-  volatility_factor: number;          // Gaussian walk volatility (e.g. 0.004)
-  min_price: number;                  // Minimum allowed price floor
-  max_price: number;                  // Maximum price ceiling
-  isEnabled: boolean;                 // Active in tradeable market universe
-  isHalted: boolean;                  // Circuit breaker halt state
-  haltDirection: 'UPPER' | 'LOWER' | null;
-  activeTransition: {                 // Active exponential news shock
-    targetPrice: number;
-    stepDelta: number;
-    stepsRemaining: number;
+interface GameState {
+  eventId: string;                    // "EVT_<timestamp>_<rand>"
+  stateVersion: number;               // Monotonic counter incremented by syncDerivedStateFlags()
+  isReset: boolean;
+  resetMessage: string | null;
+  title: string;
+  subtitle: string;
+  institution: string;
+  status: CanonicalStatus;
+  configLocked: boolean;
+  startMode: 'IMMEDIATE' | 'SCHEDULED' | 'MANUAL';
+  scheduledStartTime: string | null;  // ISO string when SCHEDULED
+  pausePolicy: 'TRADING_TIME' | 'ELAPSED_TIME';
+  currentDay: number;
+  totalDays: number;                  // 1..10 (default 3)
+  dayDurationSeconds: number;         // 60..14400 (default 1800)
+  startingCash: number;               // 1,000..100,000,000 (default 500000)
+  elapsedSeconds: number;
+  isPaused: boolean;                  // True unless status is LIVE or DAY_COMPLETED
+  isTradingOpen?: boolean;            // Derived: LIVE && !isPaused && !isConcluded && !activeCountdown
+  isFinalDayCompleted?: boolean;      // Derived: DAY_COMPLETED && currentDay >= totalDays
+  pauseMode: PauseMode;
+  pauseStartedAt: number | null;      // Epoch ms
+  totalShiftOffsetSeconds: number;
+  tickIntervalMs: number;             // Default 1500
+  circuitBreakerPercent: number;      // 5..50 (default 20)
+  transactionFeeBps: number;          // 0..200 (server init 0; Setup UI preset 0/5/10/20 bps)
+  riskProfile?: 'CONSERVATIVE' | 'BALANCED' | 'HIGH_OPPORTUNITY' | 'CUSTOM';
+  opportunityMultiplier?: number;     // 0.75 | 1.0 | 1.45
+  activeNewsFlash: NewsRecord | null;
+  newsHistory: NewsRecord[];
+  isConcluded: boolean;
+  podiumDismissed: boolean;
+  isAutomaticEnd?: boolean;
+  concludedReason?: 'TIMER_EXPIRY' | 'MANUAL_HOST_ACTION';
+  winnerData: Record<string, unknown> | null;
+  activeCountdown: {
+    id: string;
+    type: 'RESUME';
+    seconds: number;
+    startServerTimeMs: number;
+    targetServerTimeMs: number;
+    totalDurationMs: number;
   } | null;
-  history: Array<{ time: number; price: number }>; // Bezier sparkline coordinates
+  finalResultsSnapshot: Record<string, unknown> | null;
+  marketIndices: Array<Record<string, unknown>>;
+  dailyLeaderboards: Record<string, unknown>;   // key: "day_1", "day_2", ...
+  dailyClosingPrices: Record<string, Record<string, number>>;
+  projectorState: {
+    mode: string;
+    currentScene: string;
+    sceneDurationSeconds: number;
+    isWinnerActive: boolean;
+    winnerScene: string;
+    boardPage?: number;
+    isBoardPaused?: boolean;
+    updatedAt: string;
+  };
+  presentationState: {
+    active: boolean;
+    scene: string;
+    currentScene?: string;
+    rawScene?: string;
+    currentTeamIndex: number;
+    revealedRanks: number[];
+    updatedAt: string;
+  };
+  audioSettings: {
+    masterEnabled: boolean;
+    masterVolume: number;
+    categories: { lifecycle: boolean; news: boolean; alerts: boolean; presentation: boolean };
+    muted: boolean;
+  };
+}
+```
+
+---
+
+## 3. Company & Share Universe Model (`company`)
+
+```typescript
+interface ActiveSmoothstepTransition {
+  startPrice: number;
+  targetPrice: number;
+  startTimeMs: number;
+  startTimeStr: string;
+  durationMs: number;
+  lastS: number;                      // Last evaluated smoothstep value in [0, 1]
+  shockPct: number;
+  headline: string;
+  preNewsHistory: Array<{ time: number; day: number; price: number }>;
+}
+
+interface CompanyShare {
+  ticker: string;
+  name: string;
+  sector: string;
+  exchange?: string;
+  currency?: string;
+  base_price: number;
+  currentPrice: number;
+  dayOpenPrice: number;
+  previousClosePrice: number;
+  dayHigh: number;
+  dayLow: number;
+  week52High: number;
+  week52Low: number;
+  isNew52WHigh: boolean;
+  isNew52WLow: boolean;
+  lot_presets: number[];
+  beta: number;                       // Stripped from non-HOST broadcasts
+  volatility_factor: number;          // Stripped from non-HOST broadcasts
+  min_price: number;
+  max_price: number;
+  isEnabled: boolean;
+  isHalted: boolean;
+  haltDirection: 'UPPER' | 'LOWER' | 'MANUAL' | null;
+  circuitCooldownUntilEpoch?: number; // 45,000ms stabilization cooldown after release
+  trendPhase: number;
+  trendFreq: number;
+  sentimentBias: number;
+  activeTransitions: ActiveSmoothstepTransition[];
+  history: Array<{ time: number; day: number; price: number }>; // Capped at 360 points (180 in tick)
+  multiDayHistory: Array<{
+    time: number;
+    cumulativeTime: number;           // ((day - 1) * dayDurationSeconds) + elapsedSeconds
+    day: number;
+    price: number;
+    isDayBoundary?: boolean;
+  }>;                                 // Capped at 1080 points (540 in tick)
+  historyByDay: Record<string, {
+    day: number;
+    openPrice: number;
+    closePrice: number;
+    highPrice: number;
+    lowPrice: number;
+    history: Array<{ time: number; day: number; price: number }>;
+  }>;
   fundamentals?: {
     summary?: string;
     face_value?: number;
@@ -97,6 +195,7 @@ interface CompanyShare {
     low_52w?: number;
     pe_ratio?: number;
     debt_to_equity?: number;
+    dividend_yield?: string;
     market_cap?: string;
   };
 }
@@ -104,77 +203,111 @@ interface CompanyShare {
 
 ---
 
-## 4. Trade Execution & Order Record
+## 4. Team & Portfolio Model (`team`)
 
 ```typescript
-type OrderType = 'BUY' | 'SELL';
+interface EquityPoint {
+  time: number;
+  day: number;
+  netWorth: number;
+  value: number;
+}
 
+interface TeamRecord {
+  id: string;                         // "team_1"
+  username: string;                   // "team1"
+  name: string;
+  members: string;
+  cash: number;
+  startingCash: number;
+  dayOpeningPortfolioValue: number;   // Includes all held shares (even disabled stocks)
+  holdings: Record<string, number>;   // ticker -> integer share quantity
+  avgBuyPrice: Record<string, number>;
+  realizedPnl: number;
+  tradeCount: number;
+  totalFeesPaid: number;
+  lastTradeTime: string | null;       // Locale time string of last execution
+  lastOrderAt?: number;
+  lastOrderAtByTicker?: Record<string, number>;
+  equityHistory: EquityPoint[];       // Sampled every 15s, capped at 240 points
+  connected: boolean;                 // Live WebSocket attachment flag
+}
+```
+
+---
+
+## 5. Trade Execution Record (`tradeRecord`)
+
+```typescript
 interface TradeRecord {
-  tradeId: string;        // "TRD_104"
-  seq: number;            // 104
-  timestamp: string;      // "10:14:22 AM"
-  exactIso: string;       // "2025-10-15T04:44:22.104Z"
-  day: number;            // Current competition day (1, 2, or 3)
-  second: number;         // Elapsed second in day (e.g. 842)
-  teamId: string;         // "team_3"
-  teamName: string;       // "Alpha Hedge"
-  type: OrderType;        // "BUY" or "SELL"
-  ticker: string;         // "INFY"
-  quantity: number;       // 100
-  price: number;          // Executed share price (e.g. 1920.50)
+  tradeId: string;        // RFC 4122 v4 UUID via crypto.randomUUID()
+  seq: number;            // Monotonic integer trade sequence
+  timestamp: string;      // Locale time string
+  exactIso: string;       // ISO 8601 timestamp
+  day: number;
+  second: number;
+  teamId: string;
+  teamName: string;
+  type: 'BUY' | 'SELL';
+  ticker: string;
+  quantity: number;       // Positive integer (1..1,000,000)
+  price: number;
   grossValue: number;     // quantity * price
-  fee: number;            // Brokerage fee charged
-  totalImpact: number;    // Net cash deducted or credited
-  cashBefore: number;     // Team cash prior to trade
-  cashAfter: number;      // Team cash post trade
+  fee: number;            // round(grossValue * feeBps / 10000, 2)
+  totalImpact: number;    // BUY: grossValue + fee | SELL: grossValue - fee
+  cashBefore: number;
+  cashAfter: number;
+  isLiquidation?: boolean;// True when emitted by LIQUIDATE_ALL
 }
 ```
 
 ---
 
-## 5. News & Shock Event Model
+## 6. News Record (`newsRecord`)
 
 ```typescript
-interface NewsImpact {
-  delta_pct?: number;     // Company-specific % shift (e.g. +8.5%)
-  base_pct?: number;      // Global market-wide % shift (e.g. -3.0%)
-  duration_sec: number;   // Gradual ramp duration (30-60s)
-}
-
-interface NewsEvent {
-  event_id: string;       // "NEWS_DAY1_1"
-  day: number;            // 1
-  trigger_second: number; // Scheduled trigger second (e.g. 300)
-  type: string;           // "SECTOR SHOCK", "MACRO", "EARNINGS"
-  headline: string;       // Breaking news headline
-  simple_explanation: string; // Plain-English trading guide
-  impacts: Record<string, NewsImpact>; // ticker -> impact parameters
-  triggered?: boolean;
+interface NewsRecord {
+  id: string;
+  event_id: string;
+  day: number;
+  second: number;
+  type: string;                       // 'SECTOR' | 'MACRO' | 'RUMOR' | 'FACT_CHECK' | 'REAL_WORLD_NEWS' | ...
+  headline: string;
+  simple_explanation: string;
+  sentiment: string;
+  trafficLightBadge: string;
+  phase: 'SCHEDULED' | 'READING' | 'REACTING' | 'COMPLETED';
+  readingDurationSec: number;         // 0 for immediate shocks; 12/18/22/25 for adaptive window
+  reactionStartSecond: number;
+  reactionStartEpochMs: number;       // publishedEpochMs + readingDurationSec * 1000
+  reactionEndEpochMs: number;         // reactionStartEpochMs + transitionSec * 1000
+  impacts: Record<string, unknown>;   // Stripped from all non-HOST broadcasts
+  timestamp: string;
+  publishedWallClock: string;
+  publishedTimestamp: string;
+  publishedEpochMs: number;
 }
 ```
 
 ---
 
-## 6. Global Competition State (`GameState`)
+## 7. Checkpoint Snapshot Schema (`checkpoint`)
+
+Written atomically by `createCheckpoint()` in `server.js` to `data/checkpoints/checkpoint_Day{D}_{Sec}s_{label}_{timestamp}.json` and `data/live_game_state.json`:
 
 ```typescript
-interface GameState {
-  title: string;                      // "The Trading Floor Championship"
-  currentDay: number;                 // 1, 2, or 3
-  totalDays: number;                  // Default 3
-  dayDurationSeconds: number;         // Default 1800 (30 mins)
-  startingCash: number;               // Default 500000
-  elapsedSeconds: number;             // Elapsed seconds in active day
-  isPaused: boolean;                  // Market paused status
-  pauseMode: string;                  // "VISIBLE_FROZEN"
-  pauseStartedAt: number | null;      // Epoch ms when paused
-  totalShiftOffsetSeconds: number;    // Cumulative pause offset
-  tickIntervalMs: number;             // Default 1500ms
-  circuitBreakerPercent: number;      // Default 20%
-  transactionFeeBps: number;          // Default 0 bps (0 to 100 bps)
-  activeNewsFlash: NewsEvent | null;  // Currently active breaking news
-  newsHistory: NewsEvent[];           // Published news history
-  isConcluded: boolean;               // Tournament concluded
-  winnerData: WinnerPodiumData | null;// 1st, 2nd, 3rd place standings
+interface CheckpointSnapshot {
+  version: '3.0.0';                   // Backward-compatible with 2.0.0 restore
+  savedAt: string;                    // ISO 8601
+  label: string;                      // 'auto' | 'manual' | custom label
+  activeScenarioMode: 'live' | 'test';
+  gameState: GameState;
+  companies: CompanyShare[];
+  teams: Record<string, TeamRecord>;
+  executedTrades: TradeRecord[];
+  tradeSeqCounter: number;
+  newsEvents: Array<Record<string, unknown>>;
+  traderUsers: Record<string, UserRecord>;
+  activeSessions: ActiveSession[];    // Serialized via server/persistence.js
 }
 ```

@@ -1,48 +1,46 @@
-# BACKUP, RESTORE & DATA INTEGRITY MANUAL — THE TRADING FLOOR CHAMPIONSHIP
+# BACKUP, RESTORE & DATA INTEGRITY MANUAL (v3.0.0)
 
-## 1. Overview of Data Assets
+## 1. Atomic Compact JSON Persistence
 
-The platform maintains two categories of state:
-1. **Persistent Configuration**: Saved to disk in `data/universe_active.json` (active stock universe, customized base prices, volatility, and enabled flags).
-2. **Runtime Execution & Audits**: Maintained in server memory during the event and continuously flushed to `logs/AUDIT_LOG_*.json`.
+All runtime state and checkpoint files are serialized as **compact JSON** (`JSON.stringify(...)` without whitespace indentation) and written via an **atomic `.tmp + rename` pattern** to prevent partial-file corruption during power loss or process termination:
 
----
-
-## 2. Programmatic Backup & Restore (REST APIs)
-
-### 2.1 Complete State Backup (`GET /api/backup`)
-- **Endpoint**: `http://localhost:3000/api/backup?token=<HOST_TOKEN>`
-- **Output**: A complete JSON snapshot containing:
-  - `gameState` (title, day, elapsed seconds, fees, circuit breaker limits)
-  - `companies` (full active universe with real-time prices and history)
-  - `teams` (team balances, cash, holdings, average buy prices, realized P&L)
-  - `executedTrades` (complete audit ledger of all executed transactions)
-- **Usage**: Run in browser or cURL to download a point-in-time championship snapshot.
-
-### 2.2 Complete State Restoration (`POST /api/restore`)
-- **Endpoint**: `http://localhost:3000/api/restore`
-- **Payload**: JSON backup object previously exported from `/api/backup`.
-- **Headers**: `Content-Type: application/json`
-- **Behavior**: Instantly restores in-memory companies, teams, and game state, writes `data/universe_active.json`, and broadcasts updated state to all connected terminals.
+| Asset | File Path | Cadence & Mechanism |
+| :--- | :--- | :--- |
+| **Live Crash State** | `data/live_game_state.json` | Auto-saved every **4 seconds** when `isStateDirty` is true (or forced on lock/unlock/init/restore) via async `fs.promises.writeFile(tmp)` + `fs.promises.rename(tmp, LIVE_STATE_FILE)`. |
+| **Point-in-Time Checkpoints** | `data/checkpoints/checkpoint_Day{D}_{Sec}s_{label}_{ts}.json` | Auto-captured every **120 seconds** (`label: 'auto'`) while `status === 'LIVE' && !isPaused`, and on demand via `HOST_CREATE_CHECKPOINT`. Writes `.tmp` + `fs.renameSync` for both the checkpoint and `live_game_state.json`. |
+| **Audit Timeline** | `logs/AUDIT_LOG_<ts>.json` | Flushed every **5 seconds** when `isAuditDirty` via async `fs.writeFile(tmp)` + `fs.rename`. |
+| **Active Universe** | `data/universe_active.json` | Written via `saveUniverseToDisk()` when the Host modifies shares before lock in live mode. |
 
 ---
 
-## 3. Manual File-Based Backups
+## 2. Checkpoint Schema (`version: '3.0.0'`) & `2.0.0` Backward Compatibility
 
-Before a major college competition, organizers can create an offline backup in under 10 seconds:
+`createCheckpoint()` stamps snapshots with `version: '3.0.0'` and includes `savedAt`, `label`, `activeScenarioMode`, `gameState`, `companies`, `teams`, `executedTrades`, `tradeSeqCounter`, `newsEvents`, `traderUsers`, and `activeSessions` (serialized via [`server/persistence.js`](../server/persistence.js)).
 
-1. **Backup Active Universe**:
-   Copy `data/universe_active.json` to a backup location (e.g. `data/backups/universe_day1.json`).
-2. **Backup Completed Audit Logs**:
-   Copy the `logs/` directory to an external USB drive or faculty records folder.
-3. **Export Team Credentials CSV**:
-   In the Host Control Panel, open **👥 Teams Setup** and click **Export CSV** to save `teams_roster.csv`.
+### Backward-Compatible `2.0.0` Restore (`restoreFromCheckpointData`)
+When restoring either a `3.0.0` checkpoint or a legacy `2.0.0` backup file:
+1. **Transition Migration**: Converts legacy singular `c.activeTransition` objects into `c.activeTransitions = [{ ...c.activeTransition, lastS: 0 }]` and removes `c.activeTransition`.
+2. **Schema Backfill**: Backfills missing `gameState.eventId`, `stateVersion`, `isReset`, `resetMessage`, `c.week52High` / `c.week52Low`, `t.totalFeesPaid`, `t.lastTradeTime`, and `t.equityHistory`.
+3. **Session Continuity**: Restores `activeSessions` while preserving currently open `wss.clients` sessions in `sessions`, and recomputes `t.connected` from `activeSocketByTeamId`.
+4. **News Idempotency Rebuild**: Reconstructs `firedNewsEventsPerDay` for all events where `ev.triggered && ev.day <= gameState.currentDay`.
 
 ---
 
-## 4. Resetting Practice Competitions
+## 3. Safe Recovery Invariant (`isPaused = true` vs. `DAY_COMPLETED`)
 
-When transitioning from student practice rounds to the official tournament:
-1. Click **🏛️ Market Builder** -> **↺ Reset to Baseline**.
-2. Click **👥 Teams Setup** -> check **"Reset existing cash balances to Starting Cash"** -> click **Apply & Save Roster**.
-3. All cash balances reset to starting capital (₹5,00,000), team holdings clear to 0, and the trade counter resets.
+`restoreFromCheckpointData()` enforces a deterministic safe recovery invariant:
+1. Clears any active `activeCountdownTimer` and resets `gameState.activeCountdown = null`.
+2. Checks `legitimateStoppedStates = ['SETUP', 'STANDBY', 'DAY_COMPLETED', 'CHAMPIONSHIP_CONCLUDED', 'FINAL_ANALYSIS', 'EMERGENCY_STOP']`.
+3. If `gameState.status` was actively running (e.g., `LIVE` or `COUNTDOWN`), forces `gameState.status = 'PAUSED'`, `gameState.pauseMode = 'RECOVERY'`, and `gameState.pauseStartedAt = Date.now()`.
+4. Calls `syncDerivedStateFlags(gameState)`:
+   - Restored `LIVE`, `PAUSED`, `SETUP`, `STANDBY`, and `CHAMPIONSHIP_CONCLUDED` sessions have **`isPaused = true`**, waiting safely for Host **`▶ Resume 3-2-1`**.
+   - Restored **`DAY_COMPLETED`** sessions preserve `status = 'DAY_COMPLETED'` and `isPaused = false` so terminals display the Day Concluded view rather than an erroneous "Paused by Host" banner.
+
+---
+
+## 4. Programmatic Backup & Restore REST APIs
+
+All backup/restore endpoints require `requireHostAuth` via the **`X-Session-Token`** (or `Authorization: Bearer <token>`) HTTP header:
+- `GET /api/backup` — Downloads a JSON snapshot (`gameState`, `companies`, `newsEvents`, `teams`, `executedTrades`, `auditLog`).
+- `POST /api/restore` — Restores state via `restoreFromCheckpointData(backup, 'http_restore')`, emits `MARKET_RESTORED`, and broadcasts a tick.
+- `GET /api/checkpoints` — Lists available files in `data/checkpoints/` sorted newest first.

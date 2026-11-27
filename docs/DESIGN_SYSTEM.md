@@ -1,111 +1,136 @@
-# DESIGN SYSTEM & UI TOKENS — THE TRADING FLOOR CHAMPIONSHIP
+# DESIGN SYSTEM & UI TOKENS — THE TRADING FLOOR CHAMPIONSHIP (v3.0.0)
 
 ## 1. Visual Direction & Aesthetic Philosophy
 
-**The Trading Floor Championship** adheres to a **Warm Ivory Luxury Financial Terminal** aesthetic. 
-Unlike generic dark-neon crypto dashboards or plain gray administrative portals, this interface evokes the timeless prestige of an institutional wealth management firm, combining:
-- Warm ivory and alabaster paper-textured backgrounds.
-- Deep British forest green typography.
-- Refined champagne gold and burnished bronze accents.
-- Muted sage green panels.
-- Vivid, high-contrast emerald and crimson market price badges.
-- Tabular monospace numerals ensuring numbers never jitter or shift during fast live ticks.
+**The Trading Floor Championship** (`public/style.css?v=3.0.0`) adheres to a **Master Vintage Broadsheet & Warm Ivory Luxury Financial Terminal** aesthetic.
+Unlike generic dark-neon crypto dashboards or plain gray administrative portals, this interface evokes the timeless prestige of an archival financial broadsheet and institutional wealth management desk, combining:
+- Warm archival paper and alabaster broadsheet backgrounds (`--paper-base`, `--paper-surface`, `--paper-card`) with subtle inline SVG paper grain (`--grain`).
+- Deep archival ink typography (`--ink-black`, `--ink-dark`, `--ink-brown`).
+- Bullish forest sage (`--bull-sage`) and bearish crimson (`--bear-crimson`) market deltas paired with champagne gold crest accents (`--gold-crest`).
+- Crisp editorial ink borders (`--border-dark`, `--border-aged`) and offset broadsheet card shadows (`--shadow-sm`, `--shadow-md`, `--shadow-paper`).
+- Tabular monospace numerals ensuring prices, quantities, and clocks never jitter or shift during live 1.5s ticks.
 
 ---
 
-## 2. Color Palette & CSS Variables
+## 2. Color Palette & CSS Variables (`public/style.css?v=3.0.0`)
 
 ```css
 :root {
-  /* Surface & Background Canvas */
-  --canvas-ivory:       #FBF9F5; /* Main tournament page canvas */
-  --surface-cream:      #F4EFE6; /* Muted inner panels, sub-bars, table headers */
-  --surface-card:       #FFFFFF; /* Elevated content cards and order modals */
-  --subtle-border:      #E6DEC9; /* Clean institutional border lines */
-  
-  /* Primary & Editorial Typography */
-  --text-forest:        #1A3026; /* Primary titles, table headers, hero brand */
-  --text-charcoal:      #2A2826; /* Body copy, table cells, form labels */
-  --text-muted:         #6E6A62; /* Micro-copy, timestamps, fundamentals */
+  /* Archival Paper Canvas */
+  --paper-base:      #f6f1e5;
+  --paper-surface:   #faf7f0;
+  --paper-panel:     #efe7d5;
+  --paper-old:       #e5dac0;
+  --paper-tint:      #dcceb0;
+  --paper-card:      #fdfbf7;
+  --paper-highlight: #fffefb;
 
-  /* Luxury Accents */
-  --champagne-accent:   #8E6D3B; /* Burnished gold borders, badges, wire deck */
-  --champagne-light:    #F7F2E7; /* Light gold background tint */
-  --sage-accent:        #3D5A45; /* Dark sage buttons and interactive elements */
-  --sage-light:         #EAEFE9; /* Subtle sage badge backgrounds */
+  /* Editorial Ink Hierarchy */
+  --ink-black:       #18120a;
+  --ink-dark:        #2b2216;
+  --ink-brown:       #493926;
+  --ink-light:       #735f47;
+  --ink-muted:       #938069;
+  --ink-faint:       #b8a892;
 
   /* Market Trading Indicators (High-Contrast) */
-  --price-up:           #218653; /* Positive tick green (+%) */
-  --price-up-bg:        #EAF6EE; /* Positive badge fill */
-  --price-down:         #C64B4B; /* Negative tick red (-%) */
-  --price-down-bg:      #FBEFEF; /* Negative badge fill */
-  --warning-amber:      #C87A18; /* Paused state / pending halt warning */
-  --warning-bg:         #FEF7EC; /* Paused badge fill */
-  --error-red:          #B82828; /* Circuit breaker halt / order rejection */
-  --error-bg:           #FDF0F0; /* Circuit breaker badge fill */
-  --error-border:       #EAA8A8; /* Circuit breaker badge border */
+  --bull-sage:       #2e4d25;
+  --bull-sage-soft:  #3f6633;
+  --bull-pastel:     #eef5ea;
+  --bull-border:     #4e783f;
 
-  /* System Elevation & Geometry */
-  --shadow-subtle:      0 2px 8px rgba(26, 48, 38, 0.04);
-  --shadow-card:        0 4px 16px rgba(26, 48, 38, 0.08);
-  --shadow-modal:       0 16px 48px rgba(26, 48, 38, 0.22);
-  --radius-sm:          4px;
-  --radius-md:          8px;
-  --radius-lg:          12px;
+  --bear-crimson:      #782823;
+  --bear-crimson-soft: #963832;
+  --bear-pastel:       #faecea;
+  --bear-border:       #a84841;
+
+  --sepia-amber:     #7c4617;
+  --sepia-pastel:    #fbf2e6;
+  --navy-slate:      #1c2a3d;
+  --navy-pastel:     #eaf0f7;
+  --gold-crest:      #b48b26;
+  --gold-pastel:     #faf4de;
+
+  /* Borders & Offset Broadsheet Elevation */
+  --border-dark:     #2b2216;
+  --border-mid:      #78644e;
+  --border-aged:     #b7a48a;
+  --border-light:    #d8c9b2;
+  --border-faint:    #e9dec9;
+
+  --shadow-sm:       2px 2px 0 var(--border-dark);
+  --shadow-md:       4px 4px 0 var(--border-dark);
+  --shadow-lg:       7px 7px 0 var(--border-dark);
+  --shadow-paper:    0 4px 14px rgba(43, 34, 22, 0.08), 2px 2px 0 var(--border-dark);
+  --radius-sm:       4px;
+  --radius-md:       6px;
+  --radius-lg:       8px;
+  --radius-xl:       12px;
 }
 ```
 
+Legacy component aliases (`--bg-ivory`, `--card-white`, `--surface-cream`, `--text-forest`, `--text-charcoal`, `--text-muted`, `--champagne-accent`, `--price-up`, `--price-down`, `--error-red`) map cleanly onto the archival broadsheet tokens. High-contrast obsidian overrides apply to `#blackoutOverlay` and `#countdownOverlay` (`.blackout-card`).
+
 ---
 
-## 3. Typography Hierarchy
+## 3. Typography Hierarchy (Zero-CDN Offline Stacks)
 
 To maintain 100% offline autonomy without external CDN font requests:
 
 ```css
-/* Typography Stacks */
---font-serif:   'Playfair Display', 'Libre Baskerville', 'Georgia', serif;
---font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
---font-mono:    'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace;
+--font-masthead:   'Playfair Display', Georgia, 'Times New Roman', serif;
+--font-headline:   'Old Standard TT', Georgia, 'Times New Roman', serif;
+--font-body:       'Crimson Text', Georgia, Garamond, serif;
+--font-typewriter: 'Courier Prime', 'Courier New', monospace;
+--font-gothic:     'IM Fell English', Georgia, serif;
+--font-serif:      var(--font-masthead);
+--font-sans:       'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+--font-mono:       var(--font-typewriter);
 ```
 
-- **H1 / Event Headings**: `--font-serif`, font-weight 800, color `--text-forest`, letter-spacing `-0.02em`.
-- **H2 / Card Section Titles**: `--font-serif`, font-weight 700, color `--text-forest`.
-- **Body & Controls**: `--font-sans`, font-weight 400 to 600, color `--text-charcoal`.
-- **Prices, Tickers, Quantities & Clocks**: `--font-mono`, tabular lining numerals (`font-variant-numeric: tabular-nums`).
+- **Mastheads & Event Headings**: `--font-masthead`, font-weight 800–900, `--ink-black`.
+- **Editorial Headlines & News**: `--font-headline` / `--font-serif`.
+- **UI Controls & Tables**: `--font-sans` with tabular lining numerals (`font-variant-numeric: tabular-nums`) in `--font-mono`.
 
 ---
 
 ## 4. Component Standards
 
-### 4.1 Luxury Content Cards (`.luxury-card`)
-- Clean white background (`#FFFFFF`) with subtle warm border (`var(--subtle-border)`).
-- Elevation shadow (`var(--shadow-card)`).
-- Subtle top hairline accent or burnished border.
+### 4.1 Luxury Broadsheet Cards (`.luxury-card`)
+- Crisp archival card surface (`--paper-card`), subtle warm border (`--subtle-border`), and paper elevation shadow.
+- Used across Host Hubs 1–4, Trader Desk cards, and Sound Console panels.
 
 ### 4.2 Interactive Badges (`.badge`)
-- Padding: `3px 8px`, border-radius `var(--radius-sm)`, text-transform `uppercase`, font-size `10px–11px`, font-weight 700.
-- State variants:
-  - `.badge-active`: Green fill, green border (`● ACTIVE`).
-  - `.badge-paused`: Amber fill, amber border (`⏸ PAUSED`).
-  - `.badge-halted`: Crimson fill, red border (`⛔ HALTED (UPPER/LOWER)`).
-  - `.badge-champagne`: Burnished gold fill and text (`★ GRAND CHAMPION ★`).
+- Padding `3px 8px`, border-radius `var(--radius-sm)`, uppercase `10px–11px`, font-weight 700.
+- State variants: `.badge-active` (`● ACTIVE`), `.badge-paused` (`⏸ PAUSED`), `.badge-halted` (`⛔ HALTED`), `.badge-champagne` (`★ GRAND CHAMPION ★`).
 
-### 4.3 Order Ticket Modals
-- High contrast, distraction-free execution dialog.
-- Large numerical price and cash display.
-- One-click Max Buy and Max Sell calculation shortcuts.
-- Real-time gross value, transaction fee, and remaining cash live simulation.
+### 4.3 Order Ticket Modal (`#orderModal`)
+- Tabbed BUY / SELL switcher updating visual styling and budget shortcuts.
+- Stepper controls (`−` / `+`) and quick lot pills (`+1`, `+5`, `+10`, `+25`, `+50`, `+100`).
+- Dynamic budget pills: `25%`, `50%`, `75%`, `Max` cash / `All` held shares.
+- Real-time affordability recalculation showing gross value, 10 bps transaction fee, and remaining cash before order submission.
 
-### 4.4 Institutional Chart Containers & Micro-Badges (`style.css`)
-- **Card Containers (`.tf-stock-card`)**: Muted cream card (`var(--surface-cream)`), subtle border, smooth hover elevation with champagne glow. Holds `<canvas>` sparkline with dynamic price typography.
-- **Chart Wrappers (`.tf-chart-wrap`)**: Crisp white elevated container (`var(--surface-card)`) with 12px border radius, 1px institutional grid border, and soft elevation shadow (`0 6px 24px rgba(26, 48, 38, 0.06)`).
-- **Status & P&L Chips (`.tf-chip`)**:
-  - `.tf-chip--profit`: Subtle emerald glow fill (`rgba(33, 134, 83, 0.12)`), forest green text (`#218653`).
-  - `.tf-chip--drawdown`: Subtle crimson glow fill (`rgba(198, 75, 75, 0.12)`), crimson text (`#C64B4B`).
-  - `.tf-chip--halted`: Solid crimson background, stark white text, pulsing alert animation.
-- **Crosshair Coordinates**: Snapping dashed hairline crosshair with high-contrast floating tooltip badge displaying precise timestamp and price coordinate.
+### 4.4 High-Resolution Multi-Type Chart Modal (`#fullChartModal`)
+- **1-Click Chart View Switcher (`#chartTypeTabs`)**:
+  - `📈 Line / Area` (`#btnChartType_AREA`): Smooth gradient area fill with cubic spline curve.
+  - `🕯️ Candlestick` (`#btnChartType_CANDLE`): Real bodies (Open, High, Low, Close) with upper/lower shadow wicks.
+  - `📊 OHLC Bar` (`#btnChartType_BAR`): Classic financial range bar with open/close ticks.
+- **Timeframe Selector (`#chartTimeframeTabs`)**: `Today (Intraday)` (`#btnChartTf_TODAY`) and `All Days (Multi-Day)` (`#btnChartTf_ALL`).
+- **Metrics Grid & Crosshair**: Four-column monospace summary (Day Open, Day High, Day Low, Base Price) with interactive snapping crosshair tooltip.
 
-### 4.5 50-Foot Stage Projector Variant (`.tf-projector`)
-- Targets high-resolution auditorium projection screens and large event displays.
-- Applied automatically to the `#projectorView` container.
-- Scales card padding (`18px 20px`), sparkline canvas height (`110px`), and ticker price font size (`2rem`) for instant legibility at 50-foot distances.
+### 4.5 Modular TV Broadsheet Projector (`.tf-projector` / `#projectorView`)
+- **Zero-Scroll Viewport Lock**: `height: 100dvh`, `width: 100vw`, `overflow: hidden` — never overflows or shows scrollbars.
+- **Universal Aspect-Ratio Responsiveness**:
+  - `4:3` (`@media (max-aspect-ratio: 4/3)`): Compact padding, tighter 4×2 grid, hides timeline stepper pills so the narrative headline has full width.
+  - `16:10` & `16:9` (`@media (min-aspect-ratio: 16/10)`): Balanced 4×2 card grid and 75px sparklines.
+  - `4K` (`@media (min-width: 2560px)`): Scaled typography (`34px` tickers, `40px` prices/clocks, `110px` sparklines).
+- **Live Event Narrative & Timeline Bar (`.proj-narrative-bar`)**: 5-stage tournament stepper (`.proj-timeline-step`), live storyline wire with pulsing red dot, and floor sentiment badge (`.sentiment-bullish`, `.sentiment-bearish`, `.sentiment-neutral`).
+- **1-to-16 Team Adaptive Leaderboard**: `.proj-solo-spotlight` (1 team), `.proj-teams-showcase` (2–4 teams), `.proj-teams-deck` (5–8 teams), and `.proj-dual-board` (9–16 teams dual-column table).
+
+### 4.6 5-Stage Extra Edition News Broadcast System
+- **Trader Non-Blocking Wire Ribbon (`.trader-wire-ribbon` / `#traderNewsWireRibbon`)**: Docked crimson/gold broadsheet alert banner at the top of the Trader Desk with live countdown pill and progress track, leaving order controls unobstructed.
+- **Projector Studio Broadcast Overlay (`.proj-broadcast-overlay` / `#projNewsBroadcastOverlay`)**: Crimson & brass masthead slam (`SPECIAL WIRE DISPATCH — EXTRA EDITION`), 60fps SVG ring countdown timer, linear progress strip, and split-screen live mover column (`.proj-broadcast-body.split-active`) that reveals at `T_read = 0`.
+
+### 4.7 Executive Terminal ANSI Design Standards (`server/logger.js`)
+- **12-Hour Telemetry Timestamp**: Monospace gray timestamp (`HH:MM:SS AM/PM`).
+- **Standardized ANSI Status Badges**: `[BUY FILLED]` (`▲`), `[SELL FILLED]` (`▼`), `[CIRCUIT BREAKER]`, `[CIRCUIT RELEASE]`, `[BREAKING NEWS]` (`⚡`), `[DESK CONNECT]`.

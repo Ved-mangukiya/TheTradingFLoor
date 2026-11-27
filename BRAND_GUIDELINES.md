@@ -1,6 +1,6 @@
-# BRAND_GUIDELINES.md — THE TRADING FLOOR BRAND IDENTITY & DESIGN SYSTEM
+# BRAND_GUIDELINES.md — THE TRADING FLOOR BRAND IDENTITY & DESIGN SYSTEM (v3.0.0)
 
-> **AUTHORITATIVE DESIGN SPECIFICATION**: This document establishes the official brand identity, visual design tokens, physical card-stock architecture, interaction patterns, and timeless product standards for **The Trading Floor**. All screens, modals, and future extensions MUST adhere strictly to these principles.
+> **AUTHORITATIVE DESIGN SPECIFICATION**: This document establishes the official brand identity, **Master Vintage Broadsheet Design System v3.0** tokens, physical card-stock architecture, interaction patterns, and timeless product standards for **The Trading Floor**. All screens, modals, and future extensions MUST adhere strictly to these principles. See also [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 
 ---
 
@@ -9,50 +9,42 @@
 - **Product Name**: The Trading Floor
 - **Tagline**: Institutional Market Simulation & Championship Arena
 - **Brand Personality**: Timeless, aristocratic, mathematically rigorous, ultra-clean, and prestigious.
-- **Visual Reference Origin**: Inherited directly from the physical card-stock architecture in `card.html` (v4 Projector-Grade Suite).
-- **Core Aesthetic**: Warm ivory paper textures, British racing green & slate navy editorial inks, polished bronze and gold metallic foil accents, letterpress financial ledgers, and WCAG AAA auditorium-grade contrast.
+- **Core Aesthetic**: **Master Vintage Broadsheet Design System v3.0** — Aged Linen (`#f6f1e5`), FT Salmon Peach (`#fbf0e4`), and NYT Heritage Cream (`#faf8f3`) paper surfaces, archival printer's inks (`#18120a`), pastoral sage/crimson financial accents, letterpress financial ledgers, and WCAG AAA auditorium-grade contrast with zero external CDN dependencies.
 
 ---
 
-## 2. COLOR PALETTE & SEMANTIC DESIGN TOKENS
+## 2. COLOR PALETTE & SEMANTIC DESIGN TOKENS (v3.0.0)
 
-The color palette is calibrated for high luminance in both brightly lit college trading halls and auditorium projectors. It uses a **Dual Gold System**: Dark Bronze (`#78530D`) for crystal-clear readability on light ivory paper, and Metallic Gold Foil (`#B88728`) for metallic crests, stamps, and ribbons.
+The color palette is calibrated for high luminance in both brightly lit college trading halls and auditorium projectors (`4:3` to `4K`).
 
-### 2.1 Surfaces & Backgrounds
+### 2.1 Archival Broadsheet Surfaces (`:root`)
 | Token | Hex / Value | Description & Purpose |
 |---|---|---|
-| `--bg-ivory` | `#F8F5EF` | Core application background surface |
-| `--body-gradient` | `radial-gradient(...)` | Elegant atmospheric radial glow for desktop views |
-| `--surface-cream` | `#FFFDF9` | Top-layer card stock paper surface (pure luxury ivory) |
-| `--card-white` | `#FFFFFF` | Form input backgrounds and pure white panels |
-| `--paper-2` | `#EFE5CE` | Secondary textured ledger paper |
-| `--subtle-border` | `#E5DDD1` | Subtle divider lines and card borders |
-| `--card-border` | `#DFD7CA` | Stronger card definition borders |
+| `--paper-base` | `#f6f1e5` | Core Aged Linen broadsheet background |
+| `--paper-surface` | `#faf7f0` | Elevated editorial surface |
+| `--paper-panel` | `#efe7d5` | Secondary textured ledger panel |
+| `--paper-old` | `#e5dac0` | Aged archival accent surface |
+| `--paper-tint` | `#dcceb0` | Muted border/header tint |
+| `--paper-card` | `#fdfbf7` | Top-layer card-stock paper surface |
+| `--paper-highlight` | `#fffefb` | Pure highlight & form input surface |
 
-### 2.2 Typography Inks (WCAG AAA Compliant)
-| Token | Hex / Value | Contrast Ratio | Role & Application |
-|---|---|---|---|
-| `--text-forest` | `#14352B` | 13.8:1 on ivory | Editorial serif titles, grand headlines, primary branding |
-| `--text-charcoal` / `--ink` | `#0A121E` | 18.2:1 on ivory | Primary UI body text, numbers, metrics, labels |
-| `--text-muted` / `--ink-2` | `#253244` | 11.4:1 on ivory | Secondary subtitles, table headers, captions, metadata |
-| `--text-light` / `--ink-3` | `#435166` | 7.6:1 on ivory | Muted timestamps, hint text, fine security prints |
-| `--gold-ink` | `#78530D` | 6.4:1 on ivory | Dark bronze typography for highlighted status text |
-
-### 2.3 Gold & Champagne Accent System
+### 2.2 Archival Printer's Inks (WCAG AAA Compliant)
 | Token | Hex / Value | Role & Application |
 |---|---|---|
-| `--gold` | `#B88728` | Primary metallic foil gold for borders and crests |
-| `--gold-hi` | `#F5E3A6` | High-luminance gold specular highlight |
-| `--gold-lo` | `#684A10` | Deep shadow tone for metallic seals |
-| `--champagne-accent` | `#B49A70` | Warm champagne accent for badges and borders |
-| `--champagne-light` | `#F7F3EB` | Soft champagne pill background fill |
+| `--ink-black` | `#18120a` | Primary letterpress headlines, figures, metrics |
+| `--ink-dark` | `#2b2216` | Primary UI body text and labels |
+| `--ink-brown` | `#493926` | Secondary subtitles, table headers, captions |
+| `--ink-light` | `#735f47` | Metadata, timestamps, hints |
+| `--ink-muted` | `#938069` | Fine security prints and dividers |
+| `--ink-faint` | `#b8a892` | Hairline rules and subtle borders |
 
-### 2.4 Financial Semantic Colors
-| State | Text & Indicator | Background Fill | Border |
+### 2.3 Financial Semantic & Editorial Accents
+| State | Primary Ink | Pastel Fill | Border / Soft |
 |---|---|---|---|
-| **Profit / Up / Active** | `--price-up`: `#0F683C` | `--price-up-bg`: `#DCFCE7` | `rgba(15, 104, 60, 0.38)` |
-| **Loss / Down / Alert** | `--price-down`: `#B42318` | `--price-down-bg`: `#FEE2E2` | `rgba(180, 35, 24, 0.35)` |
-| **Warning / Imminent** | `--amber`: `#9A4A06` | `--amber-bg`: `#FEF3C7` | `rgba(154, 74, 6, 0.40)` |
+| **Profit / Bull / Active** | `--bull-sage`: `#2e4d25` | `--bull-pastel`: `#eef5ea` | `--bull-border`: `#4e783f` |
+| **Loss / Bear / Alert** | `--bear-crimson`: `#782823` | `--bear-pastel`: `#faecea` | `--bear-border`: `#a84841` |
+| **Warning / Sepia** | `--sepia-amber`: `#7c4617` | `--sepia-pastel`: `#fbf2e6` | `--sepia-amber-soft`: `#a05d21` |
+| **Institutional / Navy** | `--navy-slate`: `#1c2a3d` | `--navy-pastel`: `#eaf0f7` | `--navy-slate-soft`: `#2f435f` |
 
 ---
 
@@ -183,4 +175,23 @@ To permanently prevent stuck overlays and invisible blocking layers:
   - Soft Pause: *"Trading Session Paused by Host • Order Book Frozen"*
   - Day Concluded: *"Day Completed • Audited Daily Settlement Snapshot"*
   - Championship Concluded: *"Championship Concluded • Audited Standings Finalized"*
+
+---
+
+## 11. INSTITUTIONAL CHARTING & TERMINAL STREAM AESTHETICS
+
+### 11.1 High-Resolution Multi-Type Charting Modal (`#fullChartModal`)
+- **Aesthetic**: Deep ivory backdrop with high-contrast institutional grid lines and Fritsch-Carlson monotone cubic smoothing.
+- **Color Discipline**:
+  - Bullish price action: `--price-up` (`#0F683C` / `#218653`).
+  - Bearish price action: `--price-down` (`#B42318` / `#C64B4B`).
+  - Baseline guide: Dashed muted gold line (`var(--champagne-accent)`).
+- **Chart Style Switcher**: Minimalist pill switcher (`Line / Area`, `Candlestick`, `OHLC Bar`) positioned beside the timeframe toggles (`Today`, `All Days`).
+- **Candlestick bodies**: Real rectangles with crisp solid borders; shadow wicks extending to High and Low extremes with 1.5px stroke width.
+- **OHLC Bars**: Central vertical spine with perpendicular 4px horizontal tick marks (Open on left, Close on right).
+
+### 11.2 Executive Terminal Matching Stream (`server/logger.js`)
+- Formatted strictly with ANSI escape sequences for readability on high-resolution Linux/macOS/Windows PowerShell terminals.
+- High-visibility 12-hour timestamps in dim gray (`HH:MM:SS AM/PM`).
+- High-contrast square status badges (`[BUY FILLED]`, `[SELL FILLED]`, `[CIRCUIT BREAKER]`, `[BREAKING NEWS]`, `[DESK CONNECT]`) ensuring event directors can monitor the trading floor at a glance from across the room.
 

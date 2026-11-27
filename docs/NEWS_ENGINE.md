@@ -1,85 +1,57 @@
-# Predefined Neutral News Engine & Deterministic Shocks
+# NEWS ENGINE & SHOCK BROADCAST SPECIFICATION — THE TRADING FLOOR CHAMPIONSHIP (v3.0.0)
 
-## 1. Overview
-The news engine executes multi-day market shocks with fixed, auditable percentage movements. To guarantee academic rigor and force analytical thinking among student participants:
-1. **Zero Trade Recommendations**: News headlines and body copy NEVER instruct participants to buy or sell. Phrases like *"Good news for X"* or *"X is set to skyrocket"* are strictly banned.
-2. **Journalistic Wire Style**: Headlines adopt realistic Bloomberg/Reuters wire syntax (e.g. *"Ministry of Heavy Industries Revises Production-Linked Incentive Norms"*).
-3. **Public Secrecy Invariant**: The private mathematical impact matrix (`impacts: [{ ticker: 'TATAMOTORS', delta_pct: 7 }]`) is stripped from public and trader broadcasts. Only the Host Master Control dashboard can preview formula percentages and publication countdowns.
+## 1. Balanced 30-Template News Deck (`NEWS_TEMPLATE_LIBRARY`)
 
-## 2. Multi-Day Connected Storylines Catalogue
+`server.js` replaces fixed static scripts with a balanced **30-template deck** categorized across 4 market archetypes:
+- **Bullish Catalysts (9)**: Sector and macro tailwinds (`BULL_AUTO_PLI_POLICY`, `BULL_STEEL_IMPORT_DUTY`, `BULL_IT_CLOUD_CONTRACTS`, `BULL_RBI_LIQUIDITY_CUT`, `BULL_ENERGY_GREEN_CORRIDOR`, `BULL_PHARMA_USFDA_CLEAR`, `BULL_INFRA_FREIGHT_CAPEX`, `BULL_TELECOM_ARPU_HIKE`, `BULL_MACRO_GDP_SURGE`).
+- **Bearish Shocks (9)**: Supply, regulatory, and macro headwinds (`BEAR_AUTO_CHIP_SHORTAGE`, `BEAR_IT_VISA_FEE_HIKE`, `BEAR_BANKING_NPA_AUDIT`, `BEAR_PHARMA_PRICE_CAP`, `BEAR_METALS_ORE_SPIKE`, `BEAR_ENERGY_CRUDE_SURGE`, `BEAR_FMCG_MONSOON_DEFICIT`, `BEAR_INFRA_PERMIT_FREEZE`, `BEAR_MACRO_RATE_HAWKISH`).
+- **Mixed / Sector Rotation (6)**: Intra-sector winners vs. laggards and FX swings (`MIXED_AUTO_EV_VS_ICE`, `MIXED_BANKING_PRIVATE_VS_PSU`, `MIXED_IT_AI_AUTOMATION`, `MIXED_ENERGY_SOLAR_ROTATION`, `MIXED_FMCG_PREMIUM_SHIFT`, `MIXED_FX_RUPEE_SWING`).
+- **Rumor vs. Fact-Check Twists (6 / 3 pairs)**: Speculative chatter followed by official exchange clarifications (`RUMOR_MERGER_SPECULATION` / `FACT_CHECK_ALLIANCE_DENIAL`, `RUMOR_TECH_DATA_BREACH` / `FACT_CHECK_TECH_RENEWAL`, `RUMOR_PHARMA_PLANT_HALT` / `FACT_CHECK_PHARMA_NORMAL`).
 
-### Day 1 Storylines
-- **Event N1 (Second 120)**: *Ministry of Heavy Industries Revises Production-Linked Incentive Norms*
-  - Sector: Automotive & Components
-  - Impacts: `TATAMOTORS` (+7%), `MARUTI` (+4%), `M&M` (+5%)
-- **Event N2 (Second 360)**: *Global Semiconductor Fab Cluster Reports Output Bottlenecks*
-  - Sector: Technology & Automotive
-  - Impacts: `TATAMOTORS` (-6%), `MARUTI` (-5%), `TCS` (-3%), `INFY` (-4%)
-- **Event N3 (Second 600)**: *Reserve Bank of India Monetary Policy Committee Announces Rate Decision*
-  - Sector: Banking & Finance
-  - Impacts: `HDFCBANK` (+5%), `ICICIBANK` (+6%), `SBIN` (+4%), `BAJFINANCE` (+7%)
-- **Event N4 (Second 900)**: *Ministry of Power Directs Accelerated Renewable Grid Integration*
-  - Sector: Power & Infrastructure
-  - Impacts: `RELIANCE` (+5%), `NTPC` (+6%), `POWERGRID` (+5%), `LT` (+4%)
+---
 
-### Day 2 Storylines
-- **Event N5 (Second 180)**: *European Union Releases Preliminary Critical Raw Materials Carbon Tariff Framework*
-  - Sector: Metals & Steel
-  - Impacts: `TATASTEEL` (-8%), `JSWSTEEL` (-7%)
-- **Event N6 (Second 480)**: *Ministry of Steel Considers Anti-Dumping Safeguards on Overseas Imports* (Twist/Fact-check to N5)
-  - Sector: Domestic Steel
-  - Impacts: `TATASTEEL` (+9%), `JSWSTEEL` (+8%)
-- **Event N7 (Second 780)**: *Department of Telecom Finalizes Spectrum Allocation Roadmap*
-  - Sector: Telecommunications
-  - Impacts: `AIRTEL` (+7%), `RELIANCE` (+4%)
-- **Event N8 (Second 1080)**: *Monsoon Session Reports Rural Consumer Sentiment Index*
-  - Sector: FMCG & Rural Mobility
-  - Impacts: `ITC` (+5%), `HINDUNILVR` (+6%), `M&M` (+4%)
+## 2. Seeded PRNG Shuffle & Proportional Scheduling
 
-### Day 3 Storylines
-- **Event N9 (Second 180)**: *US FDA Issues Form 483 Observations for Active Pharmaceutical Ingredient Facility*
-  - Sector: Healthcare
-  - Impacts: `SUNPHARMA` (-8%)
-- **Event N10 (Second 480)**: *Sun Pharma Completes Corrective Protocol; US FDA Confirms Voluntary Action Indicated* (Twist to N9)
-  - Sector: Healthcare
-  - Impacts: `SUNPHARMA` (+11%)
-- **Event N11 (Second 780)**: *Ministry of Finance Unveils National Infrastructure Pipeline Tranche*
-  - Sector: Infrastructure
-  - Impacts: `LT` (+8%), `NTPC` (+5%), `TATASTEEL` (+4%)
-- **Event N12 (Second 1100)**: *Global Sovereign Wealth Fund Allocates Additional Equity Tranche to Indian Benchmarks*
-  - Sector: Broad Market Benchmark
-  - Impacts: `RELIANCE` (+5%), `TCS` (+4%), `HDFCBANK` (+4%), `TITAN` (+6%)
+- **Seeded Shuffle**: `getShuffledNewsTemplates()` performs a Fisher-Yates shuffle driven by the run's Mulberry32 PRNG (`simulationRng`).
+- **Adaptive Timing (`generateAutoNewsPlan` & [`server/news_scheduler.js`](../server/news_scheduler.js))**:
+  - `D <= 300s`: 2 events/day (`[0.35, 0.70]`), **12s** reading window.
+  - `D <= 600s`: 3 events/day (`[0.25, 0.55, 0.80]`), **18s** reading window.
+  - `D <= 1200s`: 4 events/day (`[0.20, 0.45, 0.70, 0.88]`), **22s** reading window.
+  - `D > 1200s`: 4 events/day (`[0.18, 0.40, 0.65, 0.85]`), **25s** reading window.
+- **Proportional Scaling & Feasibility**: `recalculateNewsScheduleForDuration()` computes $t_i = \operatorname{round}(D \times p_i)$ and `validateScheduleFeasibility()` enforces $\ge 60\text{s}$ separation plus a $W_{\text{read}} + 25\text{s}$ end-of-day buffer.
+- **Per-Day Idempotency**: `firedNewsEventsPerDay` (`day_${currentDay}_${event_id}`) and `eventObj.impactsApplied` ensure every news event fires at most once per day.
 
-## 3. Dynamic Time Management & Proportional Scaling Engine
+---
 
-### Canonical Relative Position Formula
-Let $D$ = configured session duration in seconds, $p_i$ = relative fractional position of news event $i$ ($0.05 \le p_i \le 0.95$). The scheduled offset $t_i$ from session start is:
-$$t_i = \operatorname{round}(D \times p_i)$$
+## 3. Additive `activeTransitions[]` & `readSec === 0` Handling
 
-For example, when an event is positioned at $p_i = 0.40$ (40% of the session):
-- In a 30-minute day ($D = 1,800\text{s}$), $t_i = 720\text{s}$ (12 minutes).
-- In a 45-minute day ($D = 2,700\text{s}$), $t_i = 1,080\text{s}$ (18 minutes).
-- In a 10-minute day ($D = 600\text{s}$), $t_i = 240\text{s}$ (4 minutes).
+### 3.1 Immediate Reaction (`readSec === 0`)
+In `triggerNewsEvent()`:
+- When `reading_duration_sec === 0` (including `HOST_MANUAL` with `immediate: true`, or `HOST_CUSTOM` with no `reading_duration_sec`), `phase` is immediately set to `'REACTING'` and `applyNewsImpactsToStocks(eventObj)` runs at once (`reactionStartEpochMs = publishedEpochMs`, `transitionSec = Math.max(10, Number(transitionDurationSec) || 45)`).
+- Otherwise `phase = 'READING'`, transitioning to `'REACTING'` when `elapsedSeconds >= reactionStartSecond` (emitting `NEWS_REACTION_START`).
 
-### Relative vs. Absolute Constrained Timing
-1. **Proportional Relative Timing**: Publication offsets $t_i$ dynamically scale when session duration changes.
-2. **Absolute Constrained Timing**:
-   - **Minimum Reading Window**: Participants require sufficient time to read and analyze news before price impacts take effect:
-     - $D \le 300\text{s}$: 12 seconds reading window.
-     - $D \le 600\text{s}$: 18 seconds reading window.
-     - $D \le 1,200\text{s}$: 22 seconds reading window.
-     - $D > 1,200\text{s}$: 25 seconds reading window.
-   - **Minimum Reading Separation**: A minimum separation of $\Delta t \ge 60\text{s}$ is strictly enforced between consecutive news items on the same day to prevent overlapping decision fatigue.
-   - **Session End Buffer**: $t_i \le D - W_{\text{read}} - 25\text{s}$ ensures the price reaction concludes before the closing bell.
+### 3.2 Additive Smoothstep Shocks
+`applyNewsImpactsToStocks()` scales `delta_pct` / `base_pct` by `opportunityMultiplier` (`0.75` Conservative, `1.0` Balanced, `1.45` High Opportunity) and beta sensitivity (`1 + (beta - 1) * 0.5` for `SECTOR`/`MACRO`/`GLOBAL_WEIGHTED`), pushing transitions onto `stock.activeTransitions[]`. Unhalting occurs automatically if an opposite shock hits a halted stock.
 
-### Feasibility Validation
-Before event configuration is locked, `validateScheduleFeasibility` checks:
-1. Every event offset is positive ($t_i > 0$).
-2. Every event finishes its reading and reaction window before the day concludes.
-3. Every pair of consecutive events has $\ge 60\text{s}$ spacing.
+---
 
-## 4. Locked News Schedule & Exactly-Once Publication Idempotency
-- **Locked Immutability**: Once the Host locks event configuration (`configLocked = true`), scheduled news events cannot be edited, rewritten, cancelled, or duplicated via ordinary controls.
-- **Idempotent Triggering**: Each news event has a stable UUID (`event_id`) and is tracked in a per-day registry `firedNewsEventsPerDay`.
-- **Zero Double-Shocks**: In-flight network retries, duplicate clicks, or socket reconnects never re-apply price transitions (`eventObj.impactsApplied = true`).
-- **Sanitized Non-Host Payloads**: Sockets authenticated as TRADER, PROJECTOR, or unauthenticated visitors receive news only after publication (`triggered = true`), with private impact percentages (`impacts`) stripped from payloads.
+## 4. Real-World Live Financial News Engine (`server/real_news_feed.js`)
+
+[`server/real_news_feed.js`](../server/real_news_feed.js) fetches Indian financial headlines (Google News Financial RSS or `NEWS_API_URL`) with a 7s abort timeout and 15-minute `startAutoNewsSync(15)` worker:
+- **CDATA-Safe RSS Parser (`parseRssFeed` + `decodeHtmlEntities`)**: Strips `<![CDATA[...]]>` blocks, decodes `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`, `&apos;`, strips embedded HTML tags, and extracts `<title>`, `<pubDate>`, `<source>`, `<link>`, and `<description>`.
+- **Ticker Matching & Sentiment**: `matchTickers()` matches 20 Indian equities via boundary-safe regex; `calculateSentiment()` scores bullish/bearish keywords; `deduplicateArticles()` removes duplicate headlines.
+- **Offline Disk Cache**: Saves to `data/real_news_cache.json` and falls back cleanly when offline (`status: 'OFFLINE_CACHED'`). Hosts inject stories via `HOST_BROADCAST_REAL_NEWS` (using `createMarketEventFromRealNews`).
+
+---
+
+## 5. 5-Stage Extra Edition Studio Broadcast (`public/app.js` & `public/index.html`)
+
+Upon `NEWS_FLASH`, `openBigBreakingNewsModal(news)` routes by role:
+- **`HOST`**: Classic `#newsFlashModal` showing affected tickers (never leaked to traders/projector) and reading countdown.
+- **`TRADER`**: Non-blocking docked `#traderNewsWireRibbon` (`★ EXTRA EDITION WIRE ★`) with server-clock-synced `IMPACT IN Xs` / `⚡ PRICES MOVING` / `✓ REACTION SETTLED` pill and 1-click sector filter.
+- **`PROJECTOR`**: Launches `#projNewsBroadcastOverlay` + `#projNewsReactionSpotlightOverlay` across 5 synchronized broadcast stages:
+  1. **Masthead Slam**: Crimson & brass header (`SPECIAL WIRE DISPATCH — EXTRA EDITION`), category pill, wall-clock timestamp, and `heavy_news_boom` audio cue.
+  2. **Reading & Strategy Window**: `READING & STRATEGY WINDOW` with 60fps SVG ring countdown and linear bar transitioning `timer-gold` -> `timer-amber` ($\le 10\text{s}$) -> `timer-crimson` ($\le 5\text{s}$) with `playStudioWoodblockTick()` on seconds 5..1.
+  3. **Split-Screen Live Reaction ($T_{\text{read}} = 0$)**: Fires `playImpactLockInGong()`, switches stage to `⚡ MARKET REACTING NOW`, and expands `#projBroadcastLiveReactionCol` showing the top 5 moving equities in real time.
+  4. **Post-News Reaction Spotlight**: On `NEWS_REACTION_SPOTLIGHT` (emitted as each transition completes), `#projNewsReactionSpotlightOverlay` renders start vs. end price, percentage surge/plunge badge, and Canvas trajectory curve for 14 seconds.
+  5. **Auto-Settlement**: Broadcast overlays dismiss cleanly back to the active projector rotation (`SCENE_MARKET_BOARD` / `SCENE_INDICES` / etc.).
