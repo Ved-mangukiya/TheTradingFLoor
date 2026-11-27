@@ -216,7 +216,7 @@ async function runChunk2Tests() {
       action: 'HOST_START_WINNER_PRESENTATION',
       session_token: hostToken
     }, ['ACTION_REJECTED', 'ORDER_REJECTED']);
-    assert.ok(prematurePres.reason.includes('concluded'), 'Premature winner presentation must be rejected');
+    assert.ok(prematurePres.reason.toLowerCase().includes('conclude'), 'Premature winner presentation must be rejected');
 
     // Conclude Day 1
     await sendAndAwait(wsHost, { action: 'HOST_CONCLUDE_DAY', session_token: hostToken }, 'DAY_CONCLUDED');

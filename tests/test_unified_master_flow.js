@@ -111,8 +111,8 @@ async function sendAndAwait(ws, payload, predicateOrTypes, timeoutMs = 6000) {
   const types = Array.isArray(predicateOrTypes)
     ? predicateOrTypes
     : typeof predicateOrTypes === 'string'
-    ? [predicateOrTypes]
-    : null;
+      ? [predicateOrTypes]
+      : null;
   const pred = types ? (/** @param {any} m */ (m) => types.includes(m.type)) : predicateOrTypes;
   const label = types ? types.join(' | ') : 'custom predicate';
   ws.send(JSON.stringify(payload));
@@ -155,7 +155,7 @@ async function runUnifiedMasterFlow() {
           booted = true;
           break;
         }
-      } catch (e) {}
+      } catch (e) { }
       await delay(200);
     }
     assert.ok(booted, `Test server failed to boot on port ${TEST_PORT}`);
@@ -416,7 +416,7 @@ async function runUnifiedMasterFlow() {
     assert.strictEqual(cdStart1.seconds, 3);
 
     const dupCd = await sendAndAwait(wsHost, { action: 'HOST_RESUME_COUNTDOWN', session_token: hostToken }, ['ORDER_REJECTED', 'ACTION_REJECTED']);
-    assert.ok(dupCd.reason.includes('already active'), 'Duplicate countdown must be rejected');
+    assert.ok(dupCd.reason.includes('already in progress'), 'Duplicate countdown must be rejected');
 
     const cdCancel = await sendAndAwait(wsHost, { action: 'HOST_PAUSE', session_token: hostToken }, 'COUNTDOWN_CANCELLED');
     assert.strictEqual(cdCancel.type, 'COUNTDOWN_CANCELLED');
@@ -479,7 +479,7 @@ async function runUnifiedMasterFlow() {
       type: 'SELL',
       quantity: 999
     }, 'ORDER_REJECTED');
-    assert.ok(oversell.reason.includes('Insufficient shares') || oversell.reason.includes('hold'));
+    assert.ok(oversell.reason.includes('Not enough shares') || oversell.reason.includes('own'));
 
     await delay(250);
     const overbuy = await sendAndAwait(wsTeam1, {
@@ -497,7 +497,7 @@ async function runUnifiedMasterFlow() {
     wsTeam1._cursor = wsTeam1.inbox.length;
     wsTeam1.send(JSON.stringify({ action: 'ORDER', session_token: t1Token, ticker: primaryTicker, type: 'BUY', quantity: 1 }));
     wsTeam1.send(JSON.stringify({ action: 'ORDER', session_token: t1Token, ticker: primaryTicker, type: 'BUY', quantity: 1 }));
-    const rateReject = await waitForWs(wsTeam1, (m) => m.type === 'ORDER_REJECTED' && (m.reason || '').toLowerCase().includes('rate limit'), 3000, 'rate limit ORDER_REJECTED');
+    const rateReject = await waitForWs(wsTeam1, (m) => m.type === 'ORDER_REJECTED' && (m.reason || '').toLowerCase().includes('wait a moment'), 3000, 'rate limit ORDER_REJECTED');
     assert.ok(rateReject, 'Second simultaneous order must be rejected by debounce guard');
     pass('Double-click 200ms rate-limit debounce protection verified');
 
@@ -512,7 +512,7 @@ async function runUnifiedMasterFlow() {
       type: 'BUY',
       quantity: 5
     }, 'ORDER_REJECTED');
-    assert.ok(disabledBuy.reason.includes('not enabled') || disabledBuy.reason.includes('disabled'));
+    assert.ok(disabledBuy.reason.includes('not available') || disabledBuy.reason.includes('disabled'));
 
     wsHost.send(JSON.stringify({ action: 'HOST_TOGGLE_SHARE', session_token: hostToken, ticker: 'CAMPUSCO' }));
     await delay(350);
@@ -533,7 +533,7 @@ async function runUnifiedMasterFlow() {
 
     await delay(250);
     const emptyLiq = await sendAndAwait(wsTeam1, { action: 'LIQUIDATE_ALL', session_token: t1Token }, 'ORDER_REJECTED');
-    assert.ok(emptyLiq.reason.includes('No active holdings'));
+    assert.ok(emptyLiq.reason.includes('no shares to sell'));
     pass('LIQUIDATE_ALL and empty portfolio liquidation guard verified');
 
     // 5.6 Establish Clean Day 1 Position for Team 1 & Verify Team 2 Isolation
@@ -898,7 +898,7 @@ async function runUnifiedMasterFlow() {
     console.log('======================================================================\n');
   } finally {
     for (const s of openSockets) {
-      try { s.close(); } catch (e) {}
+      try { s.close(); } catch (e) { }
     }
     if (serverProcess) {
       serverProcess.kill('SIGKILL');

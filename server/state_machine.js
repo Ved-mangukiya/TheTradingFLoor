@@ -32,6 +32,27 @@ const CANONICAL_STATUSES = [
   'WINNER_ANNOUNCEMENT'
 ];
 
+const STATUS_LABELS = {
+  SETUP: 'Setup Mode',
+  RESET: 'Ready for New Event',
+  STANDBY: 'On Standby',
+  SCHEDULED: 'Scheduled',
+  COUNTDOWN: 'Opening Soon',
+  LIVE: 'Market Open',
+  PAUSED: 'Paused by Host',
+  DAY_COMPLETED: 'Day Ended',
+  CHAMPIONSHIP_CONCLUDED: 'Championship Ended',
+  WINNER_ANNOUNCEMENT: 'Winner Ceremony'
+};
+
+function formatStatusLabel(status) {
+  return STATUS_LABELS[status] || status;
+}
+
+function pluralize(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 /**
  * Deterministic Derived Flag Synchronizer (syncDerivedStateFlags)
  * Guarantees that orthogonal state dimensions (status, pauseMode, dayIndex, presentationState)
@@ -203,9 +224,12 @@ function validateActionEligibility(gs, action) {
         };
       }
       if (status === 'DAY_COMPLETED') {
+        const dayEndedMsg = currentDay >= totalDays
+          ? `All ${pluralize(totalDays, 'trading day')} have ended. Finalize the championship or add an extra day.`
+          : `Day ${currentDay} of ${totalDays} has ended. Trading cannot be resumed. Review the results and advance to Day ${currentDay + 1}.`;
         return {
           allowed: false,
-          reason: `Day ${currentDay} has ended. Trading cannot be resumed. Review the results and prepare the next day.`
+          reason: dayEndedMsg
         };
       }
       if (gs.isConcluded) {
@@ -250,7 +274,7 @@ function validateActionEligibility(gs, action) {
       if (status !== 'LIVE' && status !== 'PAUSED') {
         return {
           allowed: false,
-          reason: `Cannot broadcast breaking news while event is in ${status} state. Start the trading session first.`
+          reason: `Cannot broadcast breaking news while the event is in ${formatStatusLabel(status)}. Start the trading session first.`
         };
       }
       return { allowed: true };
@@ -263,7 +287,7 @@ function validateActionEligibility(gs, action) {
       if (status !== 'LIVE' && status !== 'PAUSED') {
         return {
           allowed: false,
-          reason: `Circuit breaker controls are only active during LIVE or PAUSED trading sessions (current: ${status}).`
+          reason: `Circuit breaker controls are only active during LIVE or PAUSED trading sessions (current: ${formatStatusLabel(status)}).`
         };
       }
       return { allowed: true };
@@ -277,9 +301,12 @@ function validateActionEligibility(gs, action) {
         };
       }
       if (status === 'DAY_COMPLETED') {
+        const nextActionHint = currentDay < totalDays
+          ? `Advance to Day ${currentDay + 1} or finalize the championship.`
+          : 'Finalize the championship or add an extra day.';
         return {
           allowed: false,
-          reason: `Day ${currentDay} is already concluded. Stand by to advance to Day ${currentDay + 1} or finalize the championship.`
+          reason: `Day ${currentDay} is already concluded. ${nextActionHint}`
         };
       }
       if (gs.isConcluded) {
@@ -306,16 +333,19 @@ function validateActionEligibility(gs, action) {
       if (!gs.isConcluded && (status !== 'DAY_COMPLETED' || currentDay < totalDays)) {
         return {
           allowed: false,
-          reason: `Championship finalization requires the final day (Day ${totalDays}) to be completed. Current: Day ${currentDay}/${totalDays}, Status: ${status}`
+          reason: `Championship finalization requires the final day (Day ${totalDays}) to be completed. Current: Day ${currentDay} of ${totalDays}, Status: ${formatStatusLabel(status)}`
         };
       }
       return { allowed: true };
 
     case 'HOST_START_WINNER_PRESENTATION':
       if (!gs.isConcluded && (status !== 'DAY_COMPLETED' || currentDay < totalDays)) {
+        const msg = totalDays === 1
+          ? 'Please conclude Day 1 before starting the winner presentation.'
+          : `Please conclude all ${totalDays} days before starting the winner presentation.`;
         return {
           allowed: false,
-          reason: `Stage Presentation requires all tournament days (Day ${totalDays}/${totalDays}) to be concluded first.`
+          reason: msg
         };
       }
       return { allowed: true };
@@ -345,6 +375,9 @@ function canTransitionTo(currentStatus, action, meta = {}) {
 module.exports = {
   LOCKED_STATUSES,
   CANONICAL_STATUSES,
+  STATUS_LABELS,
+  formatStatusLabel,
+  pluralize,
   syncDerivedStateFlags,
   canExecuteTrades,
   validateEventConfigPayload,

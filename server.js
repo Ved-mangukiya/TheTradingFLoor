@@ -12,7 +12,9 @@ const {
   canExecuteTrades,
   validateEventConfigPayload,
   validateActionEligibility,
-  canTransitionTo
+  canTransitionTo,
+  formatStatusLabel,
+  pluralize
 } = require('./server/state_machine');
 const {
   generateCryptoSeed,
@@ -295,8 +297,10 @@ let gameState = {
 
 let priceLoopHandle = null;
 
+const DEFAULT_TEAM_COUNT = 16;
+
 // Helper to configure default teams
-function setupDefaultTeams(count = 12, startingCash = 500000) {
+function setupDefaultTeams(count = DEFAULT_TEAM_COUNT, startingCash = 500000) {
   Object.keys(USERS).forEach((key) => {
     if (USERS[key].role === 'TRADER') delete USERS[key];
   });
@@ -794,7 +798,7 @@ function loadScenario(mode = 'live', forceBaseline = false) {
     triggered: false
   }));
 
-  setupDefaultTeams(16, gameState.startingCash);
+  setupDefaultTeams(DEFAULT_TEAM_COUNT, gameState.startingCash);
   recordAuditEvent('SCENARIO_LOADED', { mode: activeScenarioMode, title: meta.title, companiesCount: companies.length });
   restartEngineInterval();
 }
@@ -2194,7 +2198,7 @@ function generateAnchorCommentary() {
           commentary.push({
             type: 'MOMENTUM',
             badge: '🚀 RANK SURGE',
-            text: `${curr.name} has surged +${delta} spots on the leaderboard today into Rank #${idx + 1}!`
+            text: `${curr.name} jumped ${pluralize(delta, 'place')} to Rank #${idx + 1}!`
           });
         }
       }
@@ -2517,10 +2521,13 @@ function startResumeCountdown(triggeredBy = 'HOST') {
     return { ok: false, reason: 'Cannot start or resume trading: Event configuration is incomplete. Complete and lock event setup first.' };
   }
   if (gameState.activeCountdown) {
-    return { ok: false, reason: 'A resume countdown is already active in progress' };
+    return { ok: false, reason: 'A countdown is already in progress.' };
   }
   if (gameState.status === 'DAY_COMPLETED') {
-    return { ok: false, reason: `Day ${gameState.currentDay} has ended. Trading cannot be resumed. Review the results and prepare the next day.` };
+    const dayMsg = gameState.currentDay >= gameState.totalDays
+      ? `All ${pluralize(gameState.totalDays, 'trading day')} have ended. Finalize the championship or add an extra day.`
+      : `Day ${gameState.currentDay} of ${gameState.totalDays} has ended. Trading cannot be resumed. Review the results and advance to Day ${gameState.currentDay + 1}.`;
+    return { ok: false, reason: dayMsg };
   }
   if (gameState.isConcluded) {
     return { ok: false, reason: 'Cannot resume: The championship is already concluded.' };
@@ -2670,13 +2677,13 @@ function generateOfficialResultsSnapshot() {
 
     let summaryText = '';
     if (returnPct > 15) {
-      summaryText = `Outstanding aggressive alpha generation with +${returnPct}% return. Mastered market momentum and volatility.`;
+      summaryText = `Strong performance with a +${returnPct}% return, driven by well-timed trades.`;
     } else if (returnPct > 0) {
-      summaryText = `Disciplined profitable performance gaining +₹${netProfitOrLoss.toLocaleString('en-IN')} (+${returnPct}%). Strong risk balance.`;
+      summaryText = `Profitable finish with a gain of ₹${netProfitOrLoss.toLocaleString('en-IN')} (+${returnPct}%).`;
     } else if (returnPct === 0) {
-      summaryText = `Neutral capital preservation. Retained 100% principal safe without portfolio drawdown.`;
+      summaryText = 'Finished even at starting capital with no net gain or loss.';
     } else {
-      summaryText = `Defensive capital drawdown of ${returnPct}%. Impacted by late market price corrections.`;
+      summaryText = `Finished down ${Math.abs(returnPct)}% from starting capital.`;
     }
 
     return {
@@ -3017,11 +3024,20 @@ wss.on('connection', (ws) => {
 
     if (data.action === 'ORDER' && session.role === 'TRADER') {
       if (!canExecuteTrades(gameState)) {
-        const reason = gameState.status === 'DAY_COMPLETED'
-          ? `🔔 Day ${gameState.currentDay} trading has concluded. All portfolios are locked until the Host opens Day ${gameState.currentDay + 1}.`
-          : gameState.isConcluded
-          ? '🏆 Championship trading has concluded. All portfolios and standings are finalized.'
-          : '⏸️ Market is currently paused or championship concluded. Trading is paused right now by the host. Please wait for the floor to resume.';
+        let reason;
+        if (gameState.status === 'DAY_COMPLETED') {
+          reason = gameState.currentDay >= gameState.totalDays
+            ? `All ${pluralize(gameState.totalDays, 'trading day')} have ended. Waiting for the Host to announce final results.`
+            : `Day ${gameState.currentDay} of ${gameState.totalDays} has ended. Trading is locked until Day ${gameState.currentDay + 1} opens.`;
+        } else if (gameState.isConcluded) {
+          reason = 'Championship trading has concluded. All portfolios and standings are finalized.';
+        } else if (gameState.status === 'STANDBY' || gameState.status === 'SCHEDULED') {
+          reason = 'Trading has not started yet. Please wait for the Host to open the market.';
+        } else if (gameState.status === 'COUNTDOWN') {
+          reason = 'The market is opening in a few seconds. Get ready!';
+        } else {
+          reason = 'Trading is paused by the Host. Please wait for the market to resume.';
+        }
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
           reason
@@ -3046,7 +3062,7 @@ wss.on('connection', (ws) => {
       if (nowMs - lastSessionTickerOrder < 200 || nowMs - lastTeamTickerOrder < 200) {
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
-          reason: '⏳ Order rate limit exceeded: Please wait a moment between placing trades. A 200ms anti-spam protection delay protects against accidental double orders.'
+          reason: 'Please wait a moment before placing another order.'
         }));
         return;
       }
@@ -3054,19 +3070,19 @@ wss.on('connection', (ws) => {
       const stock = companies.find((c) => c.ticker === tickerKey);
 
       if (!stock) {
-        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Stock not found: Symbol '${data.ticker}' does not exist in the active trading universe.` }));
+        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `Stock '${data.ticker}' was not found in this event.` }));
         return;
       }
 
       const rawQty = Number(data.quantity);
       if (!Number.isInteger(rawQty) || rawQty <= 0) {
-        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Invalid order quantity: Please enter a whole positive number of shares (minimum 1 share). You submitted '${data.quantity}'.` }));
+        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: 'Please enter a whole number of shares (at least 1).' }));
         return;
       }
       const qty = rawQty;
 
       if (qty > 1000000) {
-        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Order exceeds maximum limit: Maximum single trade size is 10,00,000 shares. You submitted ${qty.toLocaleString('en-IN')} shares.` }));
+        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `Order exceeds maximum limit of 10,00,000 shares (you entered ${qty.toLocaleString('en-IN')}).` }));
         return;
       }
 
@@ -3074,7 +3090,7 @@ wss.on('connection', (ws) => {
       if (stock.isEnabled === false) {
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
-          reason: `Trading is not enabled for ${stock.ticker} in this market universe. The host has marked this company as inactive.`
+          reason: `${stock.ticker} is not available for trading in this event.`
         }));
         return;
       }
@@ -3119,9 +3135,10 @@ wss.on('connection', (ws) => {
           const shortfall = +(totalDeduction - team.cash).toFixed(2);
           const costPerUnit = execPrice * (1 + feeBps / 10000);
           const maxAffordable = Math.max(0, Math.floor(team.cash / costPerUnit));
+          const feeNote = feeAmount > 0 ? ` (incl. ₹${feeAmount} fee)` : '';
           ws.send(JSON.stringify({
             type: 'ORDER_REJECTED',
-            reason: `Insufficient cash. Needed ₹${totalDeduction.toLocaleString('en-IN')} (incl. ₹${feeAmount} fee), available ₹${team.cash.toLocaleString('en-IN')}. Shortfall: ₹${shortfall.toLocaleString('en-IN')}. Maximum shares you can afford: ${maxAffordable}.`
+            reason: `Insufficient cash. Needed ₹${totalDeduction.toLocaleString('en-IN')}${feeNote}, available ₹${team.cash.toLocaleString('en-IN')}. Shortfall: ₹${shortfall.toLocaleString('en-IN')}. Maximum shares you can afford: ${maxAffordable}.`
           }));
           return;
         }
@@ -3214,10 +3231,9 @@ wss.on('connection', (ws) => {
       } else if (orderSide === 'SELL') {
         const currentHolding = team.holdings[stock.ticker] || 0;
         if (currentHolding < qty) {
-          const shortfallShares = qty - currentHolding;
           ws.send(JSON.stringify({
             type: 'ORDER_REJECTED',
-            reason: `Insufficient shares. You hold ${currentHolding} of ${stock.ticker}, tried to sell ${qty}. Shortfall: ${shortfallShares} shares. You cannot sell more shares than you own.`
+            reason: `Not enough shares. You own ${currentHolding} of ${stock.ticker}, so you cannot sell ${qty}.`
           }));
           return;
         }
@@ -3322,11 +3338,20 @@ wss.on('connection', (ws) => {
     // --- 4.1 TRADER LIQUIDATE ENTIRE PORTFOLIO (SELL ALL HELD SHARES) ---
     if (data.action === 'LIQUIDATE_ALL' && session.role === 'TRADER') {
       if (!canExecuteTrades(gameState)) {
-        const reason = gameState.status === 'DAY_COMPLETED'
-          ? `🔔 Day ${gameState.currentDay} trading has concluded. All portfolios are locked until the Host opens Day ${gameState.currentDay + 1}.`
-          : gameState.isConcluded
-          ? '🏆 Championship trading has concluded. All portfolios and standings are finalized.'
-          : '⏸️ Market is currently paused or championship concluded. Trading is paused right now by the host. Please wait for the floor to resume.';
+        let reason;
+        if (gameState.status === 'DAY_COMPLETED') {
+          reason = gameState.currentDay >= gameState.totalDays
+            ? `All ${pluralize(gameState.totalDays, 'trading day')} have ended. Waiting for the Host to announce final results.`
+            : `Day ${gameState.currentDay} of ${gameState.totalDays} has ended. Trading is locked until Day ${gameState.currentDay + 1} opens.`;
+        } else if (gameState.isConcluded) {
+          reason = 'Championship trading has concluded. All portfolios and standings are finalized.';
+        } else if (gameState.status === 'STANDBY' || gameState.status === 'SCHEDULED') {
+          reason = 'Trading has not started yet. Please wait for the Host to open the market.';
+        } else if (gameState.status === 'COUNTDOWN') {
+          reason = 'The market is opening in a few seconds. Get ready!';
+        } else {
+          reason = 'Trading is paused by the Host. Please wait for the market to resume.';
+        }
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
           reason
@@ -3336,7 +3361,7 @@ wss.on('connection', (ws) => {
 
       const team = teams[session.id];
       if (!team) {
-        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Team account error: Profile '${session.id}' was not found in the active team database.` }));
+        ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `Team profile '${session.id}' was not found.` }));
         return;
       }
 
@@ -3344,7 +3369,7 @@ wss.on('connection', (ws) => {
       if (nowMs - (session.lastOrderAt || 0) < 200 || nowMs - (team.lastOrderAt || 0) < 200) {
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
-          reason: '⏳ Order rate limit exceeded: Please wait a moment between placing trades. A 200ms anti-spam protection delay protects against accidental double orders.'
+          reason: 'Please wait a moment before placing another order.'
         }));
         return;
       }
@@ -3356,7 +3381,7 @@ wss.on('connection', (ws) => {
       if (activeHoldings.length === 0) {
         ws.send(JSON.stringify({
           type: 'ORDER_REJECTED',
-          reason: `💼 No active holdings to sell: Your portfolio already holds 100% Cash in Hand (₹${team.cash.toLocaleString('en-IN')}). Buy shares from the Market Desk first.`
+          reason: `You have no shares to sell. Your entire balance (₹${team.cash.toLocaleString('en-IN')}) is already in cash.`
         }));
         return;
       }
@@ -3489,7 +3514,7 @@ wss.on('connection', (ws) => {
         if (['HOST_ADD_SHARE', 'HOST_REMOVE_SHARE', 'HOST_DELETE_SHARE', 'HOST_EDIT_SHARE', 'HOST_DUPLICATE_SHARE', 'HOST_APPLY_MARKET_TEMPLATE', 'HOST_RESET_UNIVERSE_BASELINE'].includes(data.action)) {
           ws.send(JSON.stringify({
             type: 'EVENT_CONFIG_LOCKED',
-            reason: 'EVENT_CONFIG_LOCKED: Configuration is permanently frozen for competition integrity. Tradeable stock universe cannot be modified while tournament is active.'
+            reason: 'Event settings are locked. You cannot add, edit, or remove stocks after setup is locked.'
           }));
           return;
         }
@@ -3499,7 +3524,7 @@ wss.on('connection', (ws) => {
           if (cashChanged || daysChanged) {
             ws.send(JSON.stringify({
               type: 'EVENT_CONFIG_LOCKED',
-              reason: 'Starting capital and total days cannot be changed mid-tournament while the market is live. Title, duration, fee, and circuit breaker were updated.'
+              reason: 'Starting cash and total days cannot be changed after setup is locked. Your other allowed changes were saved.'
             }));
             delete data.startingCash;
             delete data.totalDays;
@@ -3535,7 +3560,16 @@ wss.on('connection', (ws) => {
 
         // Apply Event Parameters
         if (data.eventTitle) gameState.title = data.eventTitle.trim();
-        if (data.institution) gameState.institution = data.institution.trim();
+        if (data.institution) {
+          gameState.institution = data.institution.trim();
+          if (data.subtitle) {
+            gameState.subtitle = data.subtitle.trim();
+          } else if (gameState.institution) {
+            gameState.subtitle = `${gameState.institution} • Trading Championship`;
+          }
+        } else if (data.subtitle) {
+          gameState.subtitle = data.subtitle.trim();
+        }
         if (data.startingCash !== undefined && !isNaN(data.startingCash)) {
           gameState.startingCash = Math.max(1000, Math.min(100000000, parseFloat(data.startingCash)));
         }
@@ -3658,7 +3692,7 @@ wss.on('connection', (ws) => {
 
         broadcastAll({
           type: 'EVENT_CONFIG_LOCKED',
-          message: 'Your event setup is complete. Team logins are now open and settings are locked.',
+          message: 'Event setup is complete. Team logins are now open.',
           gameState
         });
         broadcastPublicNotice({
@@ -3668,7 +3702,7 @@ wss.on('connection', (ws) => {
           configLocked: true,
           status: gameState.status,
           title: gameState.title,
-          message: 'Your event setup is complete. Team logins are now open and settings are locked.'
+          message: 'Event setup is complete. Team logins are now open.'
         });
 
         const activeTeamCount = Object.keys(teams).length;
@@ -3755,7 +3789,7 @@ wss.on('connection', (ws) => {
         recordAuditEvent('EVENT_CONFIG_UNLOCKED', { triggered_by: 'HOST', title: gameState.title });
         broadcastAll({
           type: 'EVENT_CONFIG_UNLOCKED',
-          message: 'Event settings have been unlocked for editing. Settings will re-lock automatically when complete.',
+          message: 'Event settings are now unlocked for editing. Lock setup again when you finish making changes.',
           gameState
         });
         broadcastPublicNotice({
@@ -3765,7 +3799,7 @@ wss.on('connection', (ws) => {
           configLocked: false,
           status: gameState.status,
           title: gameState.title,
-          message: 'Event settings have been unlocked for editing. Settings will re-lock automatically when complete.'
+          message: 'Event settings are now unlocked for editing. Lock setup again when you finish making changes.'
         });
         ws.send(JSON.stringify({
           type: 'EVENT_CONFIG_UNLOCKED_ACK',
@@ -3886,7 +3920,14 @@ wss.on('connection', (ws) => {
         gameState.elapsedSeconds = 0;
         if (data.durationSec || data.dayDurationSeconds) gameState.dayDurationSeconds = parseInt(data.durationSec || data.dayDurationSeconds, 10);
         if (data.eventTitle) gameState.title = data.eventTitle;
-        if (data.institution) gameState.institution = data.institution;
+        if (data.institution) {
+          gameState.institution = data.institution;
+          if (data.subtitle) {
+            gameState.subtitle = data.subtitle;
+          } else {
+            gameState.subtitle = `${gameState.institution} • Trading Championship`;
+          }
+        }
         syncDerivedStateFlags(gameState);
         recordAuditEvent('EVENT_SCHEDULED', { scheduledStartTime: data.scheduledStartTime, pausePolicy: gameState.pausePolicy, title: gameState.title });
         broadcastAll({ type: 'EVENT_SCHEDULED', scheduledStartTime: data.scheduledStartTime, pausePolicy: gameState.pausePolicy, gameState });
@@ -3957,7 +3998,14 @@ wss.on('connection', (ws) => {
         gameState.pauseStartedAt = null;
         if (data.durationSec || data.dayDurationSeconds) gameState.dayDurationSeconds = parseInt(data.durationSec || data.dayDurationSeconds, 10);
         if (data.eventTitle) gameState.title = data.eventTitle;
-        if (data.institution) gameState.institution = data.institution;
+        if (data.institution) {
+          gameState.institution = data.institution;
+          if (data.subtitle) {
+            gameState.subtitle = data.subtitle;
+          } else {
+            gameState.subtitle = `${gameState.institution} • Trading Championship`;
+          }
+        }
         syncDerivedStateFlags(gameState);
 
         recordAuditEvent('EVENT_STARTED_NOW', { triggered_by: 'HOST', title: gameState.title });
@@ -4199,9 +4247,12 @@ wss.on('connection', (ws) => {
       // 5.2f Host Winner Presentation Stage Controls (Embedded Directly in Projector)
       if (data.action === 'HOST_START_WINNER_PRESENTATION') {
         if (!gameState.isConcluded && (gameState.status !== 'DAY_COMPLETED' || gameState.currentDay < gameState.totalDays)) {
+          const msg = gameState.totalDays === 1
+            ? 'Please conclude Day 1 before starting the winner presentation.'
+            : `Please conclude all ${gameState.totalDays} days before starting the winner presentation.`;
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: `Stage Presentation requires all tournament days (Day ${gameState.totalDays}/${gameState.totalDays}) to be concluded first.`
+            reason: msg
           }));
           return;
         }
@@ -4571,12 +4622,12 @@ wss.on('connection', (ws) => {
           return;
         }
         if (ev.triggered) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: `News event "${ev.headline}" has already been triggered.` }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: `This news item ("${ev.headline}") has already been published.` }));
           return;
         }
         const ok = triggerNewsEvent(ev, 'HOST_MANUAL');
         if (!ok) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: `News event "${ev.headline}" has already been triggered today.` }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: `This news item ("${ev.headline}") has already been published.` }));
           return;
         }
         broadcastTick();
@@ -4716,7 +4767,7 @@ wss.on('connection', (ws) => {
         if (ticker && !isNaN(base_price) && base_price > 0) {
           const existing = companies.find((c) => c.ticker === ticker);
           if (existing) {
-            ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `Stock with symbol ${ticker} already exists.` }));
+            ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `A stock with ticker ${ticker} already exists.` }));
             return;
           }
 
@@ -5366,7 +5417,7 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({
           type: 'CHAMPIONSHIP_RESET_ACK',
           eventId: gameState.eventId,
-          message: 'Championship reset successfully. Returned to Day 1 Standby.'
+          message: 'Championship reset complete. Ready to set up a new event.'
         }));
         broadcastTick();
         broadcastPublicEventStatus();
@@ -5415,16 +5466,19 @@ wss.on('connection', (ws) => {
         }
 
         if (restored) {
+          const resumeHint = (gameState.status === 'PAUSED' || gameState.status === 'STANDBY')
+            ? ' Market is paused — press Resume 3-2-1 to continue.'
+            : ` Current status: ${formatStatusLabel(gameState.status)}.`;
           broadcastAll({
             type: 'MARKET_RESTORED',
-            message: `Competition state restored from checkpoint (${sourceDesc}). Market is paused — press Resume 3-2-1 to continue.`,
+            message: `Competition state restored from checkpoint (${sourceDesc}).${resumeHint}`,
             gameState
           });
           broadcastTick();
           ws.send(JSON.stringify({
             type: 'CHECKPOINT_RESTORED_ACK',
             ok: true,
-            message: 'Game state restored cleanly! Market is paused ready for Host Resume.',
+            message: `Game state restored cleanly!${resumeHint}`,
             gameState
           }));
         } else {
@@ -5581,7 +5635,7 @@ wss.on('connection', (ws) => {
           });
           teams = newTeams;
         } else {
-          setupDefaultTeams(12, startingCash);
+          setupDefaultTeams(DEFAULT_TEAM_COUNT, startingCash);
         }
 
         // 5. Regenerate fresh news plan for selected stocks and duration
@@ -5971,13 +6025,16 @@ app.post('/api/restore', requireHostAuth, (req, res) => {
     const backup = req.body;
     const ok = restoreFromCheckpointData(backup, 'http_restore');
     if (ok) {
+      const resumeHint = (gameState.status === 'PAUSED' || gameState.status === 'STANDBY')
+        ? ' Market is paused — press Resume 3-2-1 to continue.'
+        : ` Current status: ${formatStatusLabel(gameState.status)}.`;
       broadcastAll({
         type: 'MARKET_RESTORED',
-        message: 'Competition state restored from backup file. Market is paused — press Resume 3-2-1 to continue.',
+        message: `Competition state restored from backup file.${resumeHint}`,
         gameState
       });
       broadcastTick();
-      res.json({ success: true, message: 'Championship state restored successfully. Market is paused ready for Host Resume.' });
+      res.json({ success: true, message: `Championship state restored successfully.${resumeHint}` });
     } else {
       res.status(400).json({ error: 'Invalid competition backup file format.' });
     }
@@ -6116,10 +6173,12 @@ function printStartupBanner() {
 
   console.log(`  ${c.bold}${c.brightYellow}📊  TOURNAMENT SPECIFICATIONS & LIVE STATUS${c.reset}`);
   console.log(`  ${c.gray}${divider}${c.reset}`);
+  const sectorCount = new Set(companies.filter((comp) => comp.isEnabled !== false).map((comp) => comp.sector).filter(Boolean)).size;
+  const tickSec = ((gameState.tickIntervalMs || 1500) / 1000).toFixed(1).replace(/\.0$/, '');
   console.log(`  ${c.dim}• Event Title    :${c.reset}  ${c.bold}${gameState.title || 'The Trading Floor Championship'}${c.reset}`);
-  console.log(`  ${c.dim}• Tournament Plan:${c.reset}  ${gameState.totalDays || 3} Days • ${dayMins}m per Day (${gameState.dayDurationSeconds || 1800}s) • ₹${formattedCash} Starting Cash`);
-  console.log(`  ${c.dim}• Equities List  :${c.reset}  ${activeCount} Active Listed Equities (${totalCount} in Universe) across 8 Economic Sectors`);
-  console.log(`  ${c.dim}• Floor Controls :${c.reset}  ±${gameState.circuitBreakerPercent || 20}% Dynamic Circuit Breakers • ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee • 1.5s High-Frequency Ticks`);
+  console.log(`  ${c.dim}• Tournament Plan:${c.reset}  ${pluralize(gameState.totalDays || 3, 'Day')} • ${dayMins}m per Day (${gameState.dayDurationSeconds || 1800}s) • ₹${formattedCash} Starting Cash`);
+  console.log(`  ${c.dim}• Equities List  :${c.reset}  ${activeCount} Active Listed Equities (${totalCount} in Universe) across ${pluralize(sectorCount, 'Sector')}`);
+  console.log(`  ${c.dim}• Floor Controls :${c.reset}  ±${gameState.circuitBreakerPercent || 20}% Dynamic Circuit Breakers • ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee • ${tickSec}s High-Frequency Ticks`);
   console.log(`  ${c.dim}• Floor Status   :${c.reset}  ${c.yellow}${statusLabel}${c.reset} ${c.dim}•${c.reset} ${c.green}${recoveryLabel}${c.reset}`);
   console.log('');
 
@@ -6138,7 +6197,7 @@ function printStartupBanner() {
   console.log(`  ${c.gray}${divider}${c.reset}`);
   console.log(`  ${c.brightCyan}1.${c.reset} Open ${c.bold}http://localhost:${PORT}/?role=host${c.reset} on this laptop -> Review setup -> Click ${c.bold}🔒 Confirm & Lock${c.reset}.`);
   console.log(`  ${c.brightCyan}2.${c.reset} Connect Projector to stage screen and Sound Console to hall audio PA speakers.`);
-  console.log(`  ${c.brightCyan}3.${c.reset} Share LAN link ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset} with students, then hit ${c.bold}${c.brightGreen}▶ Start Day 1 (3-2-1)${c.reset}!`);
+  console.log(`  ${c.brightCyan}3.${c.reset} Share LAN link ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset} with students, then hit ${c.bold}${c.brightGreen}▶ Start Day ${gameState.currentDay} of ${gameState.totalDays || 1} (3-2-1)${c.reset}!`);
   console.log('');
 
   console.log(`  ${c.gray}${divider}${c.reset}`);

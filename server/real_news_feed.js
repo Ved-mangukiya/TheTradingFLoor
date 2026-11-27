@@ -352,7 +352,7 @@ function createMarketEventFromRealNews(article, targetTicker, shockPct = 5.0, du
     published_at_formatted: article.publishedAtFormatted,
     url: article.url,
     summary: article.summary,
-    simple_explanation: `Genuine market news report from ${article.source} (${article.publishedAtFormatted || 'Recent'}). Affects ${targetTicker}.`,
+    simple_explanation: `Market news from ${article.source} (${article.publishedAtFormatted || 'Recent'}). Affects ${targetTicker}.`,
     is_real_world: true,
     impacts: {
       [targetTicker]: {

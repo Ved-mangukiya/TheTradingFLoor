@@ -5,6 +5,27 @@
 // ==========================================
 // BACKWARD COMPATIBILITY DOM ID ALIASES (FLOW-002)
 // ==========================================
+const STATUS_LABELS = {
+  SETUP: 'Setup Mode',
+  RESET: 'Ready for New Event',
+  STANDBY: 'On Standby',
+  SCHEDULED: 'Scheduled',
+  COUNTDOWN: 'Opening Soon',
+  LIVE: 'Market Open',
+  PAUSED: 'Paused by Host',
+  DAY_COMPLETED: 'Day Ended',
+  CHAMPIONSHIP_CONCLUDED: 'Championship Ended',
+  WINNER_ANNOUNCEMENT: 'Winner Ceremony'
+};
+
+function formatStatusLabel(status) {
+  return STATUS_LABELS[status] || status;
+}
+
+function pluralize(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 const LEGACY_SETUP_ID_MAP = {
   'hostTabSetup_EventTitle': 'setupEventTitle',
   'hostTabSetup_Institution': 'setupInstitution',
@@ -2095,7 +2116,7 @@ function attachWebSocketEvents(onOpenHook) {
         localStorage.removeItem('ttf_session_token');
         localStorage.removeItem('tf_session_token');
       } else if (currentRole === 'HOST') {
-        showOrderToast('🔄 Championship reset complete. Returned to Day 1 Standby.', true);
+        showOrderToast('🔄 Championship reset complete. Ready to set up a new event.', true);
         switchHostTab('event');
         switchSetupSection('details');
         renderSetupSections(latestState);
@@ -10497,9 +10518,10 @@ function renderHostDayTab(state) {
 
   const snapshotKeys = Object.keys(snapshots);
   if (snapshotKeys.length === 0) {
+    const activeDay = (latestState && latestState.gameState && latestState.gameState.currentDay) || 1;
     html += `
       <div style="padding: 32px; text-align: center; color: var(--text-muted); border: 2px dashed var(--subtle-border); border-radius: var(--radius-md);">
-        No completed daily snapshots finalized yet. Day 1 is currently in progress.
+        No completed daily snapshots finalized yet. Day ${activeDay} is currently in progress.
       </div>
     `;
   } else {

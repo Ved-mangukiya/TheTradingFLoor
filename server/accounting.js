@@ -172,7 +172,7 @@ function calculateMarketIndices(companies) {
   return [
     {
       id: 'NIFTY_TF20',
-      name: 'TTF NIFTY 20 (Benchmark)',
+      name: `TTF Market Index (${enabled.length} ${enabled.length === 1 ? 'Stock' : 'Stocks'})`,
       sector: 'MARKET BENCHMARK',
       baseValue: broadBase,
       currentValue: broadVal,
