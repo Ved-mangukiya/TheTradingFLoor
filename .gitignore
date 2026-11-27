@@ -29,3 +29,6 @@ tools/*.exe
 .idea/
 .kiro/
 scratch/
+CODEBASE_LLM_DOSSIER*.md
+dossier_parts/
+*.zip
