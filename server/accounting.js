@@ -47,6 +47,7 @@ function calculateLeaderboard(teams, companies) {
       pnlPct,
       realizedPnl: +(t.realizedPnl || 0).toFixed(2),
       unrealizedPnl: +unrealizedPnl.toFixed(2),
+      totalFeesPaid: +(t.totalFeesPaid || 0).toFixed(2),
       tradeCount: t.tradeCount || 0,
       holdings: t.holdings || {}
     };
@@ -123,6 +124,7 @@ function calculateTeamInvestments(teams, companies, defaultStartingCash = 500000
       distinctHoldingsCount,
       distinctHoldings: distinctHoldingsCount,
       tradeCount: t.tradeCount || 0,
+      totalFeesPaid: +(t.totalFeesPaid || 0).toFixed(2),
       holdingsDetail,
       lastTradeTime: t.lastTradeTime || '—',
       connected: !!t.connected
@@ -188,7 +190,7 @@ function calculateMarketIndices(companies) {
     calcSubIndex('AUTO_TF', 'TTF AUTO (Mobility)', 'AUTOMOBILE', 22000, ['TATAMOTORS', 'MARUTI', 'M&M', 'APEXAUTO', 'VELOCAR']),
     calcSubIndex('ENERGY_TF', 'TTF ENERGY & POWER', 'ENERGY & POWER', 18000, ['RELIANCE', 'NTPC', 'POWERGRID', 'ADANIGREEN']),
     calcSubIndex('METALS_TF', 'TTF METALS & INFRA', 'METALS & INFRA', 12000, ['LT', 'TATASTEEL', 'JSWSTEEL']),
-    calcSubIndex('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN'])
+    calcSubIndex('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN', 'AIRTEL'])
   ].filter(Boolean);
 }
 

@@ -42,8 +42,8 @@ const {
 const logger = require('./server/logger');
 const realNewsFeed = require('./server/real_news_feed');
 
-let simulationSeed = generateCryptoSeed();
-let simulationRng = createSeededRng(simulationSeed);
+let serverSimulationSeed = generateCryptoSeed();
+let simulationRng = createSeededRng(serverSimulationSeed);
 
 const app = express();
 const server = http.createServer(app);
@@ -78,11 +78,28 @@ app.use(express.json({ limit: '10mb' }));
 // ==========================================
 // 1. CREDENTIALS, TIMING-SAFE AUTH & RATE LIMITING
 // ==========================================
+function generateEphemeralPin() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let pin = '';
+  for (let i = 0; i < 6; i++) {
+    pin += chars[crypto.randomInt(0, chars.length)];
+  }
+  return pin;
+}
+
+const useSecurePins = process.env.SECURE_PINS === '1';
+const BOOT_PINS = {
+  host: process.env.HOST_PIN || (useSecurePins ? generateEphemeralPin() : 'host'),
+  projector: process.env.PROJECTOR_PIN || (useSecurePins ? generateEphemeralPin() : 'screen'),
+  sound: process.env.SOUND_PIN || (useSecurePins ? generateEphemeralPin() : 'sound'),
+  winner: process.env.WINNER_PIN || (useSecurePins ? generateEphemeralPin() : 'winner')
+};
+
 const USERS = {
-  host: { username: 'host', password: 'host', altPassword: 'host2026', role: 'HOST', id: 'host', name: 'Master Control' },
-  projector: { username: 'projector', password: 'screen', altPassword: 'screen2026', role: 'PROJECTOR', id: 'PROJECTOR', name: 'Main Stage Projector' },
-  sound: { username: 'sound', password: 'sound', altPassword: 'sound2026', role: 'SOUND_CONSOLE', id: 'SOUND_CONSOLE', name: 'Hall Sound System' },
-  winner: { username: 'winner', password: 'winner', altPassword: 'winner2026', role: 'WINNER_DISPLAY', id: 'WINNER_DISPLAY', name: 'Winner Presentation Stage' }
+  host: { username: 'host', password: BOOT_PINS.host, altPassword: process.env.HOST_PIN || (useSecurePins ? null : 'host2026'), role: 'HOST', id: 'host', name: 'Master Control' },
+  projector: { username: 'projector', password: BOOT_PINS.projector, altPassword: process.env.PROJECTOR_PIN || (useSecurePins ? null : 'screen2026'), role: 'PROJECTOR', id: 'PROJECTOR', name: 'Main Stage Projector' },
+  sound: { username: 'sound', password: BOOT_PINS.sound, altPassword: process.env.SOUND_PIN || (useSecurePins ? null : 'sound2026'), role: 'SOUND_CONSOLE', id: 'SOUND_CONSOLE', name: 'Hall Sound System' },
+  winner: { username: 'winner', password: BOOT_PINS.winner, altPassword: process.env.WINNER_PIN || (useSecurePins ? null : 'winner2026'), role: 'WINNER_DISPLAY', id: 'WINNER_DISPLAY', name: 'Winner Presentation Stage' }
 };
 
 function safeCompareStrings(inputStr, targetStr) {
@@ -127,6 +144,8 @@ function clearLoginAttempts(ip) {
 
 // token -> { token, role, id, name, username, members, lastOrderAt }
 const sessions = new Map();
+// teamId -> active WebSocket (single-session desk lock)
+const activeSocketByTeamId = new Map();
 
 // Dedicated event-hall sound system output clients registry
 const soundClients = new Set();
@@ -157,6 +176,7 @@ const firedNewsEventsPerDay = new Map(); // key: `day_${dayNum}_${event_id}`, va
 let seqCounter = 0;
 let isAuditDirty = false;
 let isFlushingAudit = false;
+let isStateDirty = false;
 
 function recordAuditEvent(type, extraFields = {}) {
   seqCounter++;
@@ -172,6 +192,7 @@ function recordAuditEvent(type, extraFields = {}) {
   auditLog.total_records = auditLog.timeline_events.length;
   auditLog.export_time = entry.exact_timestamp;
   isAuditDirty = true;
+  isStateDirty = true;
 }
 
 function flushAuditLogToDisk() {
@@ -179,13 +200,22 @@ function flushAuditLogToDisk() {
   isFlushingAudit = true;
   isAuditDirty = false;
 
-  // Asynchronous non-blocking serialization & atomic write
-  fs.writeFile(auditFilePath, JSON.stringify(auditLog), (err) => {
-    isFlushingAudit = false;
+  // Asynchronous non-blocking serialization & atomic .tmp + rename write
+  const tmpAuditPath = auditFilePath + '.tmp';
+  fs.writeFile(tmpAuditPath, JSON.stringify(auditLog), (err) => {
     if (err) {
+      isFlushingAudit = false;
       isAuditDirty = true;
       console.error('[AUDIT ERROR]', err.message);
+      return;
     }
+    fs.rename(tmpAuditPath, auditFilePath, (renameErr) => {
+      isFlushingAudit = false;
+      if (renameErr) {
+        isAuditDirty = true;
+        console.error('[AUDIT ERROR]', renameErr.message);
+      }
+    });
   });
 }
 setInterval(flushAuditLogToDisk, 5000);
@@ -313,7 +343,11 @@ function setupDefaultTeams(count = 12, startingCash = 500000) {
       holdings,
       avgBuyPrice,
       realizedPnl: 0,
-      tradeCount: 0
+      tradeCount: 0,
+      totalFeesPaid: 0,
+      lastTradeTime: null,
+      equityHistory: [],
+      connected: false
     };
   }
 }
@@ -353,10 +387,12 @@ function saveUniverseToDisk() {
 }
 
 let isSavingLiveState = false;
-async function saveLiveGameState() {
+async function saveLiveGameState(force = false) {
   if (activeScenarioMode === 'test' || process.env.NODE_ENV === 'test') return;
+  if (!force && !isStateDirty) return;
   if (isSavingLiveState) return;
   isSavingLiveState = true;
+  isStateDirty = false;
   try {
     const traderUsers = {};
     Object.keys(USERS).forEach((k) => {
@@ -378,9 +414,10 @@ async function saveLiveGameState() {
       activeSessions
     };
     const tmpFile = LIVE_STATE_FILE + '.tmp';
-    await fs.promises.writeFile(tmpFile, JSON.stringify(stateToSave, null, 2), 'utf8');
+    await fs.promises.writeFile(tmpFile, JSON.stringify(stateToSave), 'utf8');
     await fs.promises.rename(tmpFile, LIVE_STATE_FILE);
   } catch (err) {
+    isStateDirty = true;
     console.error('[LIVE STATE SAVE ERROR]', err.message);
   } finally {
     isSavingLiveState = false;
@@ -401,7 +438,7 @@ function createCheckpoint(label = 'manual') {
     const fullPath = path.join(CHECKPOINTS_DIR, filename);
 
     const snapshot = {
-      version: '2.0.0',
+      version: '3.0.0',
       savedAt: new Date().toISOString(),
       label,
       activeScenarioMode,
@@ -415,8 +452,14 @@ function createCheckpoint(label = 'manual') {
       activeSessions
     };
 
-    fs.writeFileSync(fullPath, JSON.stringify(snapshot, null, 2));
-    fs.writeFileSync(LIVE_STATE_FILE, JSON.stringify(snapshot, null, 2));
+    const serialized = JSON.stringify(snapshot);
+    const tmpCheckpointPath = fullPath + '.tmp';
+    const tmpLivePath = LIVE_STATE_FILE + '.tmp';
+    fs.writeFileSync(tmpCheckpointPath, serialized);
+    fs.renameSync(tmpCheckpointPath, fullPath);
+    fs.writeFileSync(tmpLivePath, serialized);
+    fs.renameSync(tmpLivePath, LIVE_STATE_FILE);
+    isStateDirty = false;
     recordAuditEvent('CHECKPOINT_SAVED', { filename, day: gameState ? gameState.currentDay : 1, second: gameState ? gameState.elapsedSeconds : 0, label });
     return { filename, fullPath, snapshot };
   } catch (err) {
@@ -490,10 +533,10 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
     const legitimateStoppedStates = ['SETUP', 'STANDBY', 'DAY_COMPLETED', 'CHAMPIONSHIP_CONCLUDED', 'FINAL_ANALYSIS', 'EMERGENCY_STOP'];
     if (!legitimateStoppedStates.includes(gameState.status)) {
       gameState.status = 'PAUSED';
+      gameState.pauseMode = 'RECOVERY';
+      gameState.pauseStartedAt = Date.now();
     }
-    gameState.isPaused = true;
-    gameState.pauseMode = 'RECOVERY';
-    gameState.pauseStartedAt = Date.now();
+    syncDerivedStateFlags(gameState);
 
     companies = data.companies;
     companies.forEach((c) => {
@@ -509,8 +552,18 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
       if (c.currentPrice < c.week52Low) c.week52Low = c.currentPrice;
       c.isNew52WHigh = c.currentPrice >= c.week52High;
       c.isNew52WLow = c.currentPrice <= c.week52Low;
+      if (!Array.isArray(c.activeTransitions)) {
+        c.activeTransitions = c.activeTransition ? [{ ...c.activeTransition, lastS: 0 }] : [];
+      }
+      delete c.activeTransition;
     });
     teams = data.teams;
+    Object.values(teams).forEach((t) => {
+      if (t.totalFeesPaid === undefined) t.totalFeesPaid = 0;
+      if (t.lastTradeTime === undefined) t.lastTradeTime = null;
+      if (!Array.isArray(t.equityHistory)) t.equityHistory = [];
+      t.connected = activeSocketByTeamId.has(t.id);
+    });
     if (Array.isArray(data.executedTrades)) {
       executedTrades.length = 0;
       data.executedTrades.forEach((t) => executedTrades.push(t));
@@ -547,7 +600,7 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
       }
     });
 
-    saveLiveGameState();
+    saveLiveGameState(true);
     restartEngineInterval();
     recordAuditEvent('CHECKPOINT_RESTORED', {
       source: sourceLabel,
@@ -583,7 +636,7 @@ function restoreLiveGameState() {
 let autoCheckpointCounter = 0;
 setInterval(() => {
   if (activeScenarioMode !== 'test') {
-    saveLiveGameState();
+    saveLiveGameState(false);
     autoCheckpointCounter += 4;
     if (autoCheckpointCounter >= 120 && gameState && gameState.status === 'LIVE' && !gameState.isPaused) {
       autoCheckpointCounter = 0;
@@ -591,6 +644,14 @@ setInterval(() => {
     }
   }
 }, 4000);
+
+function createInitialStockHistory(basePrice, day = 1) {
+  return {
+    history: [{ time: 0, price: basePrice, day }],
+    multiDayHistory: [{ time: 0, cumulativeTime: 0, day, price: basePrice }],
+    historyByDay: {}
+  };
+}
 
 function loadScenario(mode = 'live', forceBaseline = false) {
   activeScenarioMode = mode === 'test' ? 'test' : 'live';
@@ -673,9 +734,9 @@ function loadScenario(mode = 'live', forceBaseline = false) {
     }
   }
 
-  simulationSeed = (gameState && gameState.simulationSeed) || generateCryptoSeed();
-  simulationRng = createSeededRng(simulationSeed);
-  gameState.simulationSeed = simulationSeed;
+  serverSimulationSeed = generateCryptoSeed();
+  simulationRng = createSeededRng(serverSimulationSeed);
+  lastEquitySampleAtMs = 0;
 
   companies = rawCompanies.map((c, idx) => {
     const basePrice = parseFloat(c.base_price) || 100;
@@ -723,10 +784,8 @@ function loadScenario(mode = 'live', forceBaseline = false) {
       sentimentBias,
       isHalted: false,
       haltDirection: null,
-      activeTransition: null,
-      history: [{ time: 0, day: 1, price: basePrice }],
-      multiDayHistory: [{ time: 0, cumulativeTime: 0, day: 1, price: basePrice }],
-      historyByDay: {}
+      activeTransitions: [],
+      ...createInitialStockHistory(basePrice, 1)
     };
   });
 
@@ -749,11 +808,12 @@ function loadScenario(mode = 'live', forceBaseline = false) {
 // Smoothstep transition model: P(t) = P0 + (PT - P0) * s(u) where s(u) = 3u^2 - 2u^3
 function applyStockTransition(stock, shockPct, durationSec, newsHeadline = null) {
   if (!stock || !stock.isEnabled || stock.isHalted) return;
+  if (!Array.isArray(stock.activeTransitions)) stock.activeTransitions = [];
   // Always begin smoothly from the current official price (never snap):
   const startPrice = stock.currentPrice;
   const targetPrice = +(startPrice * (1 + shockPct / 100)).toFixed(2);
   if (durationSec === 0) {
-    stock.activeTransition = null;
+    stock.activeTransitions = [];
     stock.currentPrice = targetPrice;
     const upperLimit = +(stock.dayOpenPrice * (1 + gameState.circuitBreakerPercent / 100)).toFixed(2);
     const lowerLimit = +(stock.dayOpenPrice * (1 - gameState.circuitBreakerPercent / 100)).toFixed(2);
@@ -767,168 +827,452 @@ function applyStockTransition(stock, shockPct, durationSec, newsHeadline = null)
   const durSec = Math.max(1, durationSec !== undefined ? durationSec : 45);
   const startTimeMs = Date.now();
   const startTimeStr = new Date(startTimeMs).toLocaleTimeString();
-  stock.activeTransition = {
+  stock.activeTransitions.push({
     startPrice,
     targetPrice,
     startTimeMs,
     startTimeStr,
     durationMs: durSec * 1000,
+    lastS: 0,
     shockPct,
     headline: newsHeadline || 'Market Wire Shock',
     preNewsHistory: (stock.history || []).slice(-10)
-  };
+  });
 }
 
-// Automatic News Template Library (neutral headlines in simple English, realistic sector impacts)
+// Balanced 30-Template News Deck (Bullish Catalysts, Bearish Shocks, Mixed/Rotation, Rumor vs Fact-Check Twists)
 const NEWS_TEMPLATE_LIBRARY = [
+  // --- BULLISH CATALYSTS (9) ---
   {
-    template_id: 'AUTO_PLI_POLICY',
+    template_id: 'BULL_AUTO_PLI_POLICY',
     sector: 'Automobile',
     type: 'SECTOR',
-    headline: 'Ministry of Heavy Industries Outlines Updated Production and Component Sourcing Guidelines',
-    simple_explanation: 'The government announced supportive new rules and subsidies for local car and electric vehicle makers. Positive for automobile shares.',
+    headline: 'Ministry of Heavy Industries Expands EV & Component Production Incentives',
+    simple_explanation: 'Updated production-linked subsidies lower manufacturing costs for domestic auto and electric vehicle makers.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 11.5 : (idx === 1 ? 7.5 : -3.5);
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 10.5 : (idx === 1 ? 7.2 : 4.5), duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'STEEL_IMPORT_STANDARDS',
+    template_id: 'BULL_STEEL_IMPORT_DUTY',
     sector: 'Metals',
     type: 'SECTOR',
-    headline: 'Directorate General of Foreign Trade Issues Operational Guidelines for Industrial Steel Shipments',
-    simple_explanation: 'New quality checks and import taxes were set for foreign steel. This helps domestic Indian steel and metal companies sell more.',
+    headline: 'DGFT Enforces Anti-Dumping Duty Floor on Imported Alloy & Flat Steel',
+    simple_explanation: 'Higher tariffs on foreign steel protect domestic mills and expand local pricing power.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 12.0 : (idx === 1 ? 8.5 : -4.0);
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 11.0 : 7.8, duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'IT_ENTERPRISE_CLOUD',
+    template_id: 'BULL_IT_CLOUD_CONTRACTS',
     sector: 'Information Technology',
     type: 'SECTOR',
-    headline: 'North American Enterprise Cloud Modernization Budgets Expand in Q3 Spending Survey',
-    simple_explanation: 'Major global banks and retailers expanded their cloud software contracts with Indian tech companies. Strong demand boosts IT shares.',
+    headline: 'Global Financial Institutions Sign Multi-Year Cloud Transformation Deals',
+    simple_explanation: 'Strong North American and European enterprise IT spending boosts order books across software exporters.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx % 2 === 0 ? 8.5 : 6.2;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx % 2 === 0 ? 8.5 : 6.4, duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'BANKING_REPO_RATE',
+    template_id: 'BULL_RBI_LIQUIDITY_CUT',
     sector: 'Banking & Financial Services',
     type: 'MACRO',
-    headline: 'Reserve Bank of India Monetary Policy Committee Announces Liquidity Operations Framework',
-    simple_explanation: 'The Reserve Bank kept interest rates stable and provided extra funds to commercial banks. Great news for banking and finance shares.',
+    headline: 'Reserve Bank Announces Repo Rate Cut & Fresh System Liquidity Injection',
+    simple_explanation: 'Lower borrowing costs and extra liquidity boost bank credit growth and financial margins.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 6.5 : (idx === 1 ? 8.0 : 7.2);
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 50 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 7.0 : 8.4, duration_sec: 50 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'ENERGY_GRID_EXPANSION',
+    template_id: 'BULL_ENERGY_GREEN_CORRIDOR',
     sector: 'Energy & Power',
     type: 'SECTOR',
-    headline: 'Central Electricity Authority Finalizes Green Energy Transmission Corridor Phase II',
-    simple_explanation: 'New nationwide power lines and solar transmission networks were approved. Clean energy and power companies benefit.',
+    headline: 'Central Electricity Authority Approves Green Transmission Corridor Phase II',
+    simple_explanation: 'Grid expansion tenders and renewable capacity mandates accelerate power utilities growth.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 7.8 : 5.4;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 8.2 : 5.6, duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'PHARMA_REGULATORY_CLEARANCE',
+    template_id: 'BULL_PHARMA_USFDA_CLEAR',
     sector: 'Pharmaceuticals & Healthcare',
     type: 'SECTOR',
-    headline: 'Global Health Regulators Conclude Multi-Facility Good Manufacturing Practice Audits',
-    simple_explanation: 'Health authorities gave safety clearances to pharmaceutical manufacturing plants. Positive signal for medicine and healthcare shares.',
+    headline: 'International Health Regulators Issue Zero-Observation Plant Clearances',
+    simple_explanation: 'Clean regulatory audits unlock high-margin specialty drug exports to overseas markets.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 10.5 : 4.8;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 40 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 10.2 : 5.5, duration_sec: 40 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'FMCG_RURAL_DEMAND',
-    sector: 'Consumer & Retail',
-    type: 'SECTOR',
-    headline: 'Agricultural Harvest Data Indicates Steady Consumer Household Spending in Rural Markets',
-    simple_explanation: 'A strong harvest and festival shopping are boosting sales of packaged foods, soaps, and household goods across towns.',
-    generator: (sectorStocks) => {
-      const impacts = {};
-      sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 6.8 : -2.5;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 35 };
-      });
-      return impacts;
-    }
-  },
-  {
-    template_id: 'INFRA_PORT_CORRIDOR',
+    template_id: 'BULL_INFRA_FREIGHT_CAPEX',
     sector: 'Infrastructure & Engineering',
     type: 'SECTOR',
-    headline: 'National Highway and Dedicated Freight Logistics Network Crosses Operational Milestone',
-    simple_explanation: 'New expressways and port freight corridors opened ahead of schedule. Faster goods transport helps engineering and logistics companies.',
+    headline: 'Cabinet Clears Fast-Track Port & Expressway Capital Outlay Package',
+    simple_explanation: 'New public infrastructure tenders swell construction and engineering order backlogs.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 9.2 : 5.0;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 9.4 : 5.8, duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'TELECOM_SPECTRUM_CLUSTERS',
+    template_id: 'BULL_TELECOM_ARPU_HIKE',
     sector: 'Telecommunications',
     type: 'SECTOR',
-    headline: 'Department of Telecommunications Approves Spectrum Band Harmonization in Metro Circles',
-    simple_explanation: 'Telecom companies were granted dedicated 5G mobile network frequencies in major cities. Speeds up data and boosts telecom stocks.',
+    headline: 'Telecom Operators Report Strong Subscriber Upgrades & 5G Tariff Expansion',
+    simple_explanation: 'Higher average revenue per user lifts free cash flow across telecom carriers.',
     generator: (sectorStocks) => {
       const impacts = {};
       sectorStocks.forEach((s, idx) => {
-        const delta = idx === 0 ? 9.5 : 4.5;
-        impacts[s.ticker] = { delta_pct: delta, duration_sec: 45 };
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 9.0 : 5.2, duration_sec: 45 };
       });
       return impacts;
     }
   },
   {
-    template_id: 'MACRO_INDUSTRIAL_OUTPUT',
+    template_id: 'BULL_MACRO_GDP_SURGE',
     sector: 'MACRO',
     type: 'MACRO',
-    headline: 'Ministry of Statistics Reports Manufacturing and Mining Output Indices for Past Quarter',
-    simple_explanation: 'Indian factories and heavy industries showed strong manufacturing growth and high production. Positive for the overall economy.',
+    headline: 'Quarterly Industrial Output & GST Collections Beat Consensus Forecasts',
+    simple_explanation: 'Broad domestic manufacturing expansion lifts overall market risk appetite.',
     generator: () => ({
-      GLOBAL_WEIGHTED: { base_pct: 4.5, duration_sec: 50 }
+      GLOBAL_WEIGHTED: { base_pct: 4.8, duration_sec: 50 }
     })
+  },
+
+  // --- BEARISH SHOCKS (9) ---
+  {
+    template_id: 'BEAR_AUTO_CHIP_SHORTAGE',
+    sector: 'Automobile',
+    type: 'SECTOR',
+    headline: 'Semiconductor Foundry Bottleneck Delays Powertrain Module Deliveries',
+    simple_explanation: 'Component shortages threaten assembly schedules and quarterly vehicle dispatch volumes.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -9.5 : -6.2, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_IT_VISA_FEE_HIKE',
+    sector: 'Information Technology',
+    type: 'SECTOR',
+    headline: 'Overseas Immigration Authority Proposes Higher Work-Permit Compliance Fees',
+    simple_explanation: 'Elevated onsite staffing costs compress operating margins for software services firms.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx % 2 === 0 ? -8.4 : -5.8, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_BANKING_NPA_AUDIT',
+    sector: 'Banking & Financial Services',
+    type: 'SECTOR',
+    headline: 'Banking Regulator Tightens Unsecured Retail Provisioning Norms',
+    simple_explanation: 'Higher capital reserve requirements weigh on near-term lender profitability.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -6.8 : -8.5, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_PHARMA_PRICE_CAP',
+    sector: 'Pharmaceuticals & Healthcare',
+    type: 'SECTOR',
+    headline: 'Essential Medicines Authority Expands Ceiling Price Controls on Formulations',
+    simple_explanation: 'Stricter domestic price caps squeeze margins for major pharmaceutical producers.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -9.0 : -5.4, duration_sec: 40 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_METALS_ORE_SPIKE',
+    sector: 'Metals',
+    type: 'SECTOR',
+    headline: 'Global Coking Coal & Iron Ore Freight Rates Jump on Port Congestion',
+    simple_explanation: 'Rising raw material costs pinch smelter and steel mill EBITDA margins.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -8.8 : -6.0, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_ENERGY_CRUDE_SURGE',
+    sector: 'Energy & Power',
+    type: 'SECTOR',
+    headline: 'Refining Margins Narrow as Upstream Crude Benchmarks Spike Sharply',
+    simple_explanation: 'Sudden input cost volatility pressures downstream energy and distribution profits.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -7.5 : -5.2, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_FMCG_MONSOON_DEFICIT',
+    sector: 'Consumer & Retail',
+    type: 'SECTOR',
+    headline: 'Meteorological Bulletin Warns of Uneven Rainfall Across Key Farm Belts',
+    simple_explanation: 'Agricultural inflation fears dampen expectations for rural packaged consumer demand.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -7.2 : -4.8, duration_sec: 40 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_INFRA_PERMIT_FREEZE',
+    sector: 'Infrastructure & Engineering',
+    type: 'SECTOR',
+    headline: 'Environmental Tribunal Orders Compliance Review on Major Corridor Projects',
+    simple_explanation: 'Execution delays and working capital lockups weigh on engineering contractors.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -8.0 : -5.5, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'BEAR_MACRO_RATE_HAWKISH',
+    sector: 'MACRO',
+    type: 'MACRO',
+    headline: 'Core Inflation Surprise Prompts Hawkish Central Bank Liquidity Withdrawal',
+    simple_explanation: 'Tighter monetary conditions spark broad profit-booking across high-beta equities.',
+    generator: () => ({
+      GLOBAL_WEIGHTED: { base_pct: -4.6, duration_sec: 50 }
+    })
+  },
+
+  // --- MIXED / SECTOR ROTATION EVENTS (6) ---
+  {
+    template_id: 'MIXED_AUTO_EV_VS_ICE',
+    sector: 'Automobile',
+    type: 'SECTOR',
+    headline: 'Urban Fleet Buyers Pivot Rapidly Toward Hybrid & Battery Models',
+    simple_explanation: 'EV-ready automakers gain market share while legacy combustion-heavy rivals face discounting.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx % 2 === 0 ? 8.5 : -6.5, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'MIXED_BANKING_PRIVATE_VS_PSU',
+    sector: 'Banking & Financial Services',
+    type: 'SECTOR',
+    headline: 'Quarterly Deposit Mobilization Report Shows Divergence Across Lenders',
+    simple_explanation: 'Banks with strong low-cost retail deposits outperform wholesale-funded peers.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 7.2 : (idx === 1 ? -5.8 : 2.5), duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'MIXED_IT_AI_AUTOMATION',
+    sector: 'Information Technology',
+    type: 'SECTOR',
+    headline: 'Enterprise Clients Reallocate Legacy Maintenance Budgets to AI Platforms',
+    simple_explanation: 'Digital-first engineering leaders win net-new deals while traditional outsourcing slows.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 8.0 : -5.2, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'MIXED_ENERGY_SOLAR_ROTATION',
+    sector: 'Energy & Power',
+    type: 'SECTOR',
+    headline: 'Grid Dispatch Rules Prioritize Zero-Emission Solar & Hydro Generators',
+    simple_explanation: 'Clean energy producers gain peak dispatch share while thermal coal plants face curtailments.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx % 2 === 0 ? 7.6 : -5.4, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'MIXED_FMCG_PREMIUM_SHIFT',
+    sector: 'Consumer & Retail',
+    type: 'SECTOR',
+    headline: 'Retail Scanner Data Shows Urban Premiumization Outpacing Mass Staples',
+    simple_explanation: 'Branded lifestyle and specialty food lines expand margins as commodity staples stagnate.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 6.8 : -4.4, duration_sec: 40 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'MIXED_FX_RUPEE_SWING',
+    sector: 'MACRO',
+    type: 'MACRO',
+    headline: 'Currency Desk Notes Sharp Domestic Currency Appreciation Against Dollar',
+    simple_explanation: 'A stronger rupee lowers import bills for manufacturers but trims overseas export realizations.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx % 2 === 0 ? 4.2 : -4.0, duration_sec: 45 };
+      });
+      return impacts;
+    }
+  },
+
+  // --- 2-PART RUMOR VS FACT-CHECK TWISTS (6) ---
+  {
+    template_id: 'RUMOR_MERGER_SPECULATION',
+    sector: 'Banking & Financial Services',
+    type: 'RUMOR',
+    headline: 'Market Desk Hears Unconfirmed Talks of Strategic NBFC-Bank Alliance',
+    simple_explanation: 'Unverified trading floor chatter sparks speculative buying ahead of any formal confirmation.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 7.5 : 3.2, duration_sec: 35 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'FACT_CHECK_ALLIANCE_DENIAL',
+    sector: 'Banking & Financial Services',
+    type: 'FACT_CHECK',
+    headline: 'Exchange Filing: Management Formally Clarifies No Merger Talks Underway',
+    simple_explanation: 'Official corporate disclosure refutes earlier speculation, unwinding speculative premiums.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -7.0 : -3.0, duration_sec: 35 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'RUMOR_TECH_DATA_BREACH',
+    sector: 'Information Technology',
+    type: 'RUMOR',
+    headline: 'Unverified Wire Claims Major Client Contract Audit at Tier-1 Tech Vendor',
+    simple_explanation: 'Short-term uncertainty triggers knee-jerk selling pending official company response.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -7.8 : -3.5, duration_sec: 35 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'FACT_CHECK_TECH_RENEWAL',
+    sector: 'Information Technology',
+    type: 'FACT_CHECK',
+    headline: 'Exchange Filing: IT Major Confirms Full Contract Renewal & Clean Audit',
+    simple_explanation: 'Verified exchange filing reassures institutional desks and sparks a sharp relief rebound.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 8.2 : 3.8, duration_sec: 35 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'RUMOR_PHARMA_PLANT_HALT',
+    sector: 'Pharmaceuticals & Healthcare',
+    type: 'RUMOR',
+    headline: 'Market Chatter Suggests Temporary Packaging Line Inspection Delay',
+    simple_explanation: 'Unconfirmed supply disruption rumors trigger cautious trimming across healthcare names.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? -6.8 : -3.0, duration_sec: 35 };
+      });
+      return impacts;
+    }
+  },
+  {
+    template_id: 'FACT_CHECK_PHARMA_NORMAL',
+    sector: 'Pharmaceuticals & Healthcare',
+    type: 'FACT_CHECK',
+    headline: 'Exchange Filing: Pharma Operations Running at 100% Capacity Without Halt',
+    simple_explanation: 'Official clarification restores supply confidence and reverses earlier rumor-driven losses.',
+    generator: (sectorStocks) => {
+      const impacts = {};
+      sectorStocks.forEach((s, idx) => {
+        impacts[s.ticker] = { delta_pct: idx === 0 ? 7.2 : 3.2, duration_sec: 35 };
+      });
+      return impacts;
+    }
   }
 ];
 
-// Generates a balanced, deterministic multi-day news plan strictly for the selected companies
+function getShuffledNewsTemplates() {
+  const deck = [...NEWS_TEMPLATE_LIBRARY];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(simulationRng() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+// Generates a balanced, seeded-shuffled multi-day news plan strictly for the selected companies
 function generateAutoNewsPlan(selectedTickers, totalDays = 3, dayDurationSeconds = 1800) {
   let pool = [];
   if (Array.isArray(selectedTickers) && selectedTickers.length > 0) {
@@ -956,11 +1300,13 @@ function generateAutoNewsPlan(selectedTickers, totalDays = 3, dayDurationSeconds
     readingWindowSec = 22;
   }
 
+  const shuffledDeck = getShuffledNewsTemplates();
+
   for (let d = 1; d <= totalDays; d++) {
     timeFractions.forEach((frac, fIdx) => {
       const triggerSec = Math.round(dayDurationSeconds * frac);
-      const templateIdx = ((d - 1) * timeFractions.length + fIdx) % NEWS_TEMPLATE_LIBRARY.length;
-      const tpl = NEWS_TEMPLATE_LIBRARY[templateIdx];
+      const templateIdx = ((d - 1) * timeFractions.length + fIdx) % shuffledDeck.length;
+      const tpl = shuffledDeck[templateIdx];
 
       // Filter pool stocks belonging to template sector
       const sectorStocks = pool.filter((s) => s.sector && s.sector.toLowerCase().includes(tpl.sector.toLowerCase()));
@@ -1057,10 +1403,11 @@ function extendNewsPlanForDay(dayNumber) {
   else if (totalSec <= 600) { timeFractions = [0.25, 0.55, 0.80]; readingWindowSec = 18; }
   else if (totalSec <= 1200) { timeFractions = [0.20, 0.45, 0.70, 0.88]; readingWindowSec = 22; }
 
+  const shuffledDeck = getShuffledNewsTemplates();
   timeFractions.forEach((frac, fIdx) => {
     const triggerSec = Math.round(totalSec * frac);
-    const templateIdx = ((dayNumber - 1) * timeFractions.length + fIdx) % NEWS_TEMPLATE_LIBRARY.length;
-    const tpl = NEWS_TEMPLATE_LIBRARY[templateIdx];
+    const templateIdx = ((dayNumber - 1) * timeFractions.length + fIdx) % shuffledDeck.length;
+    const tpl = shuffledDeck[templateIdx];
     const sectorStocks = pool.filter((s) => s.sector && s.sector.toLowerCase().includes(tpl.sector.toLowerCase()));
     const targetStocks = sectorStocks.length > 0 ? sectorStocks : pool.slice(0, Math.min(3, pool.length));
     const rawImpacts = tpl.generator(targetStocks);
@@ -1197,6 +1544,8 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
   eventObj.publishedTimestamp = nowTime.toISOString();
   eventObj.publishedEpochMs = nowTime.getTime();
 
+  const readSec = Math.max(0, Number(eventObj.readingDurationSec) || 0);
+  const transitionSec = readSec === 0 ? Math.max(10, Number(eventObj.transitionDurationSec) || 45) : 10;
   const newsRecord = {
     id: eventObj.event_id,
     event_id: eventObj.event_id,
@@ -1208,8 +1557,10 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
     sentiment,
     trafficLightBadge,
     phase: eventObj.phase,
-    readingDurationSec: eventObj.readingDurationSec,
+    readingDurationSec: readSec,
     reactionStartSecond: eventObj.reactionStartSecond,
+    reactionStartEpochMs: nowTime.getTime() + (readSec * 1000),
+    reactionEndEpochMs: nowTime.getTime() + ((readSec + transitionSec) * 1000),
     impacts: eventObj.impacts,
     timestamp: nowTime.toISOString(),
     publishedWallClock,
@@ -1228,13 +1579,14 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
     reading_seconds: eventObj.readingDurationSec,
     impacts: eventObj.impacts
   });
+  logger.news(eventObj.headline, eventObj.type || eventObj.phase || 'MACRO WIRE');
 
-  broadcastAudioCue('heavy_news_boom', 'news', { headline: eventObj.headline, event_id: eventObj.event_id });
+  broadcastAudioCue('heavy_news_boom', 'news', { headline: eventObj.headline, event_id: eventObj.event_id, newsCategory: eventObj.type || eventObj.phase || 'SECTOR' });
 
-  // Confidentiality: Broadcast private impacts only to HOST; traders and projector receive neutral text only
+  // Confidentiality: Broadcast private impacts only to HOST; authenticated non-host sockets receive neutral text only
   wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      if (client.session && client.session.role === 'HOST') {
+    if (client.readyState === WebSocket.OPEN && client.session) {
+      if (client.session.role === 'HOST') {
         client.send(JSON.stringify({ type: 'NEWS_FLASH', news: newsRecord }));
       } else {
         const publicNews = { ...newsRecord };
@@ -1248,7 +1600,7 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
 function triggerCircuitBreaker(stock, direction) {
   stock.isHalted = true;
   stock.haltDirection = direction;
-  stock.activeTransition = null;
+  stock.activeTransitions = [];
   stock.circuitCooldownUntilEpoch = 0;
 
   const limitFactor = direction === 'UPPER'
@@ -1262,6 +1614,7 @@ function triggerCircuitBreaker(stock, direction) {
     halted_at_price: stock.currentPrice,
     day_open_price: stock.dayOpenPrice
   });
+  logger.circuit(stock.ticker, direction, stock.currentPrice, gameState.circuitBreakerPercent);
 
   broadcastAudioCue('circuit_alarm', 'alerts', { ticker: stock.ticker, direction, price: stock.currentPrice });
 
@@ -1281,20 +1634,9 @@ function releaseCircuitBreaker(stock) {
   stock.isHalted = false;
   stock.haltDirection = null;
 
-  // Institutional Market-Maker Stabilization Cushion (Soros Liquidity Intervention)
-  // Pull price safely 2.0% inside the band so stochastic tick loop doesn't instantly re-trip the halt
-  const cbPct = gameState.circuitBreakerPercent || 20;
-  const upperLimit = +(stock.dayOpenPrice * (1 + cbPct / 100)).toFixed(2);
-  const lowerLimit = +(stock.dayOpenPrice * (1 - cbPct / 100)).toFixed(2);
-
-  if (oldDir === 'UPPER') {
-    stock.currentPrice = +(upperLimit * 0.98).toFixed(2); // 2.0% pullback cushion below upper limit
-  } else if (oldDir === 'LOWER') {
-    stock.currentPrice = +(lowerLimit * 1.02).toFixed(2); // 2.0% bounce cushion above lower limit
-  }
-
-  // Clear any lingering shock transitions and arm 45-second stabilization cooldown
-  stock.activeTransition = null;
+  // Release at the actual post-impact price (no instant ±2% teleport windfall);
+  // 45-second stabilization cooldown prevents immediate re-halt on the next tick.
+  stock.activeTransitions = [];
   stock.circuitCooldownUntilEpoch = Date.now() + 45000;
   recordStockHistoryPoint(stock);
 
@@ -1304,6 +1646,7 @@ function releaseCircuitBreaker(stock) {
     price: stock.currentPrice,
     day_open_price: stock.dayOpenPrice
   });
+  logger.circuitRelease(stock.ticker, stock.currentPrice);
 
   broadcastAll({
     type: 'CIRCUIT_RECOVERY_ALERT',
@@ -1416,6 +1759,7 @@ function concludeCurrentDay(isAutoClose = false) {
 
   const conclusionReason = isAutoClose ? 'TIMER_EXPIRY' : 'MANUAL_HOST_ACTION';
   recordAuditEvent('DAY_CONCLUDED', { day, teamsCount: dailyRankings.length, isAutomaticEnd: isAutoClose, reason: conclusionReason });
+  logger.market('DAY CONCLUDED', `Day ${day} concluded (${conclusionReason}). Audited daily snapshots locked.`);
   broadcastAudioCue('bell_close', 'lifecycle', { day });
   broadcastAll({ type: 'BELL_EVENT', bell: 'CLOSE', day });
   broadcastAll({
@@ -1539,11 +1883,15 @@ function recordStockHistoryPoint(stock) {
   if (stock.multiDayHistory.length > 1080) stock.multiDayHistory.shift();
 }
 
+let lastEquitySampleAtMs = 0;
+
 function restartEngineInterval() {
   if (priceLoopHandle) clearInterval(priceLoopHandle);
 
   priceLoopHandle = setInterval(() => {
     if (gameState.isPaused || gameState.isConcluded || gameState.status === 'DAY_COMPLETED' || gameState.status !== 'LIVE') return;
+
+    isStateDirty = true;
 
     // 1. Generate market-wide and sector-level correlated normal shocks for this tick
     const marketShockZ = randomGaussian(0, 1, simulationRng);
@@ -1574,20 +1922,37 @@ function restartEngineInterval() {
         return;
       }
 
-      // 2. Process active news transition using mathematically bounded smoothstep
-      // Formula: u = clamp((t - t0) / T, 0, 1), s(u) = 3*u^2 - 2*u^3, P(t) = P0 + (PT - P0) * s(u)
-      if (stock.activeTransition) {
-        const elapsedMs = Date.now() - stock.activeTransition.startTimeMs;
-        const durationMs = stock.activeTransition.durationMs || 45000;
-        const u = Math.min(1, Math.max(0, elapsedMs / durationMs));
-        const s = 3 * u * u - 2 * u * u * u;
-        const smoothVal = stock.activeTransition.startPrice + (stock.activeTransition.targetPrice - stock.activeTransition.startPrice) * s;
-        stock.currentPrice = +smoothVal.toFixed(2);
-        if (u >= 1) {
-          stock.currentPrice = stock.activeTransition.targetPrice;
-          const tr = stock.activeTransition;
-          stock.activeTransition = null;
+      // 2. Process additive active news transitions using incremental smoothstep deltas
+      // Delta formula: sum((targetPrice - startPrice) * (sNow - sPrev)) added onto currentPrice
+      if (!Array.isArray(stock.activeTransitions)) {
+        stock.activeTransitions = stock.activeTransition ? [{ ...stock.activeTransition, lastS: 0 }] : [];
+        delete stock.activeTransition;
+      }
+      if (stock.activeTransitions.length > 0) {
+        const nowMs = Date.now();
+        let totalDelta = 0;
+        const completedTransitions = [];
+        const remainingTransitions = [];
 
+        for (const tr of stock.activeTransitions) {
+          const elapsedMs = nowMs - tr.startTimeMs;
+          const durationMs = tr.durationMs || 45000;
+          const u = Math.min(1, Math.max(0, elapsedMs / durationMs));
+          const sNow = 3 * u * u - 2 * u * u * u;
+          const sPrev = tr.lastS || 0;
+          totalDelta += (tr.targetPrice - tr.startPrice) * (sNow - sPrev);
+          tr.lastS = sNow;
+          if (u >= 1) {
+            completedTransitions.push(tr);
+          } else {
+            remainingTransitions.push(tr);
+          }
+        }
+
+        stock.activeTransitions = remainingTransitions;
+        stock.currentPrice = +Math.max(stock.min_price || 1, Math.min(stock.max_price || 500000, stock.currentPrice + totalDelta)).toFixed(2);
+
+        completedTransitions.forEach((tr) => {
           const endTimeStr = new Date().toLocaleTimeString();
           const startP = tr.startPrice || stock.dayOpenPrice;
           const endP = stock.currentPrice;
@@ -1612,7 +1977,7 @@ function restartEngineInterval() {
             type: 'NEWS_REACTION_SPOTLIGHT',
             reaction: spotlightPayload
           });
-        }
+        });
 
         // Bounded trajectory tracking: update high/lows and history, bypassing random drift
         if (stock.currentPrice > stock.dayHigh) stock.dayHigh = stock.currentPrice;
@@ -1698,6 +2063,29 @@ function restartEngineInterval() {
         }
       }
     });
+
+    // Sample team equityHistory every 15s (capped at 240 points)
+    const tickNowMs = Date.now();
+    if (tickNowMs - lastEquitySampleAtMs >= 15000) {
+      lastEquitySampleAtMs = tickNowMs;
+      Object.values(teams).forEach((t) => {
+        if (!Array.isArray(t.equityHistory)) t.equityHistory = [];
+        let holdingsVal = 0;
+        companies.forEach((c) => {
+          holdingsVal += ((t.holdings && t.holdings[c.ticker]) || 0) * c.currentPrice;
+        });
+        const netWorth = +(t.cash + holdingsVal).toFixed(2);
+        t.equityHistory.push({
+          time: gameState.elapsedSeconds,
+          day: gameState.currentDay,
+          netWorth,
+          value: netWorth
+        });
+        if (t.equityHistory.length > 240) {
+          t.equityHistory.shift();
+        }
+      });
+    }
 
     broadcastTick();
     appendSecondLog();
@@ -1817,19 +2205,27 @@ function generateAnchorCommentary() {
 }
 
 function getSanitizedPublicState(role, teamId) {
-  const enabledStocks = companies.filter((c) => c.isEnabled !== false);
-  const marketIndices = calculateMarketIndices();
-  const teamSectorAllocations = calculateTeamSectorAllocations();
   const isHost = role === 'HOST';
-  const isBlackout = !isHost && gameState.status === 'PAUSED' && (gameState.pauseMode === 'BLACKOUT' || gameState.pauseMode === 'EMERGENCY_HALT');
+  const isBlackout = !isHost && (gameState.pauseMode === 'BLACKOUT' || gameState.pauseMode === 'EMERGENCY_HALT');
+  const enabledStocks = isBlackout ? [] : companies.filter((c) => c.isEnabled !== false);
+  const marketIndices = isBlackout ? [] : calculateMarketIndices();
+  const teamSectorAllocations = (isBlackout || role === 'TRADER') ? [] : calculateTeamSectorAllocations();
 
-  // Sanitize newsHistory: strip private 'impacts' from non-host screens
-  const sanitizedNewsHistory = gameState.newsHistory.map((n) => {
-    if (isHost) return n;
-    const clean = { ...n };
-    delete clean.impacts;
-    return clean;
-  });
+  // Sanitize newsHistory: strip private 'impacts' from non-host screens, redact completely on blackout
+  const sanitizedNewsHistory = isBlackout
+    ? []
+    : gameState.newsHistory.map((n) => {
+        if (isHost) return n;
+        const clean = { ...n };
+        delete clean.impacts;
+        return clean;
+      });
+
+  const activeNewsFlash = isBlackout
+    ? null
+    : (gameState.activeNewsFlash && (!gameState.activeNewsFlash.reactionEndEpochMs || Date.now() < gameState.activeNewsFlash.reactionEndEpochMs + 15000))
+      ? (isHost ? gameState.activeNewsFlash : (() => { const pub = { ...gameState.activeNewsFlash }; delete pub.impacts; return pub; })())
+      : null;
 
   const payload = {
     type: 'TICK_UPDATE',
@@ -1864,79 +2260,85 @@ function getSanitizedPublicState(role, teamId) {
       circuitBreakerPercent: gameState.circuitBreakerPercent,
       transactionFeeBps: gameState.transactionFeeBps,
       newsHistory: sanitizedNewsHistory,
+      activeNewsFlash,
       isConcluded: gameState.isConcluded,
       podiumDismissed: !!gameState.podiumDismissed,
-      winnerData: gameState.winnerData,
+      winnerData: isBlackout ? null : gameState.winnerData,
       activeCountdown: gameState.activeCountdown,
       audioSettings: gameState.audioSettings,
       presentationState: gameState.presentationState,
       projectorState: gameState.projectorState,
-      dailyLeaderboards: gameState.dailyLeaderboards,
+      dailyLeaderboards: isBlackout ? {} : gameState.dailyLeaderboards,
       marketIndices,
       teamSectorAllocations
     },
-    companies: enabledStocks.map((c) => ({
-      ticker: c.ticker,
-      name: c.name,
-      sector: c.sector,
-      exchange: c.exchange || 'NSE',
-      currency: c.currency || 'INR',
-      base_price: c.base_price,
-      currentPrice: isBlackout ? null : c.currentPrice,
-      dayOpenPrice: isBlackout ? null : c.dayOpenPrice,
-      dayHigh: isBlackout ? null : c.dayHigh,
-      dayLow: isBlackout ? null : c.dayLow,
-      week52High: isBlackout ? null : (c.week52High || (c.fundamentals && parseFloat(c.fundamentals.high_52w)) || +(c.base_price * 1.25).toFixed(2)),
-      week52Low: isBlackout ? null : (c.week52Low || (c.fundamentals && parseFloat(c.fundamentals.low_52w)) || +(c.base_price * 0.75).toFixed(2)),
-      isNew52WHigh: isBlackout ? false : !!(c.isNew52WHigh || c.currentPrice >= (c.week52High || 999999)),
-      isNew52WLow: isBlackout ? false : !!(c.isNew52WLow || c.currentPrice <= (c.week52Low || 0)),
-      lot_presets: c.lot_presets,
-      ...(isHost ? { beta: c.beta, volatility_factor: c.volatility_factor } : {}),
-      isHalted: c.isHalted,
-      haltDirection: c.haltDirection,
-      fundamentals: c.fundamentals,
-      history: isBlackout ? [] : c.history.slice(-180),
-      multiDayHistory: isBlackout ? [] : (c.multiDayHistory || c.history || []).slice(-540),
-      historyByDay: isBlackout ? {} : (c.historyByDay || {}),
-      ...(isBlackout ? { isBlackoutRedacted: true } : {})
-    }))
+    companies: isBlackout
+      ? []
+      : enabledStocks.map((c) => ({
+          ticker: c.ticker,
+          name: c.name,
+          sector: c.sector,
+          exchange: c.exchange || 'NSE',
+          currency: c.currency || 'INR',
+          base_price: c.base_price,
+          currentPrice: c.currentPrice,
+          dayOpenPrice: c.dayOpenPrice,
+          dayHigh: c.dayHigh,
+          dayLow: c.dayLow,
+          week52High: c.week52High || (c.fundamentals && parseFloat(c.fundamentals.high_52w)) || +(c.base_price * 1.25).toFixed(2),
+          week52Low: c.week52Low || (c.fundamentals && parseFloat(c.fundamentals.low_52w)) || +(c.base_price * 0.75).toFixed(2),
+          isNew52WHigh: !!(c.isNew52WHigh || c.currentPrice >= (c.week52High || 999999)),
+          isNew52WLow: !!(c.isNew52WLow || c.currentPrice <= (c.week52Low || 0)),
+          lot_presets: c.lot_presets,
+          ...(isHost ? { beta: c.beta, volatility_factor: c.volatility_factor } : {}),
+          isHalted: c.isHalted,
+          haltDirection: c.haltDirection,
+          fundamentals: c.fundamentals,
+          history: c.history.slice(-180),
+          multiDayHistory: (c.multiDayHistory || c.history || []).slice(-540),
+          historyByDay: c.historyByDay || {}
+        }))
   };
 
-  if (role === 'TRADER' && teams[teamId]) {
-    const t = teams[teamId];
-    let holdingsValue = 0;
-    let unrealizedPnl = 0;
-    companies.forEach((c) => {
-      const qty = t.holdings[c.ticker] || 0;
-      const cost = t.avgBuyPrice[c.ticker] || 0;
-      holdingsValue += qty * c.currentPrice;
-      if (qty > 0) {
-        unrealizedPnl += qty * (c.currentPrice - cost);
-      }
-    });
-    const netWorth = +(t.cash + holdingsValue).toFixed(2);
-    const pnlPct = +(((netWorth - t.startingCash) / t.startingCash) * 100).toFixed(2);
+  if (isBlackout) {
+    payload.newsHistory = [];
+    payload.activeNewsFlash = null;
+    payload.leaderboard = [];
+    payload.portfolio = null;
+    payload.teamTrades = [];
+  }
 
-    payload.portfolio = isBlackout
-      ? {
-          ...t,
-          holdingsValue: null,
-          netWorth: null,
-          pnlPct: null,
-          unrealizedPnl: null,
-          isBlackoutRedacted: true
+  if (role === 'TRADER' && teams[teamId]) {
+    if (!isBlackout) {
+      const t = teams[teamId];
+      let holdingsValue = 0;
+      let unrealizedPnl = 0;
+      companies.forEach((c) => {
+        const qty = t.holdings[c.ticker] || 0;
+        const cost = t.avgBuyPrice[c.ticker] || 0;
+        holdingsValue += qty * c.currentPrice;
+        if (qty > 0) {
+          unrealizedPnl += qty * (c.currentPrice - cost);
         }
-      : {
-          ...t,
-          holdingsValue: +holdingsValue.toFixed(2),
-          netWorth,
-          pnlPct,
-          unrealizedPnl: +unrealizedPnl.toFixed(2)
-        };
-    payload.teamTrades = executedTrades
-      .filter((tr) => tr.teamId === teamId)
-      .slice(-30)
-      .reverse();
+      });
+      const netWorth = +(t.cash + holdingsValue).toFixed(2);
+      const pnlPct = +(((netWorth - t.startingCash) / t.startingCash) * 100).toFixed(2);
+
+      payload.portfolio = {
+        ...t,
+        totalFeesPaid: +(t.totalFeesPaid || 0).toFixed(2),
+        lastTradeTime: t.lastTradeTime || null,
+        equityHistory: Array.isArray(t.equityHistory) ? t.equityHistory : [],
+        holdingsValue: +holdingsValue.toFixed(2),
+        netWorth,
+        pnlPct,
+        unrealizedPnl: +unrealizedPnl.toFixed(2)
+      };
+      payload.teamTrades = executedTrades
+        .filter((tr) => tr.teamId === teamId)
+        .slice(-30)
+        .reverse();
+    }
   }
 
   if (role === 'HOST') {
@@ -2022,30 +2424,41 @@ function getSanitizedPublicState(role, teamId) {
   }
 
   if (role === 'PROJECTOR') {
-    payload.leaderboard = calculateLeaderboard(); // Full leaderboard for Projector sceneLeaderboard
-    payload.cumulativeLeaderboard = calculateLeaderboard();
-    const curDaySnap = gameState.dailyLeaderboards && gameState.dailyLeaderboards[`day_${gameState.currentDay}`];
-    payload.dailyLeaderboard = curDaySnap ? (curDaySnap.dailyRankings || curDaySnap.rankings) : null;
-    payload.dailySnapshots = gameState.dailyLeaderboards;
-    payload.marketIndices = marketIndices;
-    payload.teamSectorAllocations = teamSectorAllocations;
+    if (isBlackout) {
+      payload.leaderboard = [];
+      payload.cumulativeLeaderboard = [];
+      payload.dailyLeaderboard = null;
+      payload.dailySnapshots = {};
+      payload.marketIndices = [];
+      payload.teamSectorAllocations = [];
+      payload.teamInvestmentSummaries = [];
+      payload.finalResultsSnapshot = null;
+    } else {
+      payload.leaderboard = calculateLeaderboard(); // Full leaderboard for Projector sceneLeaderboard
+      payload.cumulativeLeaderboard = calculateLeaderboard();
+      const curDaySnap = gameState.dailyLeaderboards && gameState.dailyLeaderboards[`day_${gameState.currentDay}`];
+      payload.dailyLeaderboard = curDaySnap ? (curDaySnap.dailyRankings || curDaySnap.rankings) : null;
+      payload.dailySnapshots = gameState.dailyLeaderboards;
+      payload.marketIndices = marketIndices;
+      payload.teamSectorAllocations = teamSectorAllocations;
+      payload.teamInvestmentSummaries = calculateTeamInvestments().map((t) => ({
+        id: t.id,
+        name: t.name,
+        portfolioValue: t.portfolioValue,
+        availableCash: t.availableCash,
+        investedCost: t.investedCost,
+        holdingsMarketValue: t.holdingsMarketValue,
+        returnPct: t.returnPct,
+        distinctHoldingsCount: t.distinctHoldingsCount
+      }));
+      payload.finalResultsSnapshot = gameState.finalResultsSnapshot || (gameState.isConcluded ? generateOfficialResultsSnapshot() : null);
+    }
     payload.projectorState = gameState.projectorState;
-    payload.teamInvestmentSummaries = calculateTeamInvestments().map((t) => ({
-      id: t.id,
-      name: t.name,
-      portfolioValue: t.portfolioValue,
-      availableCash: t.availableCash,
-      investedCost: t.investedCost,
-      holdingsMarketValue: t.holdingsMarketValue,
-      returnPct: t.returnPct,
-      distinctHoldingsCount: t.distinctHoldingsCount
-    }));
-    payload.finalResultsSnapshot = gameState.finalResultsSnapshot || (gameState.isConcluded ? generateOfficialResultsSnapshot() : null);
     payload.presentationState = gameState.presentationState;
   }
 
   if (role === 'WINNER_DISPLAY') {
-    payload.finalResultsSnapshot = gameState.finalResultsSnapshot || (gameState.isConcluded ? generateOfficialResultsSnapshot() : null);
+    payload.finalResultsSnapshot = isBlackout ? null : (gameState.finalResultsSnapshot || (gameState.isConcluded ? generateOfficialResultsSnapshot() : null));
     payload.presentationState = gameState.presentationState;
   }
 
@@ -2162,9 +2575,14 @@ function startResumeCountdown(triggeredBy = 'HOST') {
     }
     const pausedMs = gameState.pauseStartedAt ? (Date.now() - gameState.pauseStartedAt) : 0;
     if (pausedMs > 0) {
+      const nowMs = Date.now();
       companies.forEach((c) => {
-        if (c.activeTransition && c.activeTransition.startTimeMs) {
-          c.activeTransition.startTimeMs += pausedMs;
+        if (Array.isArray(c.activeTransitions)) {
+          c.activeTransitions.forEach((tr) => {
+            if (tr && tr.startTimeMs) {
+              tr.startTimeMs = Math.min(nowMs, tr.startTimeMs + pausedMs);
+            }
+          });
         }
       });
     }
@@ -2312,11 +2730,26 @@ function broadcastTick() {
   });
 }
 
-function broadcastAll(obj) {
+function broadcastAuthenticated(obj, allowedRoles = null) {
   const msg = JSON.stringify(obj);
   wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(msg);
+    if (client.readyState === WebSocket.OPEN && client.session) {
+      if (!allowedRoles || allowedRoles.includes(client.session.role)) {
+        client.send(msg);
+      }
+    }
+  });
+}
+
+function broadcastAll(obj) {
+  broadcastAuthenticated(obj, null);
+}
+
+function broadcastPublicNotice(publicObj) {
+  const msg = JSON.stringify(publicObj);
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN && !client.session) {
+      try { client.send(msg); } catch (e) {}
     }
   });
 }
@@ -2351,6 +2784,13 @@ function broadcastPublicEventStatus() {
 // 7. WEBSOCKET MESSAGE ROUTER
 // ==========================================
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws._msgWindowStart = Date.now();
+  ws._msgCount = 0;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+
   // Push authoritative public event access status immediately upon socket connection
   const publicLocked = !!gameState.configLocked;
   try {
@@ -2374,6 +2814,21 @@ wss.on('connection', (ws) => {
   } catch (e) {}
 
   ws.on('message', async (rawMessage) => {
+    // Per-socket WebSocket rate limit (25 msgs/sec cap)
+    const nowRateMs = Date.now();
+    if (!ws._msgWindowStart || nowRateMs - ws._msgWindowStart >= 1000) {
+      ws._msgWindowStart = nowRateMs;
+      ws._msgCount = 1;
+    } else {
+      ws._msgCount++;
+      if (ws._msgCount > 25) {
+        try {
+          ws.send(JSON.stringify({ type: 'RATE_LIMITED', reason: 'WebSocket message rate limit exceeded (max 25 msgs/sec).' }));
+        } catch (e) {}
+        return;
+      }
+    }
+
     let data;
     try {
       data = JSON.parse(rawMessage);
@@ -2429,12 +2884,28 @@ wss.on('connection', (ws) => {
       sessions.set(token, sessionObj);
       ws.session = sessionObj;
 
+      if (sessionObj.role === 'TRADER') {
+        const prevSocket = activeSocketByTeamId.get(sessionObj.id);
+        activeSocketByTeamId.set(sessionObj.id, ws);
+        if (teams[sessionObj.id]) teams[sessionObj.id].connected = true;
+        if (prevSocket && prevSocket !== ws) {
+          if (prevSocket.session && prevSocket.session.token) {
+            sessions.delete(prevSocket.session.token);
+          }
+          prevSocket.session = null;
+          if (prevSocket.readyState === WebSocket.OPEN || prevSocket.readyState === WebSocket.CONNECTING) {
+            try { prevSocket.close(4001, 'Logged in from another terminal'); } catch (e) {}
+          }
+        }
+      }
+
       if (sessionObj.role === 'SOUND_CONSOLE') {
         soundClients.add(ws);
         recordAuditEvent('SOUND_CONSOLE_ATTACHED', { id: sessionObj.id });
       }
 
       recordAuditEvent('CLIENT_LOGIN', { role: sessionObj.role, id: sessionObj.id });
+      logger.login(sessionObj.role, sessionObj.name || sessionObj.id);
 
       ws.send(JSON.stringify({
         type: 'LOGIN_SUCCESS',
@@ -2467,9 +2938,14 @@ wss.on('connection', (ws) => {
       }
 
       ws.session = existing;
+      if (existing.role === 'TRADER') {
+        activeSocketByTeamId.set(existing.id, ws);
+        if (teams[existing.id]) teams[existing.id].connected = true;
+      }
       if (existing.role === 'SOUND_CONSOLE') {
         soundClients.add(ws);
       }
+      logger.login(existing.role, existing.name || existing.id);
       ws.send(JSON.stringify({
         type: 'LOGIN_SUCCESS',
         session_token: existing.token,
@@ -2488,11 +2964,39 @@ wss.on('connection', (ws) => {
         if (ws.session.role === 'SOUND_CONSOLE') {
           soundClients.delete(ws);
         }
+        if (ws.session.role === 'TRADER' && activeSocketByTeamId.get(ws.session.id) === ws) {
+          activeSocketByTeamId.delete(ws.session.id);
+          if (teams[ws.session.id]) teams[ws.session.id].connected = false;
+        }
         sessions.delete(ws.session.token);
         recordAuditEvent('CLIENT_LOGOUT', { role: ws.session.role, id: ws.session.id });
         ws.session = null;
       }
       ws.send(JSON.stringify({ type: 'LOGOUT_SUCCESS' }));
+      return;
+    }
+
+    if (data.action === 'SECURITY_TAMPER_EVENT') {
+      const tamperSession = sessions.get(data.session_token) || ws.session;
+      if (!tamperSession) return;
+      const tamperType = String(data.tamperType || data.eventType || data.reason || 'Tamper detected').slice(0, 120);
+      const details = data.details ? String(data.details).slice(0, 300) : '';
+      recordAuditEvent('SECURITY_TAMPER_EVENT', {
+        teamId: tamperSession.id,
+        teamName: tamperSession.name,
+        role: tamperSession.role,
+        tamperType,
+        details
+      });
+      broadcastAuthenticated({
+        type: 'SECURITY_TAMPER_ALERT',
+        teamId: tamperSession.id,
+        teamName: tamperSession.name,
+        role: tamperSession.role,
+        tamperType,
+        details,
+        timestamp: new Date().toISOString()
+      }, ['HOST']);
       return;
     }
 
@@ -2546,23 +3050,20 @@ wss.on('connection', (ws) => {
         }));
         return;
       }
-      session.lastOrderAtByTicker[tickerKey] = nowMs;
-      session.lastOrderAt = nowMs;
-      team.lastOrderAtByTicker[tickerKey] = nowMs;
-      team.lastOrderAt = nowMs;
 
       const stock = companies.find((c) => c.ticker === tickerKey);
-      const qty = parseInt(data.quantity, 10);
 
       if (!stock) {
         ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Stock not found: Symbol '${data.ticker}' does not exist in the active trading universe.` }));
         return;
       }
 
-      if (isNaN(qty) || qty <= 0) {
+      const rawQty = Number(data.quantity);
+      if (!Number.isInteger(rawQty) || rawQty <= 0) {
         ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Invalid order quantity: Please enter a whole positive number of shares (minimum 1 share). You submitted '${data.quantity}'.` }));
         return;
       }
+      const qty = rawQty;
 
       if (qty > 1000000) {
         ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: `⚠️ Order exceeds maximum limit: Maximum single trade size is 10,00,000 shares. You submitted ${qty.toLocaleString('en-IN')} shares.` }));
@@ -2625,12 +3126,20 @@ wss.on('connection', (ws) => {
           return;
         }
 
+        session.lastOrderAtByTicker[tickerKey] = nowMs;
+        session.lastOrderAt = nowMs;
+        team.lastOrderAtByTicker[tickerKey] = nowMs;
+        team.lastOrderAt = nowMs;
+
         const prevQty = team.holdings[stock.ticker] || 0;
         const prevCost = prevQty * (team.avgBuyPrice[stock.ticker] || 0);
+        const tradeTimeStr = new Date().toLocaleTimeString();
         team.cash = +(team.cash - totalDeduction).toFixed(2);
         team.holdings[stock.ticker] = prevQty + qty;
         team.avgBuyPrice[stock.ticker] = +((prevCost + grossValue) / (prevQty + qty)).toFixed(2);
         team.tradeCount++;
+        team.totalFeesPaid = +((team.totalFeesPaid || 0) + feeAmount).toFixed(2);
+        team.lastTradeTime = tradeTimeStr;
 
         // Dynamic market impact (unified order-flow buying pressure)
         const buyImpact = calculateOrderFlowImpact(stock, qty, 'BUY');
@@ -2685,6 +3194,7 @@ wss.on('connection', (ws) => {
         executedTrades.push(tradeRecord);
 
         recordAuditEvent('ORDER_EXECUTE', { team_id: team.id, trade_record: tradeRecord });
+        logger.trade(tradeRecord);
 
         ws.send(JSON.stringify({
           type: 'ORDER_FILLED',
@@ -2712,15 +3222,23 @@ wss.on('connection', (ws) => {
           return;
         }
 
+        session.lastOrderAtByTicker[tickerKey] = nowMs;
+        session.lastOrderAt = nowMs;
+        team.lastOrderAtByTicker[tickerKey] = nowMs;
+        team.lastOrderAt = nowMs;
+
         const avgCost = team.avgBuyPrice[stock.ticker] || 0;
         const profitOnSold = +(qty * (execPrice - avgCost)).toFixed(2);
         const netCredit = +(grossValue - feeAmount).toFixed(2);
+        const tradeTimeStr = new Date().toLocaleTimeString();
 
         team.cash = +(team.cash + netCredit).toFixed(2);
         team.holdings[stock.ticker] = currentHolding - qty;
         team.realizedPnl = +(team.realizedPnl + profitOnSold - feeAmount).toFixed(2);
         if (team.holdings[stock.ticker] === 0) team.avgBuyPrice[stock.ticker] = 0;
         team.tradeCount++;
+        team.totalFeesPaid = +((team.totalFeesPaid || 0) + feeAmount).toFixed(2);
+        team.lastTradeTime = tradeTimeStr;
 
         // Dynamic market impact (unified order-flow selling pressure)
         const sellImpact = Math.abs(calculateOrderFlowImpact(stock, qty, 'SELL'));
@@ -2775,6 +3293,7 @@ wss.on('connection', (ws) => {
         executedTrades.push(tradeRecord);
 
         recordAuditEvent('ORDER_EXECUTE', { team_id: team.id, trade_record: tradeRecord });
+        logger.trade(tradeRecord);
 
         ws.send(JSON.stringify({
           type: 'ORDER_FILLED',
@@ -2791,8 +3310,13 @@ wss.on('connection', (ws) => {
 
         broadcastTick();
         return;
+      } else {
+        ws.send(JSON.stringify({
+          type: 'ORDER_REJECTED',
+          reason: 'Invalid order side. Must be BUY or SELL.'
+        }));
+        return;
       }
-      return;
     }
 
     // --- 4.1 TRADER LIQUIDATE ENTIRE PORTFOLIO (SELL ALL HELD SHARES) ---
@@ -2869,11 +3393,14 @@ wss.on('connection', (ws) => {
         const profitOnSold = +(qty * (execPrice - avgCost)).toFixed(2);
         const cashBefore = +team.cash.toFixed(2);
 
+        const tradeTimeStr = new Date().toLocaleTimeString();
         team.cash = +(team.cash + netCredit).toFixed(2);
         team.holdings[stock.ticker] = 0;
         team.avgBuyPrice[stock.ticker] = 0;
         team.realizedPnl = +(team.realizedPnl + profitOnSold - feeAmount).toFixed(2);
         team.tradeCount++;
+        team.totalFeesPaid = +((team.totalFeesPaid || 0) + feeAmount).toFixed(2);
+        team.lastTradeTime = tradeTimeStr;
 
         totalNetCredit += netCredit;
         totalFeesCharged += feeAmount;
@@ -2982,74 +3509,46 @@ wss.on('connection', (ws) => {
 
       // 5.0 Explicit Host Event Lock (Pre-Event Setup Freeze & Team Credential Activation)
       if (data.action === 'HOST_SET_EVENT_LOCK' || data.action === 'HOST_LOCK_EVENT') {
-        if (gameState.status === 'LIVE' || gameState.elapsedSeconds > 0 || gameState.currentDay > 1) {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: 'Cannot modify event configuration: The tournament is already underway. Event settings are permanently locked.'
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
 
-        const errors = [];
-        if (data.eventTitle !== undefined && (!data.eventTitle || !data.eventTitle.trim())) {
-          errors.push('Event title cannot be blank.');
-        }
-
-        // Validate stock selection (at least 4 verified stocks)
-        let selectedTickers = data.selectedTickers;
-        if (Array.isArray(selectedTickers)) {
-          if (selectedTickers.length < 4) {
-            errors.push('Please select at least 4 tradeable stocks for the market universe.');
-          }
-        } else {
-          const currentEnabled = companies.filter((c) => c.isEnabled !== false);
-          if (currentEnabled.length < 4) {
-            errors.push('Please select at least 4 tradeable stocks for the market universe.');
-          } else {
-            selectedTickers = currentEnabled.map((c) => c.ticker);
-          }
-        }
-
-        // Validate dynamic teams roster (supports any dynamic count >= 1)
-        if (Array.isArray(data.teams)) {
-          if (data.teams.length < 1) {
-            errors.push('At least 1 team is required for the competition roster.');
-          }
-          const seenUsernames = new Set();
-          data.teams.forEach((t, i) => {
-            if (!t.name || !t.name.trim()) errors.push(`Team ${i + 1} display name is required.`);
-            if (!t.password || !t.password.trim()) errors.push(`Team ${i + 1} password is required.`);
-            const u = (t.username || `team${i + 1}`).trim().toLowerCase();
-            if (seenUsernames.has(u)) errors.push(`Duplicate username "${u}" found on team ${i + 1}.`);
-            seenUsernames.add(u);
-          });
-        }
-
-        if (errors.length > 0) {
+        const valRes = validateEventConfigPayload(data, companies, teams);
+        if (!valRes.valid) {
           ws.send(JSON.stringify({
             type: 'SETUP_VALIDATION_ERROR',
-            errors,
-            message: 'Setup validation failed: ' + errors.join(' ')
+            errors: valRes.errors,
+            message: 'Setup validation failed: ' + valRes.errors.join(' ')
           }));
           return;
         }
+
+        const selectedTickers = Array.isArray(data.selectedTickers)
+          ? data.selectedTickers.map((t) => String(t || '').toUpperCase().trim())
+          : companies.filter((c) => c.isEnabled !== false).map((c) => c.ticker);
 
         // Apply Event Parameters
         if (data.eventTitle) gameState.title = data.eventTitle.trim();
         if (data.institution) gameState.institution = data.institution.trim();
-        if (data.startingCash && !isNaN(data.startingCash) && parseFloat(data.startingCash) > 0) {
-          gameState.startingCash = parseFloat(data.startingCash);
+        if (data.startingCash !== undefined && !isNaN(data.startingCash)) {
+          gameState.startingCash = Math.max(1000, Math.min(100000000, parseFloat(data.startingCash)));
         }
-        if (data.totalDays && !isNaN(data.totalDays) && parseInt(data.totalDays, 10) > 0) {
-          gameState.totalDays = parseInt(data.totalDays, 10);
+        if (data.totalDays !== undefined && !isNaN(data.totalDays)) {
+          gameState.totalDays = Math.max(1, Math.min(10, parseInt(data.totalDays, 10)));
         }
-        if (data.dayDurationSeconds && !isNaN(data.dayDurationSeconds) && parseInt(data.dayDurationSeconds, 10) >= 60) {
-          gameState.dayDurationSeconds = parseInt(data.dayDurationSeconds, 10);
+        if (data.dayDurationSeconds !== undefined && !isNaN(data.dayDurationSeconds)) {
+          gameState.dayDurationSeconds = Math.max(60, Math.min(14400, parseInt(data.dayDurationSeconds, 10)));
         }
         if (data.transactionFeeBps !== undefined && !isNaN(data.transactionFeeBps)) {
-          gameState.transactionFeeBps = Math.max(0, parseInt(data.transactionFeeBps, 10));
+          gameState.transactionFeeBps = Math.max(0, Math.min(200, parseInt(data.transactionFeeBps, 10)));
         }
-        if (data.circuitBreakerPercent && !isNaN(data.circuitBreakerPercent)) {
+        if (data.circuitBreakerPercent !== undefined && !isNaN(data.circuitBreakerPercent)) {
           gameState.circuitBreakerPercent = Math.max(5, Math.min(50, parseFloat(data.circuitBreakerPercent)));
         }
 
@@ -3076,8 +3575,8 @@ wss.on('connection', (ws) => {
               c.dayHigh = base;
               c.dayLow = base;
               c.isHalted = false;
-              c.activeTransition = null;
-              c.history = [{ time: 0, price: base }];
+              c.activeTransitions = [];
+              Object.assign(c, createInitialStockHistory(base, 1));
             }
           });
           saveUniverseToDisk();
@@ -3125,7 +3624,11 @@ wss.on('connection', (ws) => {
               holdings,
               avgBuyPrice,
               realizedPnl: 0,
-              tradeCount: 0
+              tradeCount: 0,
+              totalFeesPaid: 0,
+              lastTradeTime: null,
+              equityHistory: [],
+              connected: false
             };
           });
         }
@@ -3144,7 +3647,8 @@ wss.on('connection', (ws) => {
         gameState.currentDay = 1;
         gameState.isConcluded = false;
 
-        saveLiveGameState();
+        syncDerivedStateFlags(gameState);
+        saveLiveGameState(true);
         recordAuditEvent('EVENT_CONFIG_LOCKED', {
           triggered_by: 'HOST',
           title: gameState.title,
@@ -3156,6 +3660,15 @@ wss.on('connection', (ws) => {
           type: 'EVENT_CONFIG_LOCKED',
           message: 'Your event setup is complete. Team logins are now open and settings are locked.',
           gameState
+        });
+        broadcastPublicNotice({
+          type: 'EVENT_CONFIG_LOCKED',
+          eventId: gameState.eventId,
+          stateVersion: gameState.stateVersion,
+          configLocked: true,
+          status: gameState.status,
+          title: gameState.title,
+          message: 'Your event setup is complete. Team logins are now open and settings are locked.'
         });
 
         const activeTeamCount = Object.keys(teams).length;
@@ -3191,25 +3704,68 @@ wss.on('connection', (ws) => {
           });
           saveUniverseToDisk();
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'Invalid or missing selectedTickers list.'
+          }));
         }
         return;
       }
 
       // 5.0b Host Unlock Event Configuration (Allowed ONLY before competition starts)
       if (data.action === 'HOST_UNLOCK_EVENT_CONFIG' || data.action === 'HOST_UNLOCK_EVENT') {
-        if (gameState.status === 'LIVE' || gameState.elapsedSeconds > 0 || gameState.currentDay > 1) {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
-            type: 'ORDER_REJECTED',
-            reason: 'Cannot unlock settings: The competition has already started. Event settings are permanently frozen during live trading.'
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
         gameState.configLocked = false;
+        gameState.status = 'SETUP';
+        syncDerivedStateFlags(gameState);
+        saveLiveGameState(true);
+
+        // Invalidate all active TRADER sessions when unlocking configuration for editing
+        activeSocketByTeamId.clear();
+        for (const [tkn, sess] of sessions.entries()) {
+          if (sess.role === 'TRADER') {
+            sessions.delete(tkn);
+          }
+        }
+        Object.values(teams).forEach((t) => {
+          t.connected = false;
+        });
+        wss.clients.forEach((client) => {
+          if (client.session && client.session.role === 'TRADER') {
+            client.session = null;
+            try {
+              client.send(JSON.stringify({
+                type: 'SESSION_EXPIRED',
+                reason: 'Host unlocked event configuration for editing.'
+              }));
+            } catch (e) {}
+          }
+        });
+
         recordAuditEvent('EVENT_CONFIG_UNLOCKED', { triggered_by: 'HOST', title: gameState.title });
         broadcastAll({
           type: 'EVENT_CONFIG_UNLOCKED',
           message: 'Event settings have been unlocked for editing. Settings will re-lock automatically when complete.',
           gameState
+        });
+        broadcastPublicNotice({
+          type: 'EVENT_CONFIG_UNLOCKED',
+          eventId: gameState.eventId,
+          stateVersion: gameState.stateVersion,
+          configLocked: false,
+          status: gameState.status,
+          title: gameState.title,
+          message: 'Event settings have been unlocked for editing. Settings will re-lock automatically when complete.'
         });
         ws.send(JSON.stringify({
           type: 'EVENT_CONFIG_UNLOCKED_ACK',
@@ -3217,6 +3773,7 @@ wss.on('connection', (ws) => {
           message: 'Event settings unlocked successfully.'
         }));
         broadcastTick();
+        broadcastPublicEventStatus();
         return;
       }
 
@@ -3312,6 +3869,11 @@ wss.on('connection', (ws) => {
 
       // 5.2b Schedule Event for future date/time
       if (data.action === 'HOST_SCHEDULE_EVENT') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: elig.reason }));
+          return;
+        }
         gameState.startMode = 'SCHEDULED';
         gameState.scheduledStartTime = data.scheduledStartTime; // Future ISO timestamp e.g. "YYYY-MM-DDTHH:mm:ss"
         gameState.pausePolicy = data.pausePolicy === 'ELAPSED_TIME' ? 'ELAPSED_TIME' : 'TRADING_TIME';
@@ -3330,10 +3892,16 @@ wss.on('connection', (ws) => {
         broadcastAll({ type: 'EVENT_SCHEDULED', scheduledStartTime: data.scheduledStartTime, pausePolicy: gameState.pausePolicy, gameState });
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       // 5.2b2 Cancel Scheduled Countdown
       if (data.action === 'HOST_CANCEL_SCHEDULE') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: elig.reason }));
+          return;
+        }
         gameState.status = 'STANDBY';
         gameState.scheduledStartTime = null;
         gameState.startMode = 'MANUAL';
@@ -3343,26 +3911,26 @@ wss.on('connection', (ws) => {
         broadcastAll({ type: 'SCHEDULE_CANCELLED', gameState });
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       // 5.2c Start Event Now (Immediate Launch)
       if (data.action === 'HOST_START_EVENT_NOW' || data.action === 'HOST_START_MARKET') {
-        if (!gameState.configLocked || gameState.status === 'SETUP' || gameState.status === 'RESET') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: 'Cannot start event: Event configuration is incomplete. Complete and lock event setup first.'
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
-        if (gameState.status === 'DAY_COMPLETED' || gameState.isConcluded) {
-          ws.send(JSON.stringify({
-            type: 'ACTION_REJECTED',
-            reason: gameState.isConcluded
-              ? 'Championship is already concluded.'
-              : `Day ${gameState.currentDay} is already concluded. Advance to Day ${gameState.currentDay + 1} first.`
-          }));
-          return;
+
+        if (activeCountdownTimer) {
+          clearTimeout(activeCountdownTimer);
+          activeCountdownTimer = null;
         }
+        gameState.activeCountdown = null;
 
         const wasPreOpen = ['SETUP', 'STANDBY', 'SCHEDULED'].includes(gameState.status);
         if (wasPreOpen) {
@@ -3370,9 +3938,14 @@ wss.on('connection', (ws) => {
         }
         const pausedMs = gameState.pauseStartedAt ? (Date.now() - gameState.pauseStartedAt) : 0;
         if (pausedMs > 0) {
+          const nowMs = Date.now();
           companies.forEach((c) => {
-            if (c.activeTransition && c.activeTransition.startTimeMs) {
-              c.activeTransition.startTimeMs += pausedMs;
+            if (Array.isArray(c.activeTransitions)) {
+              c.activeTransitions.forEach((tr) => {
+                if (tr && tr.startTimeMs) {
+                  tr.startTimeMs = Math.min(nowMs, tr.startTimeMs + pausedMs);
+                }
+              });
             }
           });
         }
@@ -3395,13 +3968,14 @@ wss.on('connection', (ws) => {
         broadcastAll({ type: 'MARKET_RESUMED' });
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       // 5.2d News Control Center: Publish Now, Cancel, Edit, Duplicate
       if (data.action === 'HOST_PUBLISH_NEWS_NOW') {
         const eligibility = validateActionEligibility(gameState, data.action);
         if (!eligibility.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: eligibility.reason }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: eligibility.reason }));
           ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: eligibility.reason }));
           return;
         }
@@ -3416,7 +3990,14 @@ wss.on('connection', (ws) => {
           }
           triggerNewsEvent(ev, 'HOST_MANUAL');
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'News event not found.'
+          }));
         }
+        return;
       }
 
       if (data.action === 'HOST_CANCEL_NEWS') {
@@ -3432,7 +4013,14 @@ wss.on('connection', (ws) => {
           ev.cancelled = true;
           recordAuditEvent('NEWS_CANCELLED', { event_id: ev.event_id });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'News event not found.'
+          }));
         }
+        return;
       }
 
       if (data.action === 'HOST_EDIT_NEWS') {
@@ -3451,7 +4039,14 @@ wss.on('connection', (ws) => {
           if (data.impacts) ev.impacts = data.impacts;
           recordAuditEvent('NEWS_EDITED', { event_id: ev.event_id });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'News event not found.'
+          }));
         }
+        return;
       }
 
       if (data.action === 'HOST_DUPLICATE_NEWS') {
@@ -3475,7 +4070,14 @@ wss.on('connection', (ws) => {
           newsEvents.push(clone);
           recordAuditEvent('NEWS_DUPLICATED', { original: ev.event_id, clone: clone.event_id });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'News event not found.'
+          }));
         }
+        return;
       }
 
       // 5.2d2 Recalculate News Schedule when duration changes before lock
@@ -3546,7 +4148,20 @@ wss.on('connection', (ws) => {
           ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: 'Article not found in real-world news catalog.' }));
           return;
         }
-        const ticker = targetTicker || article.matchedTicker || 'RELIANCE';
+        const enabledStocks = companies.filter((c) => c.isEnabled !== false);
+        const rawTarget = targetTicker ? String(targetTicker).toUpperCase().trim() : null;
+        const matchedEnabled = article.matchedTickers && article.matchedTickers.find((t) => enabledStocks.some((c) => c.ticker === t));
+        const ticker = rawTarget || matchedEnabled || (enabledStocks[0]?.ticker);
+        if (!ticker || !enabledStocks.some((c) => c.ticker === ticker)) {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: rawTarget
+              ? `Target stock '${rawTarget}' does not exist or is disabled in the active market universe.`
+              : 'No enabled target stock available in the active market universe.'
+          }));
+          return;
+        }
         const shock = parseFloat(shockPct) || (article.sentiment === 'BEARISH' ? -4.5 : 5.0);
         const ev = realNewsFeed.createMarketEventFromRealNews(article, ticker, shock, durationSec || 45);
         ev.day = gameState.currentDay;
@@ -3571,12 +4186,14 @@ wss.on('connection', (ws) => {
         recordAuditEvent('AUDIO_SETTINGS_UPDATED', { audioSettings: gameState.audioSettings });
         broadcastAll({ type: 'AUDIO_SETTINGS_UPDATED', audioSettings: gameState.audioSettings });
         broadcastTick();
+        return;
       }
 
-      if (data.action === 'HOST_TEST_SOUND_CUE') {
-        const cueName = data.cueName || 'countdown_tick';
-        const category = data.category || 'lifecycle';
-        broadcastAudioCue(cueName, category, { isTest: true });
+      if (data.action === 'HOST_TEST_SOUND_CUE' || data.action === 'HOST_TRIGGER_AUDIO_CUE') {
+        const cueName = data.cue || data.cueName || 'countdown_tick';
+        const category = data.category || (data.action === 'HOST_TRIGGER_AUDIO_CUE' ? 'presentation' : 'lifecycle');
+        broadcastAudioCue(cueName, category, { isTest: data.action === 'HOST_TEST_SOUND_CUE' });
+        return;
       }
 
       // 5.2f Host Winner Presentation Stage Controls (Embedded Directly in Projector)
@@ -3618,6 +4235,7 @@ wss.on('connection', (ws) => {
         });
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       if (data.action === 'HOST_EXIT_WINNER_PRESENTATION') {
@@ -3635,6 +4253,7 @@ wss.on('connection', (ws) => {
         });
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       if (data.action === 'HOST_SET_PRESENTATION_SCENE') {
@@ -3674,6 +4293,7 @@ wss.on('connection', (ws) => {
           snapshot: gameState.finalResultsSnapshot || generateOfficialResultsSnapshot()
         });
         broadcastTick();
+        return;
       }
 
       // 5.2g Host Intelligent Projector Cycle Mode & Board Pagination Controls
@@ -3786,7 +4406,7 @@ wss.on('connection', (ws) => {
             stock.dayLow = stock.currentPrice;
             stock.isHalted = false;
             stock.haltDirection = null;
-            stock.activeTransition = null;
+            stock.activeTransitions = [];
             stock.history = [{ time: 0, day: gameState.currentDay, price: stock.currentPrice }];
 
             if (!Array.isArray(stock.multiDayHistory)) stock.multiDayHistory = [];
@@ -3807,9 +4427,7 @@ wss.on('connection', (ws) => {
           Object.values(teams).forEach((t) => {
             let holdingsVal = 0;
             companies.forEach((c) => {
-              if (c.isEnabled !== false) {
-                holdingsVal += (t.holdings[c.ticker] || 0) * c.currentPrice;
-              }
+              holdingsVal += (t.holdings[c.ticker] || 0) * c.currentPrice;
             });
             t.dayOpeningPortfolioValue = +(t.cash + holdingsVal).toFixed(2);
           });
@@ -3837,6 +4455,7 @@ wss.on('connection', (ws) => {
             reason: `Cannot advance: Day ${gameState.currentDay} is the final planned day. Use 'Finish Championship' or 'Add Next Day'.`
           }));
         }
+        return;
       }
 
       // 5.2j Add Extra Day to Championship
@@ -3858,6 +4477,7 @@ wss.on('connection', (ws) => {
         const oldTotal = gameState.totalDays;
         gameState.totalDays++;
         extendNewsPlanForDay(gameState.totalDays);
+        syncDerivedStateFlags(gameState);
 
         recordAuditEvent('DAY_ADDED', { oldTotalDays: oldTotal, newTotalDays: gameState.totalDays });
         broadcastAll({
@@ -3869,6 +4489,7 @@ wss.on('connection', (ws) => {
           totalDays: gameState.totalDays
         });
         broadcastTick();
+        return;
       }
 
       // 5.2k Finish Event (Enter Final Results Review)
@@ -3898,6 +4519,7 @@ wss.on('connection', (ws) => {
           title: gameState.title
         });
         broadcastTick();
+        return;
       }
 
       // 5.2l Emergency Stop (Full Event Emergency Freeze)
@@ -3915,7 +4537,7 @@ wss.on('connection', (ws) => {
         syncDerivedStateFlags(gameState);
 
         companies.forEach((c) => {
-          c.activeTransition = null;
+          c.activeTransitions = [];
         });
 
         recordAuditEvent('EMERGENCY_STOP', { reason: data.reason || 'Host initiated emergency market freeze.' });
@@ -3932,6 +4554,7 @@ wss.on('connection', (ws) => {
           reason: data.reason || 'Host initiated emergency market freeze across all trading terminals.'
         });
         broadcastTick();
+        return;
       }
 
       // 5.4 Trigger Existing Scheduled News
@@ -3957,13 +4580,14 @@ wss.on('connection', (ws) => {
           return;
         }
         broadcastTick();
+        return;
       }
 
       // 5.5 Create Custom Breaking News
       if (data.action === 'HOST_CREATE_CUSTOM_NEWS') {
         const eligibility = validateActionEligibility(gameState, data.action);
         if (!eligibility.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: eligibility.reason }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: eligibility.reason }));
           ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: eligibility.reason }));
           return;
         }
@@ -3985,6 +4609,20 @@ wss.on('connection', (ws) => {
         }
 
         if (headline && impacts && Object.keys(impacts).length > 0) {
+          const invalidTargets = Object.keys(impacts).filter((k) => {
+            if (k === 'GLOBAL_WEIGHTED' || k.startsWith('SECTOR_')) return false;
+            const found = companies.find((c) => c.ticker === k);
+            return !found || found.isEnabled === false;
+          });
+          if (invalidTargets.length > 0) {
+            ws.send(JSON.stringify({
+              type: 'ACTION_REJECTED',
+              action: data.action,
+              reason: `Invalid or disabled target stock(s): ${invalidTargets.join(', ')}.`
+            }));
+            return;
+          }
+
           const customId = `CUSTOM_${Date.now().toString().slice(-4)}`;
           const customEventObj = {
             event_id: customId,
@@ -3999,14 +4637,21 @@ wss.on('connection', (ws) => {
           newsEvents.unshift(customEventObj);
           triggerNewsEvent(customEventObj, 'HOST_CUSTOM');
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'Headline and at least one valid impact target are required.'
+          }));
         }
+        return;
       }
 
       // 5.6 Unhalt Stock / Release Circuit Breaker
       if (data.action === 'HOST_UNHALT_STOCK' || data.action === 'HOST_RELEASE_CIRCUIT_BREAKER') {
         const eligibility = validateActionEligibility(gameState, data.action);
         if (!eligibility.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: eligibility.reason }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: eligibility.reason }));
           ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: eligibility.reason }));
           return;
         }
@@ -4014,14 +4659,21 @@ wss.on('connection', (ws) => {
         if (stock) {
           releaseCircuitBreaker(stock);
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.6b Direct Circuit Breaker Trigger / Halt Simulation
       if (data.action === 'HOST_TRIGGER_CIRCUIT_BREAKER' || data.action === 'HOST_HALT_STOCK') {
         const eligibility = validateActionEligibility(gameState, data.action);
         if (!eligibility.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: eligibility.reason }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: eligibility.reason }));
           ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: eligibility.reason }));
           return;
         }
@@ -4030,7 +4682,14 @@ wss.on('connection', (ws) => {
         if (stock) {
           triggerCircuitBreaker(stock, direction);
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.7 Switch Scenario / Reset Universe
@@ -4038,6 +4697,7 @@ wss.on('connection', (ws) => {
         const targetMode = data.mode === 'test' ? 'test' : 'live';
         loadScenario(targetMode, data.resetToBaseline || false);
         broadcastTick();
+        return;
       }
 
       // ==========================================
@@ -4078,7 +4738,7 @@ wss.on('connection', (ws) => {
             isEnabled: true,
             isHalted: false,
             haltDirection: null,
-            activeTransition: null,
+            activeTransitions: [],
             week52High: +(base_price * 1.25).toFixed(2),
             week52Low: +(base_price * 0.75).toFixed(2),
             isNew52WHigh: false,
@@ -4086,7 +4746,7 @@ wss.on('connection', (ws) => {
             trendPhase: simulationRng() * Math.PI * 2,
             trendFreq: 0.010 + simulationRng() * 0.025,
             sentimentBias: 0,
-            history: [{ time: gameState.elapsedSeconds, price: base_price }],
+            ...createInitialStockHistory(base_price, gameState.currentDay || 1),
             fundamentals: {
               summary,
               high_52w: +(base_price * 1.25).toFixed(2),
@@ -4105,7 +4765,14 @@ wss.on('connection', (ws) => {
           saveUniverseToDisk();
           recordAuditEvent('SHARE_ADDED', { ticker, name, sector, base_price });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'Valid stock ticker and positive base price are required.'
+          }));
         }
+        return;
       }
 
       // 5.9 Edit Existing Share
@@ -4131,14 +4798,21 @@ wss.on('connection', (ws) => {
               stock.previousClosePrice = stock.base_price;
               stock.dayHigh = stock.base_price;
               stock.dayLow = stock.base_price;
-              stock.history = [{ time: 0, day: 1, price: stock.base_price }];
+              Object.assign(stock, createInitialStockHistory(stock.base_price, 1));
             }
           }
 
           saveUniverseToDisk();
           recordAuditEvent('SHARE_EDITED', { ticker: stock.ticker, updates: data });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.10 Toggle Share Active / Disabled Status
@@ -4149,7 +4823,14 @@ wss.on('connection', (ws) => {
           saveUniverseToDisk();
           recordAuditEvent('SHARE_TOGGLED', { ticker: stock.ticker, isEnabled: stock.isEnabled });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.11 Duplicate Existing Share Template
@@ -4167,10 +4848,11 @@ wss.on('connection', (ws) => {
             ...source,
             ticker: newTicker,
             name: `${source.name} (Series ${copyNum})`,
+            activeTransitions: [],
             trendPhase: simulationRng() * Math.PI * 2,
             trendFreq: 0.010 + simulationRng() * 0.025,
             sentimentBias: 0,
-            history: [{ time: gameState.elapsedSeconds, price: source.currentPrice }]
+            ...createInitialStockHistory(source.currentPrice, gameState.currentDay || 1)
           };
 
           companies.push(dupStock);
@@ -4182,7 +4864,14 @@ wss.on('connection', (ws) => {
           saveUniverseToDisk();
           recordAuditEvent('SHARE_DUPLICATED', { source: source.ticker, newTicker });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Source stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.12 Delete Share from Universe
@@ -4202,7 +4891,14 @@ wss.on('connection', (ws) => {
           saveUniverseToDisk();
           recordAuditEvent('SHARE_DELETED', { ticker: removed.ticker });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: `Stock '${data.ticker || ''}' not found.`
+          }));
         }
+        return;
       }
 
       // 5.13 Sector-Wide Halt / Unhalt
@@ -4226,6 +4922,7 @@ wss.on('connection', (ws) => {
 
         recordAuditEvent('SECTOR_HALT_CHANGED', { sector: targetSector, isHalted: haltAction });
         broadcastTick();
+        return;
       }
 
       // 5.14 Randomize Eligible Starting Prices (±5% or ±10%)
@@ -4249,14 +4946,13 @@ wss.on('connection', (ws) => {
           }
           stock.dayHigh = stock.base_price;
           stock.dayLow = stock.base_price;
-          stock.history = [{ time: gameState.elapsedSeconds, day: gameState.currentDay, price: stock.base_price }];
-          stock.multiDayHistory = [{ time: gameState.elapsedSeconds, cumulativeTime: 0, day: gameState.currentDay, price: stock.base_price }];
-          stock.historyByDay = {};
+          Object.assign(stock, createInitialStockHistory(stock.base_price, gameState.currentDay || 1));
         });
 
         saveUniverseToDisk();
         recordAuditEvent('PRICES_RANDOMIZED', { variancePct: variance });
         broadcastTick();
+        return;
       }
 
       // 5.15 Apply Predefined Market Universe Template
@@ -4268,23 +4964,35 @@ wss.on('connection', (ws) => {
           }));
           return;
         }
-        const template = data.templateId; // 'all_active', 'tech_auto_focus', 'high_volatility', 'banking_defensive'
+        const template = data.templateId; // 'all', 'all_active', 'balanced', 'tech_auto', 'tech_auto_focus', 'high_vol', 'high_volatility', 'defensive', 'banking_defensive'
 
-        if (template === 'all_active') {
+        if (template === 'all' || template === 'all_active') {
           companies.forEach((c) => (c.isEnabled = true));
-        } else if (template === 'tech_auto_focus') {
+        } else if (template === 'balanced') {
+          const balancedTickers = new Set(['RELIANCE', 'TATAMOTORS', 'TCS', 'INFY', 'HDFCBANK', 'ICICIBANK', 'LT', 'ITC']);
+          let matched = 0;
           companies.forEach((c) => {
-            c.isEnabled = c.sector.includes('Tech') || c.sector.includes('Auto');
+            c.isEnabled = balancedTickers.has(c.ticker);
+            if (c.isEnabled) matched++;
           });
-        } else if (template === 'high_volatility') {
+          if (matched < 4) {
+            companies.forEach((c, idx) => {
+              if (idx < 8) c.isEnabled = true;
+            });
+          }
+        } else if (template === 'tech_auto' || template === 'tech_auto_focus') {
+          companies.forEach((c) => {
+            c.isEnabled = (c.sector || '').includes('Tech') || (c.sector || '').includes('Auto');
+          });
+        } else if (template === 'high_vol' || template === 'high_volatility') {
           companies.forEach((c) => {
             c.isEnabled = true;
             c.volatility_factor = 0.008;
             c.beta = 1.6;
           });
-        } else if (template === 'banking_defensive') {
+        } else if (template === 'defensive' || template === 'banking_defensive') {
           companies.forEach((c) => {
-            c.isEnabled = c.sector.includes('Bank') || c.sector.includes('Pharma');
+            c.isEnabled = (c.sector || '').includes('Bank') || (c.sector || '').includes('Pharma');
             c.volatility_factor = 0.003;
           });
         }
@@ -4292,6 +5000,7 @@ wss.on('connection', (ws) => {
         saveUniverseToDisk();
         recordAuditEvent('TEMPLATE_APPLIED', { templateId: template });
         broadcastTick();
+        return;
       }
 
       // 5.16 Reset Universe to Clean Factory Baseline
@@ -4308,30 +5017,55 @@ wss.on('connection', (ws) => {
         }
         loadScenario('live', true);
         broadcastTick();
+        return;
       }
 
       // 5.17 Update Event Title & Global Tournament Settings
       if (data.action === 'HOST_UPDATE_EVENT_CONFIG') {
         if (data.title && typeof data.title === 'string') gameState.title = data.title.trim();
         if (data.dayDurationSeconds && !isNaN(data.dayDurationSeconds)) {
-          const newDur = parseInt(data.dayDurationSeconds, 10);
-          if (newDur >= 60 && newDur !== gameState.dayDurationSeconds) {
-            gameState.dayDurationSeconds = newDur;
+          const newDur = Math.min(14400, parseInt(data.dayDurationSeconds, 10));
+          const oldDur = gameState.dayDurationSeconds || 1800;
+          if (newDur >= 60 && newDur !== oldDur) {
             if (!gameState.configLocked) {
               recalculateNewsScheduleForDuration(newDur);
+              gameState.dayDurationSeconds = newDur;
+            } else {
+              gameState.dayDurationSeconds = newDur;
+              const readingSec = getReadingWindowForDuration(newDur);
+              const minWindow = (gameState.elapsedSeconds || 0) + 15;
+              const maxWindow = Math.max(minWindow, newDur - readingSec - 10);
+              newsEvents.forEach((ev) => {
+                if (!ev.triggered && (ev.day || 1) >= gameState.currentDay) {
+                  const lowBound = (ev.day || 1) === gameState.currentDay ? minWindow : 15;
+                  const highBound = Math.max(lowBound, maxWindow);
+                  const ratio = oldDur > 0 ? (ev.trigger_second || 0) / oldDur : 0.5;
+                  const scaled = Math.round(newDur * ratio);
+                  ev.trigger_second = Math.max(lowBound, Math.min(highBound, scaled));
+                  ev.reading_duration_sec = readingSec;
+                }
+              });
             }
           }
         }
-        if (data.totalDays && !isNaN(data.totalDays)) gameState.totalDays = parseInt(data.totalDays, 10);
-        if (data.circuitBreakerPercent && !isNaN(data.circuitBreakerPercent)) gameState.circuitBreakerPercent = parseFloat(data.circuitBreakerPercent);
-        if (data.startingCash && !isNaN(data.startingCash)) gameState.startingCash = parseFloat(data.startingCash);
+        if (data.totalDays !== undefined && !isNaN(data.totalDays)) {
+          gameState.totalDays = Math.max(1, Math.min(10, parseInt(data.totalDays, 10)));
+        }
+        if (data.circuitBreakerPercent !== undefined && !isNaN(data.circuitBreakerPercent)) {
+          gameState.circuitBreakerPercent = Math.max(5, Math.min(50, parseFloat(data.circuitBreakerPercent)));
+        }
+        if (data.startingCash !== undefined && !isNaN(data.startingCash)) {
+          gameState.startingCash = Math.max(1000, parseFloat(data.startingCash));
+        }
         if (data.transactionFeeBps !== undefined && !isNaN(data.transactionFeeBps)) {
           gameState.transactionFeeBps = Math.max(0, Math.min(200, parseInt(data.transactionFeeBps, 10)));
         }
 
+        syncDerivedStateFlags(gameState);
         recordAuditEvent('EVENT_CONFIG_UPDATED', { gameState });
         broadcastAll({ type: 'EVENT_CONFIG_CHANGED', title: gameState.title, gameState });
         broadcastTick();
+        return;
       }
 
       // 5.18 Custom Team Roster Setup
@@ -4378,17 +5112,31 @@ wss.on('connection', (ws) => {
               members,
               cash: existing && !data.resetBalances ? existing.cash : startingCash,
               startingCash,
+              dayOpeningPortfolioValue: existing && !data.resetBalances && existing.dayOpeningPortfolioValue !== undefined
+                ? existing.dayOpeningPortfolioValue
+                : startingCash,
               holdings,
               avgBuyPrice,
               realizedPnl: existing && !data.resetBalances ? (existing.realizedPnl || 0) : 0,
-              tradeCount: existing && !data.resetBalances ? existing.tradeCount : 0
+              tradeCount: existing && !data.resetBalances ? existing.tradeCount : 0,
+              totalFeesPaid: existing && !data.resetBalances ? (existing.totalFeesPaid || 0) : 0,
+              lastTradeTime: existing && !data.resetBalances ? (existing.lastTradeTime || null) : null,
+              equityHistory: existing && !data.resetBalances && Array.isArray(existing.equityHistory) ? existing.equityHistory : [],
+              connected: existing ? !!existing.connected : false
             };
           });
 
           teams = newTeams;
           recordAuditEvent('TEAMS_CONFIGURED', { count: data.teams.length });
           broadcastTick();
+        } else {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'At least one team configuration is required.'
+          }));
         }
+        return;
       }
 
       // 5.19 Finalize Championship Explicitly (Separate from Day Completion)
@@ -4434,6 +5182,7 @@ wss.on('connection', (ws) => {
           finalDay: gameState.currentDay
         });
         broadcastTick();
+        return;
       }
 
       // 5.20 Dismiss Podium
@@ -4450,6 +5199,7 @@ wss.on('connection', (ws) => {
         broadcastAll({ type: 'PODIUM_DISMISSED' });
         broadcastAll({ type: 'PROJECTOR_STATE_UPDATE', projectorState: gameState.projectorState });
         broadcastTick();
+        return;
       }
 
       // 5.21 Host Reset Entire Championship (Dangerous & Secure)
@@ -4487,8 +5237,17 @@ wss.on('connection', (ws) => {
           stateVersion: gameState.stateVersion,
           message: 'The host has reset the competition. You have been logged out. Please wait for the host to set up a new event.'
         });
+        broadcastPublicNotice({
+          type: 'CHAMPIONSHIP_RESET',
+          eventId: gameState.eventId,
+          stateVersion: gameState.stateVersion,
+          configLocked: false,
+          status: 'RESET',
+          message: 'The host has reset the competition. Please wait for the host to set up a new event.'
+        });
 
         // Invalidate active trader sessions so stale orders cannot be placed
+        activeSocketByTeamId.clear();
         for (const [tkn, sess] of sessions.entries()) {
           if (sess.role === 'TRADER') {
             sessions.delete(tkn);
@@ -4557,6 +5316,10 @@ wss.on('connection', (ws) => {
           t.avgBuyPrice = {};
           t.realizedPnl = 0;
           t.tradeCount = 0;
+          t.totalFeesPaid = 0;
+          t.lastTradeTime = null;
+          t.equityHistory = [];
+          t.connected = false;
           companies.forEach((c) => {
             t.holdings[c.ticker] = 0;
             t.avgBuyPrice[c.ticker] = 0;
@@ -4577,9 +5340,9 @@ wss.on('connection', (ws) => {
           c.isNew52WLow = false;
           c.isHalted = false;
           c.haltDirection = null;
-          c.activeTransition = null;
+          c.activeTransitions = [];
           c.circuitCooldownUntilEpoch = 0;
-          c.history = [{ time: 0, price: base }];
+          Object.assign(c, createInitialStockHistory(c.currentPrice, 1));
         });
 
         // 8. Reset all news events and clear per-day fired registry
@@ -4591,9 +5354,9 @@ wss.on('connection', (ws) => {
         });
         firedNewsEventsPerDay.clear();
 
-        simulationSeed = generateCryptoSeed();
-        simulationRng = createSeededRng(simulationSeed);
-        gameState.simulationSeed = simulationSeed;
+        serverSimulationSeed = generateCryptoSeed();
+        simulationRng = createSeededRng(serverSimulationSeed);
+        lastEquitySampleAtMs = 0;
         initializeStockStochastics(companies, simulationRng);
         syncDerivedStateFlags(gameState);
 
@@ -4607,6 +5370,7 @@ wss.on('connection', (ws) => {
         }));
         broadcastTick();
         broadcastPublicEventStatus();
+        return;
       }
 
       // 5.21b Host Disaster Recovery Checkpoints (Save, List, Restore)
@@ -4768,8 +5532,8 @@ wss.on('connection', (ws) => {
           c.isNew52WLow = false;
           c.isHalted = false;
           c.haltDirection = null;
-          c.activeTransition = null;
-          c.history = [{ time: 0, price: c.base_price }];
+          c.activeTransitions = [];
+          Object.assign(c, createInitialStockHistory(c.currentPrice, 1));
         });
 
         // 4. Configure Teams & Passwords
@@ -4808,7 +5572,11 @@ wss.on('connection', (ws) => {
               holdings,
               avgBuyPrice,
               realizedPnl: 0,
-              tradeCount: 0
+              tradeCount: 0,
+              totalFeesPaid: 0,
+              lastTradeTime: null,
+              equityHistory: [],
+              connected: false
             };
           });
           teams = newTeams;
@@ -4821,15 +5589,15 @@ wss.on('connection', (ws) => {
         newsEvents = generateAutoNewsPlan(enabledTickers, totalDays, dayDurationSeconds);
         firedNewsEventsPerDay.clear();
 
-        simulationSeed = generateCryptoSeed();
-        simulationRng = createSeededRng(simulationSeed);
-        gameState.simulationSeed = simulationSeed;
+        serverSimulationSeed = generateCryptoSeed();
+        simulationRng = createSeededRng(serverSimulationSeed);
+        lastEquitySampleAtMs = 0;
         initializeStockStochastics(companies, simulationRng);
         syncDerivedStateFlags(gameState);
 
         // 6. Persist to disk
         saveUniverseToDisk();
-        saveLiveGameState();
+        saveLiveGameState(true);
 
         recordAuditEvent('NEW_CHAMPIONSHIP_INITIALIZED', {
           title,
@@ -4843,11 +5611,19 @@ wss.on('connection', (ws) => {
           message: 'New championship configured and ready for live trading.'
         }));
         broadcastTick();
+        broadcastPublicEventStatus();
+        return;
       }
     }
   });
 
   ws.on('close', () => {
+    if (ws.session && ws.session.role === 'TRADER') {
+      if (activeSocketByTeamId.get(ws.session.id) === ws) {
+        activeSocketByTeamId.delete(ws.session.id);
+        if (teams[ws.session.id]) teams[ws.session.id].connected = false;
+      }
+    }
     if (ws.session && ws.session.role === 'SOUND_CONSOLE') {
       soundClients.delete(ws);
       recordAuditEvent('SOUND_CONSOLE_DETACHED', { id: ws.session.id });
@@ -4856,14 +5632,64 @@ wss.on('connection', (ws) => {
   });
 });
 
+// 15-second WebSocket ping heartbeat reaper
+const wsHeartbeatInterval = setInterval(() => {
+  wss.clients.forEach((client) => {
+    if (client.isAlive === false) {
+      try { client.terminate(); } catch (e) {}
+      return;
+    }
+    client.isAlive = false;
+    try { client.ping(); } catch (e) {}
+  });
+}, 15000);
+if (typeof wsHeartbeatInterval.unref === 'function') wsHeartbeatInterval.unref();
+wss.on('close', () => clearInterval(wsHeartbeatInterval));
+
 // ==========================================
 // 8. REST ENDPOINTS & CSV/JSON EXPORTS
 // ==========================================
+function extractSessionToken(req) {
+  const headerToken = req.headers['x-session-token'];
+  if (headerToken && typeof headerToken === 'string') return headerToken.trim();
+  const authHeader = req.headers['authorization'];
+  if (authHeader && typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+}
+
 function requireHostAuth(req, res, next) {
-  const token = req.query.token || req.headers['x-session-token'];
-  const session = sessions.get(token);
+  const token = extractSessionToken(req);
+  const session = token ? sessions.get(token) : null;
   if (!session || session.role !== 'HOST') {
     return res.status(403).json({ error: 'Host authorization required.' });
+  }
+  req.session = session;
+  next();
+}
+
+function requireRole(allowedRoles) {
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
+  return (req, res, next) => {
+    const token = extractSessionToken(req);
+    const session = token ? sessions.get(token) : null;
+    if (!session || !roles.includes(session.role)) {
+      return res.status(403).json({ error: 'Authorization required.' });
+    }
+    req.session = session;
+    next();
+  };
+}
+
+function rejectDuringBlackout(req, res, next) {
+  const isBlackout = gameState && (gameState.pauseMode === 'BLACKOUT' || gameState.pauseMode === 'EMERGENCY_HALT');
+  if (isBlackout) {
+    const token = extractSessionToken(req);
+    const session = token ? sessions.get(token) : null;
+    if (!session || session.role !== 'HOST') {
+      return res.status(423).json({ error: 'Market data is locked during blackout.' });
+    }
   }
   next();
 }
@@ -4897,6 +5723,8 @@ app.get('/api/event-status', (req, res) => {
     institution: gameState.institution,
     status: gameState.status,
     configLocked: !!gameState.configLocked,
+    isReset: !!gameState.isReset,
+    resetMessage: gameState.resetMessage || null,
     totalDays: gameState.totalDays,
     dayDurationSeconds: gameState.dayDurationSeconds,
     startingCash: gameState.startingCash,
@@ -5071,7 +5899,7 @@ app.get('/api/results-snapshot', requireHostAuth, (req, res) => {
 });
 
 // 8.9 Real-Company Market Indices API
-app.get('/api/market-indices', (req, res) => {
+app.get('/api/market-indices', rejectDuringBlackout, (req, res) => {
   const list = calculateMarketIndices();
   const map = {};
   list.forEach((idx) => { map[idx.id] = idx; });
@@ -5082,16 +5910,16 @@ app.get('/api/market-indices', (req, res) => {
   });
 });
 
-// 8.10 Team Macro Sector Allocations API (Public Privacy-Safe, Zero Ticker Leakage)
-app.get('/api/sector-allocations', (req, res) => {
+// 8.10 Team Macro Sector Allocations API (Host / Projector Only, Zero Ticker Leakage)
+app.get('/api/sector-allocations', requireRole(['HOST', 'PROJECTOR']), rejectDuringBlackout, (req, res) => {
   res.json({
     timestamp: new Date().toISOString(),
     allocations: calculateTeamSectorAllocations()
   });
 });
 
-// 8.11 Event Anchor Commentary Prompts API
-app.get('/api/anchor-commentary', (req, res) => {
+// 8.11 Event Anchor Commentary Prompts API (Host / Projector Only)
+app.get('/api/anchor-commentary', requireRole(['HOST', 'PROJECTOR']), rejectDuringBlackout, (req, res) => {
   res.json({
     timestamp: new Date().toISOString(),
     prompts: generateAnchorCommentary()
@@ -5112,8 +5940,8 @@ app.get('/api/projector-state', (req, res) => {
   });
 });
 
-// 8.13 Daily Results & Leaderboard Snapshots API
-app.get('/api/daily-snapshot/:day', (req, res) => {
+// 8.13 Daily Results & Leaderboard Snapshots API (Host / Projector Only)
+app.get('/api/daily-snapshot/:day', requireRole(['HOST', 'PROJECTOR']), rejectDuringBlackout, (req, res) => {
   const day = req.params.day;
   const snapshot = gameState.dailyLeaderboards && gameState.dailyLeaderboards[`day_${day}`];
   if (!snapshot) {
@@ -5163,7 +5991,7 @@ app.get('/api/checkpoints', requireHostAuth, (req, res) => {
 });
 
 // Real-World Financial News Feeds
-app.get('/api/real-news', (req, res) => {
+app.get('/api/real-news', requireRole(['HOST', 'PROJECTOR']), rejectDuringBlackout, (req, res) => {
   res.json(realNewsFeed.getRealWorldNews());
 });
 
@@ -5182,8 +6010,12 @@ const initialScenario = cliMode === 'test'
   ? 'test'
   : (fs.existsSync(path.join(DATA_DIR, 'scenario_live.json')) ? 'live' : 'test');
 
-if (cliMode !== 'test') {
-  realNewsFeed.startAutoNewsSync(15);
+if (cliMode === 'test') {
+  logger.setSilent(true);
+} else {
+  if (typeof realNewsFeed.startAutoNewsSync === 'function') {
+    realNewsFeed.startAutoNewsSync(15);
+  }
 }
 
 let wasRestoredFromCrash = false;
@@ -5209,21 +6041,23 @@ function printStartupBanner() {
   const primaryLan = lanIps.length > 0 ? lanIps[0].address : 'localhost';
   const activeCount = companies.filter((c) => c.isEnabled !== false).length;
   const totalCount = companies.length;
-  const teamKeys = Object.keys(teams).filter((k) => teams[k] && teams[k].role === 'TRADER');
+  const teamKeys = Object.keys(teams);
   const teamCount = teamKeys.length || 16;
-  const firstTeam = teamKeys[0] || 'team1';
-  const lastTeam = teamKeys[teamKeys.length - 1] || `team${teamCount}`;
-  const firstPass = teams[firstTeam]?.password || 'trade100';
-  const lastPass = teams[lastTeam]?.password || `trade${teamCount}00`;
+  const firstTeamKey = teamKeys[0];
+  const lastTeamKey = teamKeys[teamKeys.length - 1];
+  const firstTeam = teams[firstTeamKey]?.username || 'team1';
+  const lastTeam = teams[lastTeamKey]?.username || `team${teamCount}`;
+  const firstPass = USERS[firstTeam]?.password || 'trade100';
+  const lastPass = USERS[lastTeam]?.password || `trade${teamCount}00`;
 
-  let statusLabel = '🛠️  SETUP (Awaiting Host Lock)';
-  if (gameState.status === 'STANDBY') statusLabel = '⏸️  STANDBY (Locked — Ready to Launch)';
-  else if (gameState.status === 'LIVE') statusLabel = '🟢  LIVE MARKET ACTIVE';
-  else if (gameState.status === 'MARKET_PAUSED') statusLabel = '⏸️  MARKET PAUSED';
+  let statusLabel = '🛠️  SETUP IN PROGRESS (Awaiting Host Lock)';
+  if (gameState.status === 'STANDBY') statusLabel = '⏸️  STANDBY (Configuration Locked — Ready to Launch)';
+  else if (gameState.status === 'LIVE') statusLabel = '🟢  LIVE MARKET FLOOR ACTIVE';
+  else if (gameState.status === 'MARKET_PAUSED' || gameState.status === 'PAUSED') statusLabel = '⏸️  MARKET PAUSED BY HOST';
   else if (gameState.status === 'DAY_COMPLETED') statusLabel = `🏁  DAY ${gameState.currentDay} CONCLUDED`;
   else if (gameState.status === 'CHAMPIONSHIP_CONCLUDED') statusLabel = '🏆  CHAMPIONSHIP CONCLUDED';
 
-  const recoveryLabel = wasRestoredFromCrash ? '💾 Restored from Crash Recovery Checkpoint' : '✨ Fresh Session Initialized';
+  const recoveryLabel = wasRestoredFromCrash ? '💾 Crash Recovery Checkpoint Restored' : '✨ Clean Fresh Session';
   const formattedCash = Number(gameState.startingCash || 500000).toLocaleString('en-IN');
   const dayMins = Math.round((gameState.dayDurationSeconds || 1800) / 60);
 
@@ -5242,67 +6076,78 @@ function printStartupBanner() {
     gray: '\x1b[90m'
   };
 
-  const doubleLine = '═'.repeat(74);
-  const singleLine = '─'.repeat(74);
+  const lineW = 76;
+  const borderTop    = '╭' + '─'.repeat(lineW) + '╮';
+  const borderBottom = '╰' + '─'.repeat(lineW) + '╯';
+  const divider      = '─'.repeat(lineW);
 
   console.log('');
-  console.log(c.brightCyan + doubleLine + c.reset);
-  console.log(`  ${c.bold}${c.brightWhite}🏛️   THE TRADING FLOOR CHAMPIONSHIP${c.reset}  ${c.dim}•${c.reset}  ${c.bold}${c.brightGreen}● ENGINE ONLINE${c.reset} ${c.gray}[${activeScenarioMode.toUpperCase()} MODE]${c.reset}`);
-  console.log(`  ${c.gray}Institutional Stock Exchange Simulation Platform  |  Offline Zero-CDN${c.reset}`);
-  console.log(c.brightCyan + doubleLine + c.reset);
+  console.log(`  ${c.brightCyan}${borderTop}${c.reset}`);
+  console.log(`  ${c.brightCyan}│${c.reset}  ${c.bold}${c.brightWhite}🏛️   THE TRADING FLOOR CHAMPIONSHIP — LIVE EVENT HOSTING ENGINE${c.reset}${' '.repeat(Math.max(0, lineW - 65))}${c.brightCyan}│${c.reset}`);
+  console.log(`  ${c.brightCyan}│${c.reset}      ${c.gray}Institutional Stock Exchange Platform • Zero-CDN Campus LAN Edition${c.reset}${' '.repeat(Math.max(0, lineW - 73))}${c.brightCyan}│${c.reset}`);
+  console.log(`  ${c.brightCyan}${borderBottom}${c.reset}`);
   console.log('');
 
-  console.log(`  ${c.bold}${c.brightCyan}🌐  NETWORK ACCESS & CONNECTION URLS${c.reset}`);
-  console.log(`  ${c.gray}${singleLine}${c.reset}`);
-  console.log(`  ${c.bold}• Host Deck (This PC): ${c.reset}${c.brightCyan}http://localhost:${PORT}/${c.reset}`);
-  console.log(`    ${c.gray}└─ Organizer Cockpit: Setup, Live Market Ops, News Engine, & Audits${c.reset}`);
+  console.log(`  ${c.bold}${c.brightCyan}🌐  ARENA ACCESS & CONNECTION PORTAL${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.bold}• 👑 HOST MASTER DESK (This PC) :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=host${c.reset}`);
+  console.log(`    ${c.gray}└─ Organizer Cockpit: Setup Wizard, Market Universe, Shocks & Controls${c.reset}`);
+  
   if (lanIps.length > 0) {
-    console.log(`  ${c.bold}• Wi-Fi / Router LAN:  ${c.reset}${c.brightGreen}http://${primaryLan}:${PORT}${c.reset}`);
-    console.log(`    ${c.gray}└─ Share this LAN link with student trader laptops & mobile devices${c.reset}`);
+    console.log(`  ${c.bold}• 💻 STUDENT TRADER ARENA (LAN) :${c.reset}  ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset}`);
+    console.log(`    ${c.gray}└─ Share this link with student traders on venue Wi-Fi / Hotspot${c.reset}`);
     if (lanIps.length > 1) {
       lanIps.slice(1).forEach((net) => {
-        console.log(`  ${c.bold}• Secondary (${net.name}): ${c.reset}${c.brightCyan}http://${net.address}:${PORT}${c.reset}`);
+        console.log(`  ${c.dim}• 💻 Secondary LAN (${net.name})  :${c.reset}  ${c.cyan}http://${net.address}:${PORT}/${c.reset}`);
       });
     }
   } else {
-    console.log(`  ${c.bold}• Local Offline Mode:  ${c.reset}${c.brightGreen}http://localhost:${PORT}${c.reset}`);
-    console.log(`    ${c.gray}└─ Connect this laptop to Wi-Fi/Hotspot to enable multi-device trading${c.reset}`);
+    console.log(`  ${c.bold}• 💻 LOCAL TRADING TERMINAL     :${c.reset}  ${c.brightGreen}http://localhost:${PORT}/${c.reset}`);
+    console.log(`    ${c.gray}└─ Connect this laptop to Wi-Fi/Hotspot to enable multi-device LAN trading${c.reset}`);
   }
+
+  console.log(`  ${c.bold}• 📊 MAIN STAGE PROJECTOR (HDMI):${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=projector${c.reset}`);
+  console.log(`    ${c.gray}└─ Stage screen: High-contrast Stock Board, Breaking News & Scene Rotation${c.reset}`);
+  console.log(`  ${c.bold}• 🔊 VENUE PA SOUND CONSOLE     :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=sound${c.reset}`);
+  console.log(`    ${c.gray}└─ Venue PA Audio: Opening bell, trade execution chimes, alert sirens${c.reset}`);
+  console.log(`  ${c.bold}• 🏆 CEREMONIAL WINNER STAGE    :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=winner${c.reset}`);
+  console.log(`    ${c.gray}└─ Grand Finale: 6-stage ceremonial podium reveal & prize presentation${c.reset}`);
   console.log('');
 
-  console.log(`  ${c.bold}${c.brightYellow}📊  LIVE TOURNAMENT SPECIFICATIONS${c.reset}`);
-  console.log(`  ${c.gray}${singleLine}${c.reset}`);
-  console.log(`  ${c.dim}• Event Title:    ${c.reset}${c.bold}${gameState.title || 'The Trading Floor Championship'}${c.reset}`);
-  console.log(`  ${c.dim}• Structure:      ${c.reset}${gameState.totalDays || 3} Days  •  ${dayMins}m per Day (${gameState.dayDurationSeconds || 1800}s)  •  ₹${formattedCash} Starting Cash`);
-  console.log(`  ${c.dim}• Stock Universe: ${c.reset}${activeCount} Active Equities (${totalCount} in Universe)  •  ${gameState.transactionFeeBps || 10} bps Fee (${((gameState.transactionFeeBps || 10) / 100).toFixed(2)}%)`);
-  console.log(`  ${c.dim}• Protections:    ${c.reset}±${gameState.circuitBreakerPercent || 20}% Circuit Breakers  •  ${((gameState.tickIntervalMs || 1500) / 1000).toFixed(1)}s High-Frequency Real-Time Ticks`);
-  console.log(`  ${c.dim}• Session Status: ${c.reset}${c.yellow}${statusLabel}${c.reset}  ${c.dim}•${c.reset}  ${c.green}${recoveryLabel}${c.reset}`);
+  console.log(`  ${c.bold}${c.brightYellow}📊  TOURNAMENT SPECIFICATIONS & LIVE STATUS${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.dim}• Event Title    :${c.reset}  ${c.bold}${gameState.title || 'The Trading Floor Championship'}${c.reset}`);
+  console.log(`  ${c.dim}• Tournament Plan:${c.reset}  ${gameState.totalDays || 3} Days • ${dayMins}m per Day (${gameState.dayDurationSeconds || 1800}s) • ₹${formattedCash} Starting Cash`);
+  console.log(`  ${c.dim}• Equities List  :${c.reset}  ${activeCount} Active Listed Equities (${totalCount} in Universe) across 8 Economic Sectors`);
+  console.log(`  ${c.dim}• Floor Controls :${c.reset}  ±${gameState.circuitBreakerPercent || 20}% Dynamic Circuit Breakers • ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee • 1.5s High-Frequency Ticks`);
+  console.log(`  ${c.dim}• Floor Status   :${c.reset}  ${c.yellow}${statusLabel}${c.reset} ${c.dim}•${c.reset} ${c.green}${recoveryLabel}${c.reset}`);
   console.log('');
 
-  console.log(`  ${c.bold}${c.brightWhite}🔑  ROLE CREDENTIALS & DIRECT ACCESS${c.reset}`);
-  console.log(`  ${c.gray}${singleLine}${c.reset}`);
-  console.log(`  ${c.bold}• Host Matrix:     ${c.reset}${c.cyan}host${c.reset} / ${c.cyan}host${c.reset}           ${c.dim}->${c.reset}  http://localhost:${PORT}/`);
-  console.log(`  ${c.bold}• Stage Projector: ${c.reset}${c.cyan}projector${c.reset} / ${c.cyan}screen${c.reset}      ${c.dim}->${c.reset}  http://localhost:${PORT}/`);
-  console.log(`  ${c.bold}• Sound Console:   ${c.reset}${c.cyan}sound${c.reset} / ${c.cyan}sound${c.reset}          ${c.dim}->${c.reset}  http://localhost:${PORT}/`);
-  console.log(`  ${c.bold}• Winner Podium:   ${c.reset}${c.cyan}winner${c.reset} / ${c.cyan}winner${c.reset}        ${c.dim}->${c.reset}  http://localhost:${PORT}/`);
-  console.log(`  ${c.bold}• Trader Desks:    ${c.reset}${c.green}${firstTeam}..${lastTeam}${c.reset} / ${c.green}${firstPass}..${lastPass}${c.reset}  (${teamCount} Registered Desks)`);
-  console.log(`    ${c.gray}└─ Terminal Login Link: http://${primaryLan}:${PORT}/${c.reset}`);
+  console.log(`  ${c.bold}${c.brightWhite}🔑  REGISTERED CREDENTIALS CHEAT-SHEET${useSecurePins ? ' (EPHEMERAL SECURE PINS)' : ''}${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.bold}Role                 Username         Password         Target Screen${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.cyan}Host Master Control${c.reset}  host             ${String(BOOT_PINS.host).padEnd(16)} Organizer Laptop Desk`);
+  console.log(`  ${c.cyan}Auditorium Projector${c.reset} projector        ${String(BOOT_PINS.projector).padEnd(16)} Main Stage Projector / HDMI`);
+  console.log(`  ${c.cyan}Venue Audio Console${c.reset}  sound            ${String(BOOT_PINS.sound).padEnd(16)} Hall Sound System PA Laptop`);
+  console.log(`  ${c.cyan}Winner Podium Stage${c.reset}  winner           ${String(BOOT_PINS.winner).padEnd(16)} Ceremony Podium Display`);
+  console.log(`  ${c.green}Student Trader Desks${c.reset} ${firstTeam}..${lastTeam}    ${firstPass}..${lastPass}  ${teamCount} Registered Desks (Wi-Fi)`);
   console.log('');
 
-  console.log(`  ${c.bold}${c.brightWhite}📋  QUICK-START EVENT DIRECTOR PROTOCOL${c.reset}`);
-  console.log(`  ${c.gray}${singleLine}${c.reset}`);
-  console.log(`  ${c.brightCyan}1.${c.reset} Open ${c.bold}http://localhost:${PORT}/${c.reset} on this computer to open Host Master Control.`);
-  console.log(`  ${c.brightCyan}2.${c.reset} Go to ${c.bold}⚙️ 2. Event${c.reset} to verify roster/stocks, then click ${c.bold}🔒 Confirm & Lock${c.reset}.`);
-  console.log(`  ${c.brightCyan}3.${c.reset} Open ${c.bold}http://localhost:${PORT}/${c.reset} on the hall projector or main display.`);
-  console.log(`  ${c.brightCyan}4.${c.reset} Connect audio output to hall speakers: ${c.bold}http://localhost:${PORT}/${c.reset}.`);
-  console.log(`  ${c.brightCyan}5.${c.reset} Share LAN link with participants: ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}${c.reset}.`);
-  console.log(`  ${c.brightCyan}6.${c.reset} Press ${c.bold}${c.brightGreen}▶ Start Day 1 (3-2-1)${c.reset} on Host Cockpit to ring the opening bell!`);
-  console.log(c.brightCyan + doubleLine + c.reset);
-  console.log(`  ${c.dim}⚡ To safely stop: Press ${c.reset}${c.bold}Ctrl + C${c.reset}${c.dim} (Session state auto-saved cleanly to disk)${c.reset}`);
+  console.log(`  ${c.bold}${c.brightWhite}📋  EVENT DIRECTOR 3-STEP QUICK-START${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.brightCyan}1.${c.reset} Open ${c.bold}http://localhost:${PORT}/?role=host${c.reset} on this laptop -> Review setup -> Click ${c.bold}🔒 Confirm & Lock${c.reset}.`);
+  console.log(`  ${c.brightCyan}2.${c.reset} Connect Projector to stage screen and Sound Console to hall audio PA speakers.`);
+  console.log(`  ${c.brightCyan}3.${c.reset} Share LAN link ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset} with students, then hit ${c.bold}${c.brightGreen}▶ Start Day 1 (3-2-1)${c.reset}!`);
+  console.log('');
+
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.bold}${c.brightGreen}📡  LIVE EXCHANGE MATCHING STREAM (Orders, Trades, Halts & News Events)${c.reset}`);
+  console.log(`  ${c.gray}${divider}${c.reset}`);
+  console.log(`  ${c.dim}⚡ To safely pause/stop: Press ${c.reset}${c.bold}Ctrl + C${c.reset}${c.dim} (Session state auto-saved cleanly to disk)${c.reset}`);
   console.log('');
 }
 
-// Detect LAN IP for projector and student laptops/phones
 server.listen(PORT, '0.0.0.0', () => {
   printStartupBanner();
 });

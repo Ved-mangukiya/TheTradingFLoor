@@ -17,7 +17,9 @@
     "test:chunk4": "node tests/test_chunk4_action_contracts.js",
     "test:phase1": "node tests/test_phase1_simulation_and_sync.js",
     "test:ids": "node tools/find_duplicate_ids.js",
-    "lint:ids": "node tools/find_duplicate_ids.js"
+    "lint:ids": "node tools/find_duplicate_ids.js",
+    "dossier": "node tools/generate_llm_dossier.js",
+    "dossier:split": "node tools/generate_llm_dossier.js --split"
   },
   "dependencies": {
     "express": "^4.19.2",

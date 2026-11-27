@@ -22,36 +22,52 @@ const UNIVERSE_FILE = path.join(PROJECT_ROOT, 'data', 'universe_active.json');
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** @typedef {WebSocket & { inbox: any[], _cursor?: number }} TrackedWebSocket */
+
+/**
+ * @param {string} urlPath
+ * @param {string | null} [token]
+ * @returns {Promise<{ status: number | undefined, headers: http.IncomingHttpHeaders, raw: string, body: any }>}
+ */
 function httpGet(urlPath, token = null) {
   return new Promise((resolve, reject) => {
-    const sep = urlPath.includes('?') ? '&' : '?';
-    const fullUrl = `${HTTP_URL}${urlPath}${token ? `${sep}token=${encodeURIComponent(token)}` : ''}`;
-    http.get(fullUrl, (res) => {
+    const fullUrl = `${HTTP_URL}${urlPath}`;
+    const options = { headers: token ? { 'X-Session-Token': token } : {} };
+    http.get(fullUrl, options, (res) => {
       let raw = '';
       res.on('data', (chunk) => (raw += chunk));
       res.on('end', () => {
+        /** @type {any} */
         let body = null;
-        try { body = JSON.parse(raw); } catch (e) {}
+        try { body = JSON.parse(raw); } catch { /* ignore non-JSON */ }
         resolve({ status: res.statusCode, headers: res.headers, raw, body });
       });
     }).on('error', reject);
   });
 }
 
+/** @returns {Promise<TrackedWebSocket>} */
 function createTrackedWs() {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(WS_URL);
+    const ws = /** @type {TrackedWebSocket} */ (new WebSocket(WS_URL));
     ws.inbox = [];
     ws.on('message', (data) => {
       try {
         ws.inbox.push(JSON.parse(data.toString()));
-      } catch (e) {}
+      } catch { /* ignore non-JSON */ }
     });
     ws.on('open', () => resolve(ws));
     ws.on('error', reject);
   });
 }
 
+/**
+ * @param {TrackedWebSocket} ws
+ * @param {(msg: any) => boolean} predicate
+ * @param {number} [timeoutMs]
+ * @param {string} [label]
+ * @returns {Promise<any>}
+ */
 function waitForWs(ws, predicate, timeoutMs = 6000, label = 'message') {
   return new Promise((resolve, reject) => {
     // Check messages that arrived after the last cursor mark
@@ -67,6 +83,7 @@ function waitForWs(ws, predicate, timeoutMs = 6000, label = 'message') {
       reject(new Error(`Timeout (${timeoutMs}ms) waiting for ${label}`));
     }, timeoutMs);
 
+    /** @param {WebSocket.RawData} raw */
     function onMsg(raw) {
       try {
         const msg = JSON.parse(raw.toString());
@@ -76,12 +93,19 @@ function waitForWs(ws, predicate, timeoutMs = 6000, label = 'message') {
           ws._cursor = ws.inbox.length;
           resolve(msg);
         }
-      } catch (e) {}
+      } catch { /* ignore non-JSON */ }
     }
     ws.on('message', onMsg);
   });
 }
 
+/**
+ * @param {TrackedWebSocket} ws
+ * @param {Record<string, any>} payload
+ * @param {string | string[] | ((msg: any) => boolean)} predicateOrTypes
+ * @param {number} [timeoutMs]
+ * @returns {Promise<any>}
+ */
 async function sendAndAwait(ws, payload, predicateOrTypes, timeoutMs = 6000) {
   ws._cursor = ws.inbox.length;
   const types = Array.isArray(predicateOrTypes)
@@ -89,7 +113,7 @@ async function sendAndAwait(ws, payload, predicateOrTypes, timeoutMs = 6000) {
     : typeof predicateOrTypes === 'string'
     ? [predicateOrTypes]
     : null;
-  const pred = types ? (m) => types.includes(m.type) : predicateOrTypes;
+  const pred = types ? (/** @param {any} m */ (m) => types.includes(m.type)) : predicateOrTypes;
   const label = types ? types.join(' | ') : 'custom predicate';
   ws.send(JSON.stringify(payload));
   return waitForWs(ws, pred, timeoutMs, label);
@@ -103,9 +127,12 @@ async function runUnifiedMasterFlow() {
   // Backup universe_active.json so test mutations never corrupt disk state
   const universeBackup = fs.existsSync(UNIVERSE_FILE) ? fs.readFileSync(UNIVERSE_FILE, 'utf8') : null;
 
+  /** @type {import('child_process').ChildProcess | null} */
   let serverProcess = null;
+  /** @type {TrackedWebSocket[]} */
   const openSockets = [];
   let passed = 0;
+  /** @param {string} msg */
   const pass = (msg) => {
     passed++;
     console.log(`  ✓ PASS [${passed}]: ${msg}`);
@@ -647,15 +674,18 @@ async function runUnifiedMasterFlow() {
     assert.strictEqual(indicesRes.status, 200);
     assert.ok(indicesRes.body.indices && indicesRes.body.indices.NIFTY_TF20);
 
-    const allocRes = await httpGet('/api/sector-allocations');
+    const unauthAlloc = await httpGet('/api/sector-allocations');
+    assert.strictEqual(unauthAlloc.status, 403, 'Expected 403 on unauthenticated /api/sector-allocations');
+
+    const allocRes = await httpGet('/api/sector-allocations', hostToken);
     assert.strictEqual(allocRes.status, 200);
     const allocStr = JSON.stringify(allocRes.body.allocations);
     assert.ok(!allocStr.includes('avgBuyPrice'), 'Sector allocations must not leak individual position avgBuyPrice');
 
-    const commRes = await httpGet('/api/anchor-commentary');
+    const commRes = await httpGet('/api/anchor-commentary', hostToken);
     assert.strictEqual(commRes.status, 200);
     assert.ok(Array.isArray(commRes.body.prompts));
-    pass('Verified /api/team-investments math invariant, /api/market-indices, /api/sector-allocations privacy, and /api/anchor-commentary');
+    pass('Verified /api/team-investments math invariant, /api/market-indices, /api/sector-allocations auth+privacy, and /api/anchor-commentary');
 
     // =========================================================================
     // PHASE 8: CONCURRENCY-SAFE DAY 1 CONCLUSION & NON-PAUSE INVARIANT
@@ -696,7 +726,7 @@ async function runUnifiedMasterFlow() {
     const postCloseResume = await sendAndAwait(wsHost, { action: 'HOST_RESUME_COUNTDOWN', session_token: hostToken }, ['ORDER_REJECTED', 'ACTION_REJECTED']);
     assert.ok(postCloseResume.reason);
 
-    const snap1 = await httpGet('/api/daily-snapshot/1');
+    const snap1 = await httpGet('/api/daily-snapshot/1', hostToken);
     assert.strictEqual(snap1.status, 200);
     const t1Day1Rank = (snap1.body.rankings || day1CloseMsg.daySnapshot.rankings).find((r) => r.teamId === 'team_1');
     assert.strictEqual(t1Day1Rank.dayOpeningValuation, 500000);
