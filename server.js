@@ -42,7 +42,6 @@ const {
   sanitizeCsvCell
 } = require('./server/sanitizer');
 const logger = require('./server/logger');
-const realNewsFeed = require('./server/real_news_feed');
 
 let serverSimulationSeed = generateCryptoSeed();
 let simulationRng = createSeededRng(serverSimulationSeed);
@@ -67,6 +66,9 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: http: https:; font-src 'self' data:;"
@@ -74,7 +76,34 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Lightweight API Rate Limiter (240 req/min per IP, bypassed in automated test runs)
+const apiRateMap = new Map();
+app.use('/api', (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' || (process.argv[2] || '').toLowerCase() === 'test') return next();
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  let bucket = apiRateMap.get(ip);
+  if (!bucket || now > bucket.resetAt) {
+    bucket = { count: 1, resetAt: now + 60000 };
+    apiRateMap.set(ip, bucket);
+  } else {
+    bucket.count++;
+    if (bucket.count > 240) {
+      return res.status(429).json({ error: 'Too many API requests. Please slow down.' });
+    }
+  }
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  maxAge: '1h',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 app.use(express.json({ limit: '10mb' }));
 
 // ==========================================
@@ -4152,75 +4181,6 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // 5.2d3 Real-World Live Financial News Engine
-      if (data.action === 'HOST_FETCH_REAL_NEWS') {
-        const feedData = realNewsFeed.getRealWorldNews();
-        ws.send(JSON.stringify({
-          type: 'REAL_NEWS_UPDATE',
-          ...feedData
-        }));
-        return;
-      }
-
-      if (data.action === 'HOST_SYNC_REAL_NEWS') {
-        try {
-          const feedData = await realNewsFeed.fetchRealWorldNews(true);
-          broadcastAll({
-            type: 'REAL_NEWS_UPDATE',
-            ...feedData
-          });
-          ws.send(JSON.stringify({
-            type: 'ACTION_CONFIRMED',
-            action: 'HOST_SYNC_REAL_NEWS',
-            message: `Synchronized ${feedData.articles.length} genuine financial news stories.`
-          }));
-        } catch (err) {
-          ws.send(JSON.stringify({
-            type: 'ACTION_REJECTED',
-            reason: `Live news feed synchronization failed: ${err.message}`
-          }));
-        }
-        return;
-      }
-
-      if (data.action === 'HOST_BROADCAST_REAL_NEWS') {
-        const eligibility = validateActionEligibility(gameState, 'HOST_PUBLISH_NEWS_NOW');
-        if (!eligibility.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: eligibility.reason }));
-          return;
-        }
-        const { articleId, targetTicker, shockPct, durationSec } = data;
-        const feedData = realNewsFeed.getRealWorldNews();
-        const article = (feedData.articles || []).find((a) => a.id === articleId) || data.article;
-        if (!article) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: 'Article not found in real-world news catalog.' }));
-          return;
-        }
-        const enabledStocks = companies.filter((c) => c.isEnabled !== false);
-        const rawTarget = targetTicker ? String(targetTicker).toUpperCase().trim() : null;
-        const matchedEnabled = article.matchedTickers && article.matchedTickers.find((t) => enabledStocks.some((c) => c.ticker === t));
-        const ticker = rawTarget || matchedEnabled || (enabledStocks[0]?.ticker);
-        if (!ticker || !enabledStocks.some((c) => c.ticker === ticker)) {
-          ws.send(JSON.stringify({
-            type: 'ACTION_REJECTED',
-            action: data.action,
-            reason: rawTarget
-              ? `Target stock '${rawTarget}' does not exist or is disabled in the active market universe.`
-              : 'No enabled target stock available in the active market universe.'
-          }));
-          return;
-        }
-        const shock = parseFloat(shockPct) || (article.sentiment === 'BEARISH' ? -4.5 : 5.0);
-        const ev = realNewsFeed.createMarketEventFromRealNews(article, ticker, shock, durationSec || 45);
-        ev.day = gameState.currentDay;
-        ev.reading_duration_sec = 15;
-        ev.trigger_second = gameState.elapsedSeconds;
-        newsEvents.push(ev);
-        triggerNewsEvent(ev, 'HOST_REAL_NEWS');
-        broadcastTick();
-        return;
-      }
-
       // 5.2e Host Audio Controls (Remote Event Hall Audio Console)
       if (data.action === 'HOST_UPDATE_AUDIO_SETTINGS') {
         if (!gameState.audioSettings) {
@@ -6047,20 +6007,6 @@ app.get('/api/checkpoints', requireHostAuth, (req, res) => {
   res.json({ checkpoints: listCheckpoints() });
 });
 
-// Real-World Financial News Feeds
-app.get('/api/real-news', requireRole(['HOST', 'PROJECTOR']), rejectDuringBlackout, (req, res) => {
-  res.json(realNewsFeed.getRealWorldNews());
-});
-
-app.post('/api/real-news/sync', requireHostAuth, async (req, res) => {
-  try {
-    const updated = await realNewsFeed.fetchRealWorldNews(true);
-    res.json({ success: true, ...updated });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 // Boot Initial Scenario
 const cliMode = (process.argv[2] || '').toLowerCase();
 const initialScenario = cliMode === 'test'
@@ -6069,10 +6015,6 @@ const initialScenario = cliMode === 'test'
 
 if (cliMode === 'test') {
   logger.setSilent(true);
-} else {
-  if (typeof realNewsFeed.startAutoNewsSync === 'function') {
-    realNewsFeed.startAutoNewsSync(15);
-  }
 }
 
 let wasRestoredFromCrash = false;

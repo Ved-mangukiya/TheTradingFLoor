@@ -20,7 +20,7 @@ Every order, 10 bps transaction fee, ±20% directional circuit breaker, multi-da
 
 | Role | URL Query | Purpose | Key Capabilities |
 | :--- | :--- | :--- | :--- |
-| **Host Matrix** | `/?role=host` | Organizer command center | 6-step Event Setup, Live Market Operations Bar, 30-template News Deck & Real-World RSS Broadcast, Security Tamper Feed, Checkpoints, Audited CSV/JSON Exports |
+| **Host Matrix** | `/?role=host` | Organizer command center | 6-step Event Setup, Live Market Operations Bar, 30-template Pre-Scheduled News Deck, Security Tamper Feed, Checkpoints, Audited CSV/JSON Exports |
 | **Trader Desk** | `/` | Competing student teams (`1..N`) | Live equity cards, BUY/SELL/LIQUIDATE_ALL affordability modal, Area/Candlestick/OHLC charts, Kiosk anti-tamper shield (`security_shield.js`), Read-only post-close ledger |
 | **Stage Projector** | `/?role=projector` | Auditorium big screen | Flicker-free 8-card slot pagination (`4×2` & 4:3 support), Top Gainer/Loser spotlights, `SCENE_INDICES` & `SCENE_STRATEGY`, 5-stage Extra Edition Studio News Broadcast |
 | **Sound Console** | `/?role=sound` | Dedicated venue PA audio desk | Isolated Web Audio API synthesizer (opening/closing bells, 3-layer broadcast news stinger, woodblock countdown ticks, circuit klaxons, ceremony fanfare) |
@@ -42,12 +42,11 @@ flowchart LR
 
   SRV["Express + WebSocket Server<br/>server.js (Port 3000, RBAC, 200ms Debounce)"]
 
-  subgraph Engines["8 Modular server/*.js Engines"]
+  subgraph Engines["7 Modular server/*.js Engines"]
     E1["state_machine.js<br/>4D State & Guards"]
     E2["market_engine.js<br/>Mulberry32 & Smoothstep"]
     E3["accounting.js<br/>Valuation, Indices & Tie-Break"]
     E4["news_scheduler.js<br/>Proportional Timing & Feasibility"]
-    E5["real_news_feed.js<br/>RSS Fetch & 15m Cache"]
     E6["sanitizer.js<br/>Role Filter & CSV Shield"]
     E7["persistence.js<br/>Sessions & Checkpoints"]
     E8["logger.js<br/>ANSI Stream & Debug Log"]
@@ -56,7 +55,6 @@ flowchart LR
   subgraph Disk["Atomic .tmp + rename JSON Persistence"]
     D1["data/live_game_state.json"]
     D2["data/universe_active.json"]
-    D3["data/real_news_cache.json"]
     D4["data/checkpoints/*.json"]
     D5["logs/AUDIT_LOG_*.json"]
   end
@@ -71,7 +69,6 @@ flowchart LR
   SRV <--> E2
   SRV <--> E3
   SRV <--> E4
-  SRV <--> E5
   SRV <--> E6
   SRV <--> E7
   SRV <--> E8
@@ -79,7 +76,6 @@ flowchart LR
   E7 -->|"Atomic .tmp + rename"| D1
   E7 --> D4
   SRV --> D2
-  E5 --> D3
   SRV --> D5
 ```
 
@@ -165,23 +161,22 @@ npm run start:test
 ```text
 TheTradingFLoor/
 ├── server.js                      # Authoritative Express + WebSocket exchange server (port 3000)
-├── server/                        # 8 modular backend engines
+├── server/                        # 7 modular backend engines
 │   ├── accounting.js              # Portfolio valuation, 5-tier tie-breakers, indices & allocations
 │   ├── logger.js                  # ANSI terminal telemetry & logs/system_debug.log writer
 │   ├── market_engine.js           # Server-private Mulberry32 PRNG, multi-factor log returns & smoothstep
 │   ├── news_scheduler.js          # Proportional schedule scaling & cognitive reading windows
 │   ├── persistence.js             # Session serialization & checkpoint recovery helpers
-│   ├── real_news_feed.js          # Indian Equities RSS fetcher, ticker mapper & 15m auto-sync
 │   ├── sanitizer.js               # Role payload isolation & RFC 4180 CSV formula injection guard
 │   └── state_machine.js           # 4D state model, syncDerivedStateFlags & eligibility guards
 ├── public/                        # Zero-CDN offline single-page application
-│   ├── index.html                 # Canonical SPA (786 unique DOM IDs, 0 duplicates)
-│   ├── style.css                  # Warm Ivory institutional broadsheet & 4:3 projector styles
+│   ├── index.html                 # Canonical SPA (784 unique DOM IDs, 0 duplicates)
+│   ├── style.css                  # Vintage Economic Times broadsheet, offline SVG icons & animations
 │   ├── app.js                     # WS client, TFCharts (Area/Candlestick/OHLC), Web Audio synthesizer
 │   └── js/
 │       ├── security_shield.js     # True Zero-Data Blackout DOM/RAM purge & Kiosk anti-tamper guard
 │       └── state_guard.js         # Client monotonic stateVersion packet filter
-├── data/                          # JSON scenarios, runtime universe, news cache & checkpoints
+├── data/                          # JSON scenarios, runtime universe & checkpoints
 ├── docs/                          # Complete engineering & organizer documentation (28 guides)
 ├── tasks/                         # Verified system status & backlog tracking
 ├── tests/                         # 4-suite regression framework (195 assertions) + Phase 1 unit tests

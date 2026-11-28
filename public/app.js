@@ -26,6 +26,61 @@ function pluralize(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
+// ==========================================
+// PROFESSIONAL ZERO-CDN OFFLINE SVG ICON SYSTEM
+// ==========================================
+const TF_ICONS = {
+  newspaper: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>',
+  trendingUp: '<svg class="tf-icon tf-icon-stroke tf-icon-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+  trendingDown: '<svg class="tf-icon tf-icon-stroke tf-icon-down" viewBox="0 0 24 24"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>',
+  chart: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>',
+  briefcase: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  bell: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  trophy: '<svg class="tf-icon tf-icon-stroke tf-icon-gold tf-icon-bounce" viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/><path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><path d="M4 5h16v4a7 7 0 0 1-14 0V5Z"/><path d="M12 16v3"/><path d="M8 21h8"/></svg>',
+  medalSilver: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24" style="color:#8C9CAE;"><circle cx="12" cy="14" r="6"/><path d="M7 2h10l-2 7H9L7 2Z"/></svg>',
+  medalBronze: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24" style="color:#A06840;"><circle cx="12" cy="14" r="6"/><path d="M7 2h10l-2 7H9L7 2Z"/></svg>',
+  play: '<svg class="tf-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  pause: '<svg class="tf-icon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+  stop: '<svg class="tf-icon" viewBox="0 0 24 24" fill="currentColor" style="color:#DC2626;"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/></svg>',
+  lock: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  unlock: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+  calendar: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  clock: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  refresh: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
+  search: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  settings: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+  shield: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  check: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+  close: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  alert: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  lightning: '<svg class="tf-icon tf-icon-pulse" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  speaker: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  display: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+  users: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  institution: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 3l9 7H3l9-7z"/></svg>',
+  plus: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  download: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  edit: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>',
+  book: '<svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'
+};
+
+function renderSvgIcon(name, extraClass = '', size = null) {
+  const icon = TF_ICONS[name] || '';
+  if (!icon) return '';
+  let res = icon;
+  if (extraClass) {
+    res = res.replace('class="tf-icon', `class="tf-icon ${extraClass}`);
+  }
+  if (size) {
+    res = res.replace('<svg', `<svg style="width:${size}; height:${size};"`);
+  }
+  return res;
+}
+if (typeof window !== 'undefined') {
+  window.TF_ICONS = TF_ICONS;
+  window.renderSvgIcon = renderSvgIcon;
+}
+
 const LEGACY_SETUP_ID_MAP = {
   'hostTabSetup_EventTitle': 'setupEventTitle',
   'hostTabSetup_Institution': 'setupInstitution',
@@ -1188,18 +1243,57 @@ function playInstitutionalSound(cueName) {
         osc.stop(now + idx * 0.04 + 0.45);
       });
     } else if (cueName === 'bell_open' || cueName === 'bell_close') {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      // Authentic metallic brass trading floor bell (inharmonic partials + shimmer)
+      const baseFreq = cueName === 'bell_open' ? 880 : 659.25;
+      const partials = [
+        { ratio: 1.0, amp: 0.28, dur: 1.9 },
+        { ratio: 2.0, amp: 0.16, dur: 1.5 },
+        { ratio: 2.76, amp: 0.11, dur: 1.1 },
+        { ratio: 4.07, amp: 0.06, dur: 0.75 },
+        { ratio: 5.43, amp: 0.03, dur: 0.5 }
+      ];
+      partials.forEach((p) => {
+        [0, 0.22].forEach((strikeOffset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * p.ratio, now + strikeOffset);
+          gain.gain.setValueAtTime(0.001, now + strikeOffset);
+          gain.gain.linearRampToValueAtTime(p.amp, now + strikeOffset + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + strikeOffset + p.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + strikeOffset);
+          osc.stop(now + strikeOffset + p.dur + 0.05);
+        });
+      });
+    } else if (cueName === 'news_open') {
+      // Crisp broadsheet paper-turn + soft editorial chime
+      [783.99, 1046.50].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-        gain.gain.setValueAtTime(0.25, now + idx * 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 1.4);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+        gain.gain.setValueAtTime(0.08, now + idx * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.22);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + idx * 0.12);
-        osc.stop(now + idx * 0.12 + 1.4);
+        osc.start(now + idx * 0.045);
+        osc.stop(now + idx * 0.045 + 0.24);
       });
+    } else if (cueName === 'filter_tick') {
+      // Crisp subtle filter chip click
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1120, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.018);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.022);
     } else if (cueName === 'news_siren' || cueName === 'heavy_news_boom') {
       // 1. Deep cinematic sub-bass boom
       const subOsc = ctx.createOscillator();
@@ -1724,14 +1818,6 @@ function attachWebSocketEvents(onOpenHook) {
         return;
       }
       handleStateUpdate(msg);
-      return;
-    }
-
-    if (msg.type === 'REAL_NEWS_UPDATE') {
-      cachedRealNewsData = msg;
-      if (typeof renderRealNewsFeed === 'function') {
-        renderRealNewsFeed(msg);
-      }
       return;
     }
 
@@ -2833,6 +2919,7 @@ function onTraderSectorSelect(sec) {
   const sectorSelect = document.getElementById('traderSectorFilter');
   if (sectorSelect) sectorSelect.value = sec;
   renderTraderSectorChips();
+  if (typeof playInstitutionalSound === 'function') playInstitutionalSound('filter_tick');
   if (latestState && currentRole === 'TRADER') {
     renderTraderView(latestState);
   }
@@ -3491,6 +3578,9 @@ function renderTraderView(state) {
     }
   }
 
+  // Ensure sector chips and dropdown stay synced with enabled universe
+  renderTraderSectorChips();
+
   // Filter companies for Tab 1 Grid (Ensure disabled shares are never shown)
   let filteredCompanies = companies.filter((stock) => {
     if (stock.isEnabled === false) return false;
@@ -3522,7 +3612,7 @@ function renderTraderView(state) {
   if (filteredCompanies.length === 0) {
     grid.innerHTML = `
       <div class="luxury-card" style="grid-column: 1 / -1; padding: 48px 24px; text-align: center; color: var(--text-muted); border-radius: var(--radius-md);">
-        <div style="font-size: 36px; margin-bottom: 10px;">🔍</div>
+        <div style="margin-bottom: 10px;">${renderSvgIcon('search', 'tf-icon-muted', '36px')}</div>
         <h3 style="font-size: 18px; color: var(--text-forest); margin-bottom: 6px; font-weight: 800;">No stocks match your filters</h3>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">Try searching for another company or clear your sector/holdings filter.</p>
         <button onclick="clearTraderFilters()" class="btn btn-outline" style="padding: 7px 18px; font-size: 12px; font-weight: 700;">
@@ -3530,8 +3620,7 @@ function renderTraderView(state) {
         </button>
       </div>
     `;
-    return;
-  }
+  } else {
 
   grid.innerHTML = filteredCompanies.map((stock) => {
     const pctVal = stock.dayOpenPrice > 0 ? ((stock.currentPrice - stock.dayOpenPrice) / stock.dayOpenPrice) * 100 : 0;
@@ -3717,24 +3806,107 @@ function renderTraderView(state) {
       drawSmoothBezierSparkline(`traderCanvas_${stock.ticker}`, stock.history, stock.dayOpenPrice, isUp, false);
     }
   });
+  }
 
-  // Render Breaking News Feed
-  const newsList = document.getElementById('traderNewsList');
-  if (!gameState.newsHistory || gameState.newsHistory.length === 0) {
-    newsList.innerHTML = `<p style="font-size: 12px; color: var(--text-muted); font-style: italic; padding: 12px;">No market announcements released yet.</p>`;
-  } else {
-    newsList.innerHTML = gameState.newsHistory.map((n) => `
-      <div class="news-item">
-        <div class="news-meta">
-          <span>DAY ${n.day} &bull; 🕒 ${getNewsWireTime(n)}</span>
-          <span class="badge badge-champagne" style="font-size: 9px; padding: 1px 5px;">${n.type || 'BREAKING NEWS'}</span>
-        </div>
-        <div class="news-headline">${escapeHtml(n.headline || '')}</div>
-        <div class="news-explanation">${escapeHtml(n.simple_explanation || '')}</div>
-      </div>
-    `).join('');
+  // Render Breaking News Feed & Interactive History
+  renderTraderNewsHistory(state);
+}
+
+// -----------------------------------------------------------------------------
+// Interactive Trader News History & Search Controller
+// -----------------------------------------------------------------------------
+let currentTraderNewsDayFilter = 'ALL';
+let traderNewsSearchTerm = '';
+
+function onTraderNewsSearch(val) {
+  traderNewsSearchTerm = (val || '').trim().toLowerCase();
+  if (latestState && currentRole === 'TRADER') {
+    renderTraderNewsHistory(latestState);
   }
 }
+
+function onTraderNewsDaySelect(day) {
+  currentTraderNewsDayFilter = day;
+  if (typeof playInstitutionalSound === 'function') playInstitutionalSound('filter_tick');
+  if (latestState && currentRole === 'TRADER') {
+    renderTraderNewsHistory(latestState);
+  }
+}
+
+function renderTraderNewsHistory(state) {
+  const newsList = document.getElementById('traderNewsList');
+  if (!newsList) return;
+  const gs = (state && state.gameState) || {};
+  const rawHistory = Array.isArray(gs.newsHistory) ? gs.newsHistory : [];
+  const totalDays = gs.totalDays || 1;
+
+  // Render Day Tabs for Traders
+  const dayTabsContainer = document.getElementById('traderNewsDayTabs');
+  if (dayTabsContainer) {
+    let tabsHtml = `<button type="button" onclick="onTraderNewsDaySelect('ALL')" class="btn ${currentTraderNewsDayFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}" style="padding: 2px 8px; font-size: 10px; border-radius: var(--radius-sm);">All</button>`;
+    for (let d = 1; d <= totalDays; d++) {
+      const isActive = currentTraderNewsDayFilter === d || currentTraderNewsDayFilter === String(d);
+      tabsHtml += `<button type="button" onclick="onTraderNewsDaySelect(${d})" class="btn ${isActive ? 'btn-primary' : 'btn-outline'}" style="padding: 2px 8px; font-size: 10px; border-radius: var(--radius-sm);">Day ${d}</button>`;
+    }
+    dayTabsContainer.innerHTML = tabsHtml;
+  }
+
+  // Filter news
+  let filtered = rawHistory.map((item, origIndex) => ({ item, origIndex }));
+  if (currentTraderNewsDayFilter !== 'ALL') {
+    const targetDay = Number(currentTraderNewsDayFilter);
+    filtered = filtered.filter(({ item }) => (item.day || 1) === targetDay);
+  }
+
+  if (traderNewsSearchTerm) {
+    filtered = filtered.filter(({ item }) => {
+      const h = (item.headline || '').toLowerCase();
+      const exp = (item.simple_explanation || item.explanation || '').toLowerCase();
+      const sec = (item.sector || '').toLowerCase();
+      const t = (item.type || '').toLowerCase();
+      return h.includes(traderNewsSearchTerm) || exp.includes(traderNewsSearchTerm) || sec.includes(traderNewsSearchTerm) || t.includes(traderNewsSearchTerm);
+    });
+  }
+
+  if (filtered.length === 0) {
+    if (rawHistory.length === 0) {
+      newsList.innerHTML = `<p style="font-size: 12px; color: var(--text-muted); font-style: italic; padding: 12px;">No market announcements released yet.</p>`;
+    } else {
+      newsList.innerHTML = `<p style="font-size: 12px; color: var(--text-muted); font-style: italic; padding: 12px; text-align: center;">No news items match filter criteria.</p>`;
+    }
+    return;
+  }
+
+  // Display reverse chronological (newest first)
+  const displayItems = [...filtered].reverse();
+  newsList.innerHTML = displayItems.map(({ item: n, origIndex }) => {
+    const targetArg = n.event_id || n.id || origIndex;
+    const isBull = n.deltaPct > 0 || (n.sentiment === 'POSITIVE');
+    const isBear = n.deltaPct < 0 || (n.sentiment === 'NEGATIVE');
+    const badgeClass = isBull ? 'badge-news-good' : (isBear ? 'badge-news-bad' : 'badge-champagne');
+
+    return `
+      <div class="news-item" style="cursor: pointer;" onclick="openFullNewsModal('${escapeHtml(String(targetArg))}')">
+        <div class="news-meta">
+          <span>DAY ${n.day || 1} &bull; 🕒 ${getNewsWireTime(n)}</span>
+          <span class="badge ${badgeClass}" style="font-size: 9px; padding: 1px 5px;">${escapeHtml(n.type || 'BREAKING NEWS')}</span>
+        </div>
+        <div class="news-headline">${escapeHtml(n.headline || '')}</div>
+        <div class="news-explanation">${escapeHtml(n.simple_explanation || n.explanation || '')}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--subtle-border);">
+          <span style="font-size: 10px; color: var(--text-muted); font-weight: 600;">${renderSvgIcon('newspaper', '', '11px')} Verified Dispatch</span>
+          <button type="button" class="btn btn-outline" style="font-size: 10px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px;" onclick="event.stopPropagation(); openFullNewsModal('${escapeHtml(String(targetArg))}')">
+            ${renderSvgIcon('book', '', '11px')} Full Story
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.onTraderNewsSearch = onTraderNewsSearch;
+window.onTraderNewsDaySelect = onTraderNewsDaySelect;
+window.renderTraderNewsHistory = renderTraderNewsHistory;
 
 // Order Submission with Client-Side Anti-Spam Throttle
 let lastClientOrderSubmitTime = 0;
@@ -11233,9 +11405,7 @@ function dismissBreakingNewsBanner() {
 
 function openFullNewsModalFromBanner() {
   dismissBreakingNewsBanner();
-  if (currentBreakingNewsObj) {
-    showNewsFlashModal(currentBreakingNewsObj);
-  }
+  openFullNewsModal(currentBreakingNewsObj || lastActiveBannerNews);
 }
 
 function prepareFullNewsModal(news) {
@@ -11431,9 +11601,7 @@ function dismissTraderWireRibbon() {
 }
 
 function openFullNewsModalFromWire() {
-  if (lastActiveBannerNews && typeof openFullNewsModal === 'function') {
-    openFullNewsModal(lastActiveBannerNews);
-  }
+  openFullNewsModal(lastActiveBannerNews || currentBreakingNewsObj);
 }
 
 function filterTraderByNewsSector() {
@@ -11713,172 +11881,15 @@ document.addEventListener('visibilitychange', () => {
 // NEWS CONTROL CENTRE (HOST CONTROLLERS)
 // ==========================================
 
-let currentHostNewsSubTab = 'scheduled';
-let cachedRealNewsData = null;
-
-function switchHostNewsTab(tab) {
-  currentHostNewsSubTab = tab;
-  const btnSched = document.getElementById('btnNewsTabScheduled');
-  const btnReal = document.getElementById('btnNewsTabReal');
-  const schedContainer = document.getElementById('hostScheduledNewsContainer');
-  const realContainer = document.getElementById('hostRealNewsContainer');
-  const syncBar = document.getElementById('realNewsSyncBar');
-
-  if (btnSched) btnSched.className = tab === 'scheduled' ? 'btn btn-sage' : 'btn btn-outline';
-  if (btnReal) btnReal.className = tab === 'real' ? 'btn btn-sage' : 'btn btn-outline';
-
-  if (tab === 'scheduled') {
-    if (schedContainer) schedContainer.classList.remove('hidden');
-    if (realContainer) realContainer.classList.add('hidden');
-    if (syncBar) syncBar.classList.add('hidden');
-  } else {
-    if (schedContainer) schedContainer.classList.add('hidden');
-    if (realContainer) realContainer.classList.remove('hidden');
-    if (syncBar) syncBar.classList.remove('hidden');
-    loadRealNewsFeed();
-  }
-}
-window.switchHostNewsTab = switchHostNewsTab;
-
-async function loadRealNewsFeed(forceRefresh = false) {
-  const container = document.getElementById('hostRealNewsList');
-  const badgeEl = document.getElementById('realNewsFeedBadge');
-  if (badgeEl) badgeEl.textContent = '📡 Contacting Financial News Wire...';
-
-  try {
-    const url = forceRefresh ? '/api/real-news/sync' : '/api/real-news';
-    const method = forceRefresh ? 'POST' : 'GET';
-    const res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: forceRefresh ? JSON.stringify({ session_token: sessionToken }) : undefined
-    });
-    const data = await res.json();
-    cachedRealNewsData = data;
-    renderRealNewsFeed(data);
-  } catch (err) {
-    if (container) {
-      container.innerHTML = '<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--price-down);">Error fetching live news feed: ' + escapeHtml(err.message) + '</div>';
-    }
-  }
-}
-window.loadRealNewsFeed = loadRealNewsFeed;
-
-function renderRealNewsFeed(data) {
-  const container = document.getElementById('hostRealNewsList');
-  const badgeEl = document.getElementById('realNewsFeedBadge');
-  if (!data || !container) return;
-
-  const articles = data.articles || [];
-  const isOnline = data.isOnline !== false;
-  const isCached = !!data.isOfflineCached;
-  const lastSync = data.lastSyncFormatted || (data.cachedAt ? new Date(data.cachedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST' : 'Active');
-
-  if (badgeEl) {
-    badgeEl.className = isCached ? 'badge badge-champagne' : 'badge badge-active';
-    badgeEl.innerHTML = isCached
-      ? '💾 Cached Feed (' + (data.cacheAgeFormatted || 'Offline Mode') + ' • ' + articles.length + ' stories)'
-      : '🟢 Live Feed (' + lastSync + ' • ' + articles.length + ' stories)';
-  }
-
-  if (articles.length === 0) {
-    container.innerHTML = '<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No real-world financial articles found. Click "Sync Live News Now" to pull latest headlines.</div>';
-    return;
-  }
-
-  container.innerHTML = articles.map((a) => {
-    const isBull = a.sentiment === 'BULLISH';
-    const isBear = a.sentiment === 'BEARISH';
-    const sentColor = isBull ? 'var(--price-up)' : (isBear ? 'var(--price-down)' : '#6B7280');
-    const sentBg = isBull ? 'rgba(33, 134, 83, 0.1)' : (isBear ? 'rgba(220, 38, 38, 0.1)' : 'rgba(107, 114, 128, 0.1)');
-    const sentBorder = isBull ? 'rgba(33, 134, 83, 0.25)' : (isBear ? 'rgba(220, 38, 38, 0.25)' : 'rgba(107, 114, 128, 0.25)');
-    const target = a.matchedTicker || 'Broad Market';
-    const pubTime = a.publishedAtFormatted || (a.publishedAt ? new Date(a.publishedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST' : '');
-
-    return `
-      <div class="cream-panel" style="padding: 16px; border: 1px solid var(--champagne-accent); display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span class="badge badge-champagne" style="font-size: 10px; font-weight: 800;">${escapeHtml(a.source || 'Financial Wire')}</span>
-              <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">${pubTime}</span>
-            </div>
-            <span class="badge" style="background: ${sentBg}; color: ${sentColor}; border: 1px solid ${sentBorder}; font-weight: 800; font-size: 10px;">
-              ${isBull ? '▲ BULLISH' : (isBear ? '▼ BEARISH' : '● NEUTRAL')}
-            </span>
-          </div>
-
-          <h4 style="font-size: 14px; font-weight: 800; color: var(--text-forest); margin: 0 0 8px 0; line-height: 1.35;">
-            ${escapeHtml(a.title)}
-          </h4>
-          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.45; margin-bottom: 12px;">
-            ${escapeHtml(a.snippet || a.summary || '')}
-          </p>
-
-          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-            <span style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Mapped Target:</span>
-            <span class="stock-ticker-pill" style="font-size: 11px;">${escapeHtml(target)}</span>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 10px;">
-          <a href="${escapeHtml(a.url || '#')}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px; text-decoration: none;">
-            🔗 View Source
-          </a>
-          <button type="button" onclick="broadcastRealNewsArticle('${escapeHtml(a.id)}')" class="btn btn-primary" style="font-size: 11px; padding: 5px 12px;">
-            ⚡ Broadcast to Floor
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-window.renderRealNewsFeed = renderRealNewsFeed;
-
-function syncRealNewsNow() {
-  if (!ws || ws.readyState !== WebSocket.OPEN) {
-    loadRealNewsFeed(true);
-    return;
-  }
-  showOrderToast('🔄 Syncing live financial news from market feeds...', true);
-  ws.send(JSON.stringify({
-    action: 'HOST_SYNC_REAL_NEWS',
-    session_token: sessionToken
-  }));
-}
-window.syncRealNewsNow = syncRealNewsNow;
-
-function broadcastRealNewsArticle(articleId) {
-  if (!ws || !sessionToken) return;
-  const articles = (cachedRealNewsData && cachedRealNewsData.articles) || [];
-  const article = articles.find((a) => a.id === articleId);
-  if (!article) return;
-
-  const ticker = article.matchedTicker || 'RELIANCE';
-  const defaultShock = article.sentiment === 'BEARISH' ? -4.5 : 5.0;
-  const promptShock = prompt('Broadcast "' + article.title.slice(0, 40) + '..." as Breaking News Flash?\n\nEnter target price shock % for ' + ticker + ':', defaultShock);
-  if (promptShock === null) return;
-  const shockPct = parseFloat(promptShock) || defaultShock;
-
-  ws.send(JSON.stringify({
-    action: 'HOST_BROADCAST_REAL_NEWS',
-    session_token: sessionToken,
-    articleId,
-    article,
-    targetTicker: ticker,
-    shockPct,
-    durationSec: 45
-  }));
-  showOrderToast('⚡ Broadcasting real-world story to floor! Impacting ' + ticker + ' by ' + (shockPct > 0 ? '+' : '') + shockPct + '%', true);
-}
-window.broadcastRealNewsArticle = broadcastRealNewsArticle;
-
 let currentHostNewsDayFilter = 'ALL';
 let hostNewsLiveTickerHandle = null;
 
 function filterHostNewsDay(day) {
   currentHostNewsDayFilter = day;
-  ['ALL', 1, 2, 3].forEach((d) => {
+  const totalDays = (latestState && latestState.gameState && latestState.gameState.totalDays) || 3;
+  const allDays = ['ALL'];
+  for (let d = 1; d <= Math.max(3, totalDays); d++) allDays.push(d);
+  allDays.forEach((d) => {
     const btn = document.getElementById(`newsDayFilter_${d}`);
     if (btn) {
       if (String(d) === String(day)) {
@@ -12154,7 +12165,9 @@ function renderHostNews(state) {
             <span style="display: inline-flex; align-items: center; gap: 5px;">
               <span class="dot-pulse-green"></span> 🔒 Rigid Schedule Automated
             </span>
-            <span style="font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);">Auto-Trigger Wire</span>
+            <button type="button" class="btn btn-outline" style="font-size: 10.5px; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px;" onclick="openFullNewsModal('${ev.event_id || ev.id}')">
+              ${renderSvgIcon('book', '', '11px')} Full Story
+            </button>
           </div>
         </div>
       </div>
@@ -13965,6 +13978,9 @@ function applyActionContractLock(button, processingText = 'Processing...') {
   if (button.disabled) return false;
 
   button.disabled = true;
+  if (!button.dataset.originalHtml && button.innerHTML) {
+    button.dataset.originalHtml = button.innerHTML;
+  }
   if (!button.dataset.originalText) {
     button.dataset.originalText = button.textContent;
   }
@@ -13992,7 +14008,9 @@ function releaseActionContractLock(button) {
     inFlightActionButtons.delete(button);
   }
   button.disabled = false;
-  if (button.dataset.originalText) {
+  if (button.dataset.originalHtml) {
+    button.innerHTML = button.dataset.originalHtml;
+  } else if (button.dataset.originalText) {
     button.textContent = button.dataset.originalText;
   }
 }
@@ -14006,7 +14024,9 @@ function releaseAllActionLocks() {
   for (const [btn, timer] of inFlightActionButtons.entries()) {
     clearTimeout(timer);
     btn.disabled = false;
-    if (btn.dataset.originalText) {
+    if (btn.dataset.originalHtml) {
+      btn.innerHTML = btn.dataset.originalHtml;
+    } else if (btn.dataset.originalText) {
       btn.textContent = btn.dataset.originalText;
     }
   }
@@ -14032,10 +14052,36 @@ if (typeof window !== 'undefined') {
 // -----------------------------------------------------------------------------
 // Interactive Institutional News Reader Modal (#fullNewsModal)
 // -----------------------------------------------------------------------------
-function openFullNewsStory(newsIdx) {
-  if (!latestState || !latestState.gameState || !latestState.gameState.newsHistory) return;
-  const news = latestState.gameState.newsHistory[newsIdx];
-  if (!news) return;
+function openFullNewsModal(target) {
+  let news = null;
+  const history = (latestState && latestState.gameState && Array.isArray(latestState.gameState.newsHistory))
+    ? latestState.gameState.newsHistory : [];
+
+  if (target && typeof target === 'object') {
+    news = target;
+  } else if (typeof target === 'number') {
+    news = history[target];
+  } else if (typeof target === 'string') {
+    news = history.find(n => (n.event_id === target || n.id === target));
+    if (!news && latestState && Array.isArray(latestState.allScheduledNews)) {
+      news = latestState.allScheduledNews.find(n => (n.event_id === target || n.id === target));
+    }
+    if (!news && latestState && Array.isArray(latestState.newsEvents)) {
+      news = latestState.newsEvents.find(n => (n.event_id === target || n.id === target));
+    }
+    if (!news && /^\d+$/.test(target)) {
+      news = history[parseInt(target, 10)];
+    }
+  }
+
+  if (!news) news = lastActiveBannerNews || currentBreakingNewsObj;
+  if (!news && history.length > 0) news = history[0];
+  if (!news) {
+    if (typeof showOrderToast === 'function') {
+      showOrderToast('No news announcement available to display.', false);
+    }
+    return;
+  }
 
   const modal = document.getElementById('fullNewsModal');
   if (!modal) return;
@@ -14044,28 +14090,73 @@ function openFullNewsStory(newsIdx) {
   if (headlineEl) headlineEl.textContent = news.headline || 'Market Announcement';
 
   const expEl = document.getElementById('fullNewsExplanation');
-  if (expEl) expEl.textContent = news.simple_explanation || news.explanation || 'Market conditions are developing in response to macroeconomic shifts.';
+  const fullText = news.simple_explanation || news.explanation || news.summary || 'Market conditions are developing in response to macroeconomic shifts.';
+  if (expEl) expEl.textContent = fullText;
 
   const catEl = document.getElementById('fullNewsCategory');
-  if (catEl) catEl.textContent = news.type || news.category || 'SECTOR NEWS';
+  if (catEl) catEl.textContent = (news.type || news.category || 'SECTOR NEWS').toUpperCase();
 
   const timeEl = document.getElementById('fullNewsTime');
   if (timeEl) timeEl.textContent = `DAY ${news.day || 1} • ${getNewsWireTime(news)}`;
 
-  let affectedText = 'Market-wide equities and general investor sentiment';
-  if (news.impacts) {
-    const tickers = Object.keys(news.impacts).filter((k) => k !== 'GLOBAL_WEIGHTED');
-    if (tickers.length > 0) affectedText = tickers.join(', ');
-  } else if (news.affectedTickers && news.affectedTickers.length > 0) {
-    affectedText = news.affectedTickers.join(', ');
-  } else if (news.category) {
-    affectedText = `${news.category} Sector`;
+  const badgeEl = document.getElementById('fullNewsBadge');
+  if (badgeEl) {
+    const isBull = news.deltaPct > 0 || (news.sentiment === 'POSITIVE');
+    const isBear = news.deltaPct < 0 || (news.sentiment === 'NEGATIVE');
+    badgeEl.textContent = isBull ? 'BULLISH CATALYST' : (isBear ? 'MARKET RISK DISPATCH' : 'SPECIAL DISPATCH');
+    badgeEl.className = isBull ? 'badge badge-news-good' : (isBear ? 'badge badge-news-bad' : 'badge badge-champagne');
   }
+
+  const sourceEl = document.getElementById('fullNewsSource');
+  if (sourceEl) {
+    if (news.source) {
+      sourceEl.innerHTML = `<span>Source: <strong>${escapeHtml(news.source)}</strong></span>` +
+        (news.url ? ` • <a href="${escapeHtml(news.url)}" target="_blank" rel="noopener" style="color:var(--bull-sage); font-weight:700; text-decoration:underline;">Original Wire Report ↗</a>` : '');
+      sourceEl.style.display = 'block';
+    } else {
+      sourceEl.innerHTML = '<span>Source: <strong>Official Market Surveillance &amp; Exchange News Wire</strong></span>';
+      sourceEl.style.display = 'block';
+    }
+  }
+
   const affTextEl = document.getElementById('fullNewsAffectedText');
-  if (affTextEl) affTextEl.textContent = affectedText;
+  const impactListEl = document.getElementById('fullNewsImpactList');
+  let affectedList = [];
+  if (news.impacts && typeof news.impacts === 'object') {
+    affectedList = Object.keys(news.impacts).filter(k => k !== 'GLOBAL_WEIGHTED');
+  } else if (Array.isArray(news.affectedTickers)) {
+    affectedList = news.affectedTickers;
+  } else if (news.ticker) {
+    affectedList = [news.ticker];
+  }
+
+  if (affTextEl) {
+    affTextEl.textContent = affectedList.length > 0 ? affectedList.join(', ') : (news.sector || 'Broad Market Equities');
+  }
+
+  if (impactListEl) {
+    if (news.impacts && typeof news.impacts === 'object' && Object.keys(news.impacts).length > 0) {
+      impactListEl.innerHTML = Object.entries(news.impacts).map(([ticker, val]) => {
+        const delta = typeof val === 'object' && val !== null ? (val.delta_pct || 0) : (Number(val) || 0);
+        const isUp = delta >= 0;
+        return `<span class="badge ${isUp ? 'badge-news-good' : 'badge-news-bad'}" style="font-family:var(--font-mono); font-size:11px; font-weight:800; padding:3px 8px;">
+          ${escapeHtml(ticker)} ${isUp ? '+' : ''}${delta.toFixed(1)}%
+        </span>`;
+      }).join(' ');
+      impactListEl.style.display = 'flex';
+    } else {
+      impactListEl.innerHTML = '';
+      impactListEl.style.display = 'none';
+    }
+  }
 
   modal.classList.remove('hidden');
   document.body.classList.add('modal-open');
+  if (typeof playInstitutionalSound === 'function') playInstitutionalSound('news_open');
+}
+
+function openFullNewsStory(newsIdx) {
+  openFullNewsModal(newsIdx);
 }
 
 function closeFullNewsModal() {
@@ -14074,8 +14165,11 @@ function closeFullNewsModal() {
   document.body.classList.remove('modal-open');
 }
 
-window.openFullNewsStory = openFullNewsStory;
+window.openFullNewsModal = openFullNewsModal;
+window.openFullNewsStory = openFullNewsModal;
 window.closeFullNewsModal = closeFullNewsModal;
+window.openFullNewsModalFromBanner = openFullNewsModalFromBanner;
+window.openFullNewsModalFromWire = openFullNewsModalFromWire;
 
 
 // ==========================================================================
