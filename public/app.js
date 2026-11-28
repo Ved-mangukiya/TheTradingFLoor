@@ -739,6 +739,12 @@ let sessionToken = sessionStorage.getItem('ttf_session_token') || null;
 let currentRole = null;
 let isLoggedIn = false;
 let latestState = null;
+if (typeof window !== 'undefined') {
+  window.clearSensitiveAppState = function () {
+    latestState = null;
+    if (Array.isArray(teamEquityHistory)) teamEquityHistory.length = 0;
+  };
+}
 let flashTimerHandle = null;
 let currentSelectedTickerForChart = null;
 
@@ -1732,6 +1738,7 @@ function attachWebSocketEvents(onOpenHook) {
       case 'DAY_TRANSITION':
       case 'DAY_STARTED':
         releaseActionLockById('btnExecuteStartNextDay');
+        releaseActionLockById('btnExecuteStartNextDayNow');
         break;
       case 'DAY_ADDED':
       case 'EVENT_DAYS_UPDATED':
@@ -1823,9 +1830,6 @@ function attachWebSocketEvents(onOpenHook) {
 
     if (msg.type === 'NEWS_FLASH') {
       if (!isLoggedIn || currentRole === null) return;
-      playInstitutionalSound('heavy_news_boom');
-      // Open the BIG Center-Screen Breaking News Modal immediately with full details!
-      openBigBreakingNewsModal(msg.news);
       const newsObj = msg.news || {};
       window.__activeNewsCategory = newsObj.type || newsObj.phase || 'SECTOR';
       const evId = newsObj.event_id || newsObj.id || newsObj.headline;
@@ -3220,7 +3224,8 @@ function renderTraderView(state) {
 
       if (portfolio) {
         if (netWorthEl) netWorthEl.textContent = formatINR(portfolio.netWorth);
-        const dayPnl = portfolio.netWorth - (portfolio.startingCash || gameState.startingCash || 500000);
+        const dayBaseline = portfolio.dayOpeningPortfolioValue ?? portfolio.startingCash ?? gameState.startingCash ?? 500000;
+        const dayPnl = portfolio.netWorth - dayBaseline;
         if (pnlEl) {
           pnlEl.textContent = `${dayPnl >= 0 ? '+' : ''}${formatINR(dayPnl)}`;
           pnlEl.className = dayPnl >= 0 ? 'price-up' : 'price-down';
@@ -4630,22 +4635,25 @@ function openLiquidateModal() {
 
   tbody.innerHTML = heldStocks.map((stock) => {
     const qty = p.holdings[stock.ticker] || 0;
-    const gross = qty * stock.currentPrice;
-    const fee = (gross * feeBps) / 10000;
-    const net = gross - fee;
-    totalEstNet += net;
-    totalEstFee += fee;
+    const isBlocked = stock.isEnabled === false || (stock.isHalted && stock.haltDirection !== 'UPPER');
+    const gross = +(qty * stock.currentPrice).toFixed(2);
+    const fee = +((gross * feeBps) / 10000).toFixed(2);
+    const net = +(gross - fee).toFixed(2);
+    if (!isBlocked) {
+      totalEstNet = +(totalEstNet + net).toFixed(2);
+      totalEstFee = +(totalEstFee + fee).toFixed(2);
+    }
 
     return `
-      <tr style="border-bottom: 1px solid var(--subtle-border);">
+      <tr style="border-bottom: 1px solid var(--subtle-border); ${isBlocked ? 'opacity: 0.6;' : ''}">
         <td style="padding: 6px;">
           <strong>${stock.ticker}</strong>
-          ${stock.isHalted ? '<span class="badge badge-paused" style="font-size: 9px; margin-left: 4px;">HALTED</span>' : ''}
+          ${isBlocked ? `<span class="badge badge-paused" style="font-size: 9px; margin-left: 4px;">SKIPPED (${stock.isEnabled === false ? 'DISABLED' : (stock.haltDirection || 'HALTED')})</span>` : (stock.isHalted ? '<span class="badge badge-active" style="font-size: 9px; margin-left: 4px;">UPPER SELL OK</span>' : '')}
         </td>
         <td style="padding: 6px; font-weight: 700;">${qty}</td>
         <td style="padding: 6px;">₹${stock.currentPrice.toFixed(2)}</td>
-        <td style="padding: 6px; text-align: right; font-weight: 700; color: var(--price-up);">
-          ₹${net.toFixed(2)}
+        <td style="padding: 6px; text-align: right; font-weight: 700; color: ${isBlocked ? 'var(--text-muted)' : 'var(--price-up)'};">
+          ${isBlocked ? 'Skipped' : '₹' + net.toFixed(2)}
         </td>
       </tr>
     `;
@@ -7102,7 +7110,7 @@ function calculateClientIndices(companiesList) {
     calcSub('AUTO_TF', 'TTF AUTO (Mobility)', 'AUTOMOBILE', 22000, ['TATAMOTORS', 'MARUTI', 'M&M', 'APEXAUTO', 'VELOCAR']),
     calcSub('ENERGY_TF', 'TTF ENERGY & POWER', 'ENERGY & POWER', 18000, ['RELIANCE', 'NTPC', 'POWERGRID', 'ADANIGREEN']),
     calcSub('METALS_TF', 'TTF METALS & INFRA', 'METALS & INFRA', 12000, ['LT', 'TATASTEEL', 'JSWSTEEL']),
-    calcSub('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN'])
+    calcSub('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN', 'AIRTEL'])
   ].filter(Boolean);
 }
 
@@ -10182,6 +10190,12 @@ function syncHostProgressiveDisclosure(gs) {
     } else if (gs.status === 'STANDBY') {
       guideDirective.innerHTML = '👉 <span><strong>STEP 2:</strong> Floor is armed & ready! When participants are ready, click <strong>"▶ Start Day ' + day + ' (3-2-1)"</strong>.</span>';
       guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
+    } else if (gs.status === 'SCHEDULED') {
+      guideDirective.innerHTML = '⏱️ <span><strong>EVENT SCHEDULED:</strong> Countdown timer armed. Floor opens automatically at scheduled start time (or click <strong>"▶ Start Now"</strong>).</span>';
+      guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
+    } else if (gs.isConcluded || gs.status === 'CHAMPIONSHIP_CONCLUDED' || gs.status === 'WINNER_ANNOUNCEMENT') {
+      guideDirective.innerHTML = '🏆 <span><strong>CHAMPIONSHIP CONCLUDED:</strong> Final results locked! Use <strong>"Stage Winner Presentation"</strong> or export audited reports.</span>';
+      guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
     } else if (gs.status === 'COUNTDOWN') {
       guideDirective.innerHTML = '🔔 <span>Resuming in 3-2-1... Market opening bell is sounding!</span>';
       guideDirective.style.background = '#ECFDF5'; guideDirective.style.borderColor = '#A7F3D0'; guideDirective.style.color = '#065F46';
@@ -12705,24 +12719,25 @@ function generateClientSnapshotFromLeaderboard(state) {
   const lb = state.leaderboard || [];
   const startCash = (state.gameState && state.gameState.startingCash) || 500000;
   const rankings = lb.map((t, idx) => {
+    const teamStartCash = t.startingCash ?? startCash;
     const cash = t.cash !== undefined ? t.cash : 0;
     const holdingsVal = t.holdingsValue !== undefined ? t.holdingsValue : 0;
     const netWorth = t.netWorth !== undefined ? t.netWorth : (cash + holdingsVal);
-    const pnl = netWorth - startCash;
-    const retPct = startCash > 0 ? (pnl / startCash) * 100 : 0;
+    const pnl = t.totalPnl !== undefined ? t.totalPnl : +(netWorth - teamStartCash).toFixed(2);
+    const retPct = t.pnlPct !== undefined ? t.pnlPct : (teamStartCash > 0 ? +((pnl / teamStartCash) * 100).toFixed(2) : 0);
     return {
       rank: idx + 1,
       teamId: t.id || t.username,
       teamName: t.name,
       members: t.members || '',
-      startingCash: startCash,
+      startingCash: teamStartCash,
       cash: cash,
       holdingsValue: holdingsVal,
       totalPortfolioValue: netWorth,
       netProfitLoss: pnl,
       returnPct: retPct,
       tradeCount: t.tradeCount || 0,
-      brokerageFees: t.brokerageFees || 0,
+      brokerageFees: t.totalFeesPaid ?? t.brokerageFees ?? 0,
       summaryReview: pnl > 0 ? 'Profitable Equity Growth' : 'Capital Preservation'
     };
   });

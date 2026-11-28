@@ -80,7 +80,8 @@ function waitForWs(ws, predicate, timeoutMs = 6000, label = 'message') {
     }
     const timer = setTimeout(() => {
       ws.off('message', onMsg);
-      reject(new Error(`Timeout (${timeoutMs}ms) waiting for ${label}`));
+      const got = ws.inbox.slice(startIdx).map((m) => m.type).join(', ') || 'none';
+      reject(new Error(`Timeout (${timeoutMs}ms) waiting for ${label} (received: ${got})`));
     }, timeoutMs);
 
     /** @param {WebSocket.RawData} raw */
@@ -145,6 +146,7 @@ async function runUnifiedMasterFlow() {
       env: { ...process.env, PORT: String(TEST_PORT) },
       stdio: ['ignore', 'pipe', 'pipe']
     });
+    serverProcess.stderr.on('data', (d) => process.stderr.write('[SRV STDERR] ' + d.toString()));
 
     // Wait for /api/health to respond 200
     let booted = false;

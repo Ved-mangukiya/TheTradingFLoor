@@ -30,10 +30,10 @@ function calculateLeaderboard(teams, companies) {
         unrealizedPnl += qty * (c.currentPrice - cost);
       }
     });
-    const startingCash = t.startingCash || 500000;
+    const startingCash = t.startingCash ?? 500000;
     const netWorth = +(t.cash + holdingsValue).toFixed(2);
-    const pnlPct = +(((netWorth - startingCash) / startingCash) * 100).toFixed(2);
     const totalPnl = +(netWorth - startingCash).toFixed(2);
+    const pnlPct = startingCash > 0 ? +(((netWorth - startingCash) / startingCash) * 100).toFixed(2) : 0;
 
     return {
       id: t.id,
@@ -216,12 +216,32 @@ function calculateTeamSectorAllocations(teams, companies) {
       }
     });
 
-    const totalPortfolio = Math.max(1, cash + totalHoldingsVal);
-    const cashPct = +((cash / totalPortfolio) * 100).toFixed(1);
+    const rawTotal = cash + totalHoldingsVal;
+    let cashPct = 0;
     const sectorPcts = {};
-    Object.keys(sectorValues).forEach((sec) => {
-      sectorPcts[sec] = +((sectorValues[sec] / totalPortfolio) * 100).toFixed(1);
-    });
+    if (rawTotal > 0) {
+      // Largest-remainder (Hamilton) rounding to 1 decimal place so cash + sectors sum to 100.0%
+      const entries = [{ key: '__CASH__', exact: (cash / rawTotal) * 1000 }];
+      Object.keys(sectorValues).forEach((sec) => {
+        entries.push({ key: sec, exact: (sectorValues[sec] / rawTotal) * 1000 });
+      });
+      let sumTenths = 0;
+      entries.forEach((e) => {
+        e.floor = Math.floor(e.exact);
+        e.rem = e.exact - e.floor;
+        sumTenths += e.floor;
+      });
+      const deficit = 1000 - sumTenths;
+      if (deficit > 0) {
+        [...entries].sort((a, b) => b.rem - a.rem).slice(0, deficit).forEach((e) => {
+          e.floor += 1;
+        });
+      }
+      entries.forEach((e) => {
+        if (e.key === '__CASH__') cashPct = +(e.floor / 10).toFixed(1);
+        else sectorPcts[e.key] = +(e.floor / 10).toFixed(1);
+      });
+    }
 
     // Sort sectors by percentage descending
     const sortedSectors = Object.entries(sectorPcts)

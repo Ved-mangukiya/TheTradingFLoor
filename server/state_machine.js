@@ -268,6 +268,39 @@ function validateActionEligibility(gs, action) {
       }
       return { allowed: true };
 
+    case 'HOST_CANCEL_SCHEDULE':
+      if (status !== 'SCHEDULED') {
+        return {
+          allowed: false,
+          reason: `Cannot cancel schedule: Event is currently in ${formatStatusLabel(status)} (not SCHEDULED).`
+        };
+      }
+      return { allowed: true };
+
+    case 'HOST_EMERGENCY_STOP':
+      if (!isConfigReady || gs.isConcluded || status === 'DAY_COMPLETED') {
+        return {
+          allowed: false,
+          reason: `Cannot trigger Emergency Stop while event is in ${formatStatusLabel(status)}.`
+        };
+      }
+      return { allowed: true };
+
+    case 'HOST_ADD_DAY':
+      if (!isConfigReady) {
+        return {
+          allowed: false,
+          reason: 'Cannot add extra day: Complete and lock event setup first.'
+        };
+      }
+      if (gs.isConcluded) {
+        return {
+          allowed: false,
+          reason: 'Cannot add extra day: Championship is already concluded.'
+        };
+      }
+      return { allowed: true };
+
     case 'HOST_TRIGGER_NEWS':
     case 'HOST_PUBLISH_NEWS_NOW':
     case 'HOST_CREATE_CUSTOM_NEWS':

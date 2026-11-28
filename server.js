@@ -420,10 +420,14 @@ function saveUniverseToDisk() {
 }
 
 let isSavingLiveState = false;
+let pendingForceSave = false;
 async function saveLiveGameState(force = false) {
   if (activeScenarioMode === 'test' || process.env.NODE_ENV === 'test') return;
   if (!force && !isStateDirty) return;
-  if (isSavingLiveState) return;
+  if (isSavingLiveState) {
+    if (force) pendingForceSave = true;
+    return;
+  }
   isSavingLiveState = true;
   isStateDirty = false;
   try {
@@ -454,11 +458,18 @@ async function saveLiveGameState(force = false) {
     console.error('[LIVE STATE SAVE ERROR]', err.message);
   } finally {
     isSavingLiveState = false;
+    if (pendingForceSave) {
+      pendingForceSave = false;
+      saveLiveGameState(true);
+    }
   }
 }
 
 function createCheckpoint(label = 'manual') {
   try {
+    if (activeScenarioMode === 'test' || process.env.NODE_ENV === 'test') {
+      return { filename: 'test_checkpoint_skipped.json', fullPath: null, snapshot: null };
+    }
     const traderUsers = {};
     Object.keys(USERS).forEach((k) => {
       if (USERS[k].role === 'TRADER') traderUsers[k] = USERS[k];
@@ -561,9 +572,9 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
     }
     gameState.activeCountdown = null;
     
-    // Preserve legitimate lifecycle states like DAY_COMPLETED, SETUP, STANDBY, CHAMPIONSHIP_CONCLUDED
-    // Only force pause if state was actively trading (LIVE) to ensure safe recovery
-    const legitimateStoppedStates = ['SETUP', 'STANDBY', 'DAY_COMPLETED', 'CHAMPIONSHIP_CONCLUDED', 'FINAL_ANALYSIS', 'EMERGENCY_STOP'];
+    // Preserve legitimate lifecycle states like DAY_COMPLETED, SETUP, STANDBY, CHAMPIONSHIP_CONCLUDED, RESET, SCHEDULED, WINNER_ANNOUNCEMENT
+    // Only force pause if state was actively trading (LIVE / COUNTDOWN) to ensure safe recovery
+    const legitimateStoppedStates = ['SETUP', 'STANDBY', 'SCHEDULED', 'DAY_COMPLETED', 'CHAMPIONSHIP_CONCLUDED', 'WINNER_ANNOUNCEMENT', 'FINAL_ANALYSIS', 'EMERGENCY_STOP', 'RESET'];
     if (!legitimateStoppedStates.includes(gameState.status)) {
       gameState.status = 'PAUSED';
       gameState.pauseMode = 'RECOVERY';
@@ -847,14 +858,39 @@ function applyStockTransition(stock, shockPct, durationSec, newsHeadline = null)
   const targetPrice = +(startPrice * (1 + shockPct / 100)).toFixed(2);
   if (durationSec === 0) {
     stock.activeTransitions = [];
-    stock.currentPrice = targetPrice;
+    const minP = stock.min_price || 1;
+    const maxP = stock.max_price || 500000;
+    stock.currentPrice = Math.max(minP, Math.min(maxP, targetPrice));
     const upperLimit = +(stock.dayOpenPrice * (1 + gameState.circuitBreakerPercent / 100)).toFixed(2);
     const lowerLimit = +(stock.dayOpenPrice * (1 - gameState.circuitBreakerPercent / 100)).toFixed(2);
-    if (stock.currentPrice >= upperLimit && !stock.isHalted) {
-      triggerCircuitBreaker(stock, 'UPPER');
-    } else if (stock.currentPrice <= lowerLimit && !stock.isHalted) {
-      triggerCircuitBreaker(stock, 'LOWER');
+    const curPaise = Math.round(stock.currentPrice * 100);
+    const isCooldown = stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch;
+    if (isCooldown) {
+      if (curPaise >= Math.round(upperLimit * 100)) stock.currentPrice = +(upperLimit - 0.10).toFixed(2);
+      else if (curPaise <= Math.round(lowerLimit * 100)) stock.currentPrice = +(lowerLimit + 0.10).toFixed(2);
+    } else {
+      if (curPaise >= Math.round(upperLimit * 100) && !stock.isHalted) {
+        triggerCircuitBreaker(stock, 'UPPER');
+      } else if (curPaise <= Math.round(lowerLimit * 100) && !stock.isHalted) {
+        triggerCircuitBreaker(stock, 'LOWER');
+      }
     }
+    if (stock.currentPrice > stock.dayHigh) stock.dayHigh = stock.currentPrice;
+    if (stock.currentPrice < stock.dayLow) stock.dayLow = stock.currentPrice;
+    if (stock.week52High && stock.currentPrice > stock.week52High) {
+      stock.week52High = stock.currentPrice;
+      if (!stock.fundamentals) stock.fundamentals = {};
+      stock.fundamentals.high_52w = stock.currentPrice;
+      stock.isNew52WHigh = true;
+      stock.isNew52WLow = false;
+    } else if (stock.week52Low && stock.currentPrice < stock.week52Low) {
+      stock.week52Low = stock.currentPrice;
+      if (!stock.fundamentals) stock.fundamentals = {};
+      stock.fundamentals.low_52w = stock.currentPrice;
+      stock.isNew52WLow = true;
+      stock.isNew52WHigh = false;
+    }
+    recordStockHistoryPoint(stock);
     return;
   }
   const durSec = Math.max(1, durationSec !== undefined ? durationSec : 45);
@@ -1390,6 +1426,11 @@ function recalculateNewsScheduleForDuration(newDurationSeconds) {
 
   Object.values(eventsByDay).forEach((dayEvents) => {
     dayEvents.sort((a, b) => (a.trigger_second || 0) - (b.trigger_second || 0));
+    const maxAllowed = Math.max(15, newDurationSeconds - readingSec - 15);
+    const minStart = Math.min(20, Math.floor(maxAllowed * 0.1));
+    const adaptiveStep = dayEvents.length > 1
+      ? Math.max(5, Math.min(minSeparationSec, Math.floor((maxAllowed - minStart) / (dayEvents.length - 1))))
+      : minSeparationSec;
     let lastTrigger = 0;
 
     dayEvents.forEach((ev, idx) => {
@@ -1403,15 +1444,16 @@ function recalculateNewsScheduleForDuration(newDurationSeconds) {
       // Proportional ratio formula: t_i = round(D * p_i)
       let targetSec = Math.round(newDurationSeconds * p_i);
 
-      // Enforce minimum separation constraint (>= 60s from prior news)
-      if (idx > 0 && targetSec < lastTrigger + minSeparationSec) {
-        targetSec = lastTrigger + minSeparationSec;
+      // Enforce separation constraint (adaptive when short duration compresses events)
+      if (idx > 0 && targetSec < lastTrigger + adaptiveStep) {
+        targetSec = lastTrigger + adaptiveStep;
       }
 
-      // Bound within session end
-      const maxAllowed = Math.max(minSeparationSec, newDurationSeconds - readingSec - 25);
-      if (targetSec > maxAllowed) {
-        targetSec = maxAllowed;
+      // Reserve headroom for trailing events so none collide at maxAllowed
+      const remainingEvents = dayEvents.length - 1 - idx;
+      const itemCap = Math.max(minStart, maxAllowed - remainingEvents * adaptiveStep);
+      if (targetSec > itemCap) {
+        targetSec = itemCap;
       }
 
       ev.trigger_second = targetSec;
@@ -1479,9 +1521,14 @@ function applyNewsImpactsToStocks(eventObj) {
     const durationSec = impacts.GLOBAL_WEIGHTED.duration_sec || 45;
 
     companies.forEach((stock) => {
-      if (!stock.isEnabled || stock.isHalted) return;
+      if (!stock.isEnabled) return;
       const betaSensitivity = 1 + ((stock.beta || 1.0) - 1) * 0.5;
       const shockPct = +(basePct * betaSensitivity).toFixed(2);
+      if (stock.isHalted) {
+        if (stock.haltDirection === 'UPPER' && shockPct < 0) releaseCircuitBreaker(stock);
+        else if (stock.haltDirection === 'LOWER' && shockPct > 0) releaseCircuitBreaker(stock);
+        else return;
+      }
       applyStockTransition(stock, shockPct, durationSec, headline);
     });
   } else {
@@ -1507,10 +1554,15 @@ function applyNewsImpactsToStocks(eventObj) {
       const targetSector = key.replace('SECTOR_', '').toLowerCase();
       const { delta_pct, duration_sec } = impacts[key];
       companies.forEach((stock) => {
-        if (!stock.isEnabled || stock.isHalted) return;
+        if (!stock.isEnabled) return;
         if (stock.sector && stock.sector.toLowerCase().includes(targetSector)) {
           const betaSensitivity = 1 + ((stock.beta || 1.0) - 1) * 0.5;
           const sectorShock = +(delta_pct * betaSensitivity * oppMult).toFixed(2);
+          if (stock.isHalted) {
+            if (stock.haltDirection === 'UPPER' && sectorShock < 0) releaseCircuitBreaker(stock);
+            else if (stock.haltDirection === 'LOWER' && sectorShock > 0) releaseCircuitBreaker(stock);
+            else return;
+          }
           applyStockTransition(stock, sectorShock, duration_sec, headline);
         }
       });
@@ -1616,12 +1668,13 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
 
   broadcastAudioCue('heavy_news_boom', 'news', { headline: eventObj.headline, event_id: eventObj.event_id, newsCategory: eventObj.type || eventObj.phase || 'SECTOR' });
 
-  // Confidentiality: Broadcast private impacts only to HOST; authenticated non-host sockets receive neutral text only
+  // Confidentiality: Broadcast private impacts only to HOST; authenticated non-host sockets receive neutral text only (suppressed during Blackout)
+  const isBlackout = gameState.pauseMode === 'BLACKOUT' || gameState.pauseMode === 'EMERGENCY_HALT';
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN && client.session) {
       if (client.session.role === 'HOST') {
         client.send(JSON.stringify({ type: 'NEWS_FLASH', news: newsRecord }));
-      } else {
+      } else if (!isBlackout) {
         const publicNews = { ...newsRecord };
         delete publicNews.impacts;
         client.send(JSON.stringify({ type: 'NEWS_FLASH', news: publicNews }));
@@ -1708,11 +1761,10 @@ function concludeCurrentDay(isAutoClose = false) {
 
   const dailyRankings = standings.map((item) => {
     const t = teams[item.id] || {};
-    const startingCash = t.startingCash || gameState.startingCash || 500000;
+    const startingCash = t.startingCash ?? gameState.startingCash ?? 500000;
     const currentPortfolioValue = item.netWorth;
-    const prevClosingValue = prevSnapshot
-      ? (prevSnapshot.rankings.find((r) => r.teamId === item.id)?.closingPortfolioValue || t.dayOpeningPortfolioValue || startingCash)
-      : (t.dayOpeningPortfolioValue || startingCash);
+    const prevSnapshotEntry = prevSnapshot ? prevSnapshot.rankings.find((r) => r.teamId === item.id) : null;
+    const prevClosingValue = prevSnapshotEntry?.closingPortfolioValue ?? t.dayOpeningPortfolioValue ?? startingCash;
 
     const dailyPnl = +(currentPortfolioValue - prevClosingValue).toFixed(2);
     const dailyReturnPct = prevClosingValue > 0 ? +(((currentPortfolioValue - prevClosingValue) / prevClosingValue) * 100).toFixed(2) : 0;
@@ -1753,7 +1805,8 @@ function concludeCurrentDay(isAutoClose = false) {
     if (b.dailyPnl !== a.dailyPnl) return b.dailyPnl - a.dailyPnl;
     if (b.dailyReturnPct !== a.dailyReturnPct) return b.dailyReturnPct - a.dailyReturnPct;
     if (b.cash !== a.cash) return b.cash - a.cash;
-    return a.tradeCount - b.tradeCount;
+    if (a.tradeCount !== b.tradeCount) return a.tradeCount - b.tradeCount;
+    return (a.id || '').localeCompare(b.id || '');
   });
 
   // Assign authoritative Day rank and compute daily rank deltas
@@ -2012,15 +2065,7 @@ function restartEngineInterval() {
           });
         });
 
-        // Bounded trajectory tracking: update high/lows and history, bypassing random drift
-        if (stock.currentPrice > stock.dayHigh) stock.dayHigh = stock.currentPrice;
-        if (stock.currentPrice < stock.dayLow) stock.dayLow = stock.currentPrice;
-        if (!stock.week52High || isNaN(stock.week52High)) stock.week52High = +(stock.base_price * 1.25).toFixed(2);
-        if (!stock.week52Low || isNaN(stock.week52Low)) stock.week52Low = +(stock.base_price * 0.75).toFixed(2);
-        if (stock.currentPrice > stock.week52High) stock.week52High = stock.currentPrice;
-        if (stock.currentPrice < stock.week52Low) stock.week52Low = stock.currentPrice;
-        recordStockHistoryPoint(stock);
-
+        // Enforce circuit breaker / cooldown clamping BEFORE recording highs, lows & history
         const curPaise = Math.round(stock.currentPrice * 100);
         const isCooldown = stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch;
         if (isCooldown) {
@@ -2036,6 +2081,29 @@ function restartEngineInterval() {
             triggerCircuitBreaker(stock, 'LOWER');
           }
         }
+
+        // Bounded trajectory tracking: update high/lows and history after clamping
+        if (stock.currentPrice > stock.dayHigh) stock.dayHigh = stock.currentPrice;
+        if (stock.currentPrice < stock.dayLow) stock.dayLow = stock.currentPrice;
+        if (!stock.week52High || isNaN(stock.week52High)) stock.week52High = +(stock.base_price * 1.25).toFixed(2);
+        if (!stock.week52Low || isNaN(stock.week52Low)) stock.week52Low = +(stock.base_price * 0.75).toFixed(2);
+        if (stock.currentPrice > stock.week52High) {
+          stock.week52High = stock.currentPrice;
+          if (!stock.fundamentals) stock.fundamentals = {};
+          stock.fundamentals.high_52w = stock.currentPrice;
+          stock.isNew52WHigh = true;
+          stock.isNew52WLow = false;
+        } else if (stock.currentPrice < stock.week52Low) {
+          stock.week52Low = stock.currentPrice;
+          if (!stock.fundamentals) stock.fundamentals = {};
+          stock.fundamentals.low_52w = stock.currentPrice;
+          stock.isNew52WLow = true;
+          stock.isNew52WHigh = false;
+        } else {
+          stock.isNew52WHigh = false;
+          stock.isNew52WLow = false;
+        }
+        recordStockHistoryPoint(stock);
         return;
       }
 
@@ -2046,6 +2114,25 @@ function restartEngineInterval() {
         marketShockZ,
         sectorShockZ: sectorShocks[stock.sector || 'General'] || 0
       });
+
+      // 4. Exact Integer-Paise Circuit Breaker Check & Boundary Clamping BEFORE highs/lows/history
+      const curPaise = Math.round(stock.currentPrice * 100);
+      const upperPaise = Math.round(upperLimit * 100);
+      const lowerPaise = Math.round(lowerLimit * 100);
+      const isCooldown = stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch;
+      if (isCooldown) {
+        if (curPaise >= upperPaise) {
+          stock.currentPrice = +(upperLimit - 0.10).toFixed(2);
+        } else if (curPaise <= lowerPaise) {
+          stock.currentPrice = +(lowerLimit + 0.10).toFixed(2);
+        }
+      } else {
+        if (curPaise >= upperPaise && !stock.isHalted) {
+          triggerCircuitBreaker(stock, 'UPPER');
+        } else if (curPaise <= lowerPaise && !stock.isHalted) {
+          triggerCircuitBreaker(stock, 'LOWER');
+        }
+      }
 
       if (stock.currentPrice > stock.dayHigh) stock.dayHigh = stock.currentPrice;
       if (stock.currentPrice < stock.dayLow) stock.dayLow = stock.currentPrice;
@@ -2074,27 +2161,8 @@ function restartEngineInterval() {
         stock.isNew52WLow = false;
       }
 
-      // 4. Track history with O(1) rolling window cap (prevents fs.writeFileSync bloat)
+      // 5. Track history with O(1) rolling window cap (prevents fs.writeFileSync bloat)
       recordStockHistoryPoint(stock);
-
-      // 5. Exact Integer-Paise Circuit Breaker Check & Boundary Clamping
-      const curPaise = Math.round(stock.currentPrice * 100);
-      const upperPaise = Math.round(upperLimit * 100);
-      const lowerPaise = Math.round(lowerLimit * 100);
-      const isCooldown = stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch;
-      if (isCooldown) {
-        if (curPaise >= upperPaise) {
-          stock.currentPrice = +(upperLimit - 0.10).toFixed(2);
-        } else if (curPaise <= lowerPaise) {
-          stock.currentPrice = +(lowerLimit + 0.10).toFixed(2);
-        }
-      } else {
-        if (curPaise >= upperPaise && !stock.isHalted) {
-          triggerCircuitBreaker(stock, 'UPPER');
-        } else if (curPaise <= lowerPaise && !stock.isHalted) {
-          triggerCircuitBreaker(stock, 'LOWER');
-        }
-      }
     });
 
     // Sample team equityHistory every 15s (capped at 240 points)
@@ -2354,8 +2422,9 @@ function getSanitizedPublicState(role, teamId) {
           unrealizedPnl += qty * (c.currentPrice - cost);
         }
       });
+      const startCash = t.startingCash ?? gameState.startingCash ?? 500000;
       const netWorth = +(t.cash + holdingsValue).toFixed(2);
-      const pnlPct = +(((netWorth - t.startingCash) / t.startingCash) * 100).toFixed(2);
+      const pnlPct = startCash > 0 ? +(((netWorth - startCash) / startCash) * 100).toFixed(2) : 0;
 
       payload.portfolio = {
         ...t,
@@ -2664,25 +2733,21 @@ function generateOfficialResultsSnapshot() {
 
   const teamAnalysis = standings.map((item, idx) => {
     const t = teams[item.id] || {};
-    const startingCash = t.startingCash || gameState.startingCash || 500000;
-    const finalCash = +(t.cash || 0).toFixed(2);
-    let holdingsValue = 0;
-    let unrealizedPnl = 0;
+    const startingCash = t.startingCash ?? gameState.startingCash ?? 500000;
+    const finalCash = item.cash;
     const holdingsBreakdown = [];
 
     companies.forEach((c) => {
       const qty = (t.holdings && t.holdings[c.ticker]) || 0;
       const cost = (t.avgBuyPrice && t.avgBuyPrice[c.ticker]) || 0;
       const val = +(qty * c.currentPrice).toFixed(2);
-      holdingsValue += val;
       if (qty > 0) {
         const uPnl = +(qty * (c.currentPrice - cost)).toFixed(2);
-        unrealizedPnl += uPnl;
         holdingsBreakdown.push({
           ticker: c.ticker,
           name: c.name,
           quantity: qty,
-          avgBuyPrice: cost,
+          avgBuyPrice: +cost.toFixed(2),
           closingPrice: c.currentPrice,
           marketValue: val,
           unrealizedPnl: uPnl
@@ -2690,10 +2755,10 @@ function generateOfficialResultsSnapshot() {
       }
     });
 
-    holdingsValue = +holdingsValue.toFixed(2);
-    const finalPortfolioValue = +(finalCash + holdingsValue).toFixed(2);
-    const netProfitOrLoss = +(finalPortfolioValue - startingCash).toFixed(2);
-    const returnPct = +((netProfitOrLoss / startingCash) * 100).toFixed(2);
+    const holdingsValue = item.holdingsValue;
+    const finalPortfolioValue = item.netWorth;
+    const netProfitOrLoss = item.totalPnl;
+    const returnPct = item.pnlPct;
 
     const teamTrades = executedTrades.filter((tr) => tr.teamId === item.id);
     const buys = teamTrades.filter((tr) => tr.type === 'BUY');
@@ -2732,8 +2797,8 @@ function generateOfficialResultsSnapshot() {
       totalInvested: +totalInvested.toFixed(2),
       totalSalesValue: +totalSalesValue.toFixed(2),
       totalFees: +totalFees.toFixed(2),
-      realizedPnl: +(t.realizedPnl || 0).toFixed(2),
-      unrealizedPnl: +unrealizedPnl.toFixed(2),
+      realizedPnl: item.realizedPnl,
+      unrealizedPnl: item.unrealizedPnl,
       holdingsBreakdown,
       summaryText
     };
@@ -3143,7 +3208,7 @@ wss.on('connection', (ws) => {
           }));
           return;
         }
-        if (!stock.haltDirection || stock.haltDirection === 'BOTH' || stock.haltDirection === 'CIRCUIT' || stock.haltDirection === 'HALT') {
+        if (stock.haltDirection !== 'UPPER' && stock.haltDirection !== 'LOWER') {
           ws.send(JSON.stringify({
             type: 'ORDER_REJECTED',
             reason: `Trading in ${stock.ticker} is currently halted under circuit breaker / regulatory restrictions.`
@@ -3182,7 +3247,8 @@ wss.on('connection', (ws) => {
         const tradeTimeStr = new Date().toLocaleTimeString();
         team.cash = +(team.cash - totalDeduction).toFixed(2);
         team.holdings[stock.ticker] = prevQty + qty;
-        team.avgBuyPrice[stock.ticker] = +((prevCost + grossValue) / (prevQty + qty)).toFixed(2);
+        team.avgBuyPrice[stock.ticker] = +((prevCost + grossValue) / (prevQty + qty)).toFixed(6);
+        team.realizedPnl = +((team.realizedPnl || 0) - feeAmount).toFixed(2);
         team.tradeCount++;
         team.totalFeesPaid = +((team.totalFeesPaid || 0) + feeAmount).toFixed(2);
         team.lastTradeTime = tradeTimeStr;
@@ -3424,6 +3490,15 @@ wss.on('connection', (ws) => {
       for (const [ticker, qty] of activeHoldings) {
         const stock = companies.find((c) => c.ticker === ticker);
         if (!stock) continue;
+        if (stock.isEnabled === false) {
+          skippedHalted.push({
+            ticker: stock.ticker,
+            name: stock.name,
+            qty,
+            reason: 'Stock is disabled in the active event universe'
+          });
+          continue;
+        }
 
         // Respect directional circuit breakers: Upper circuit (+20%) permits SELL; Lower circuit (-20%) blocks SELL!
         if (stock.isHalted && stock.haltDirection !== 'UPPER') {
@@ -3476,6 +3551,13 @@ wss.on('connection', (ws) => {
           stock.currentPrice = Math.max(stock.min_price || 1, candidatePrice);
         }
         if (stock.currentPrice < stock.dayLow) stock.dayLow = stock.currentPrice;
+        if (stock.week52Low && stock.currentPrice < stock.week52Low) {
+          stock.week52Low = stock.currentPrice;
+          if (!stock.fundamentals) stock.fundamentals = {};
+          stock.fundamentals.low_52w = stock.currentPrice;
+          stock.isNew52WLow = true;
+          stock.isNew52WHigh = false;
+        }
         if (stock.isHalted && stock.haltDirection === 'UPPER' && Math.round(stock.currentPrice * 100) < Math.round(upperLimit * 100)) {
           releaseCircuitBreaker(stock);
         }
@@ -3844,7 +3926,8 @@ wss.on('connection', (ws) => {
       if (data.action === 'HOST_GENERATE_AUTO_NEWS_PLAN') {
         if (gameState.configLocked || gameState.status === 'LIVE') {
           ws.send(JSON.stringify({
-            type: 'ORDER_REJECTED',
+            type: 'ACTION_REJECTED',
+            action: data.action,
             reason: 'Event settings are locked. Cannot regenerate news plan.'
           }));
           return;
@@ -3865,17 +3948,12 @@ wss.on('connection', (ws) => {
 
       // 5.1 Market Pause (Supports Soft Freeze 'VISIBLE_FROZEN' and Blind 'BLACKOUT')
       if (data.action === 'HOST_PAUSE' || data.action === 'HOST_SET_PAUSE_MODE') {
-        if (!gameState.configLocked || gameState.status === 'SETUP' || gameState.status === 'RESET') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: 'Cannot pause market: Event configuration is incomplete. Complete and lock event setup first.'
-          }));
-          return;
-        }
-        if (gameState.status === 'DAY_COMPLETED' || gameState.isConcluded) {
-          ws.send(JSON.stringify({
-            type: 'ACTION_REJECTED',
-            reason: `Cannot pause market: Day ${gameState.currentDay} is already concluded.`
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
@@ -4129,7 +4207,8 @@ wss.on('connection', (ws) => {
       if (data.action === 'HOST_DUPLICATE_NEWS') {
         if (gameState.configLocked) {
           ws.send(JSON.stringify({
-            type: 'ORDER_REJECTED',
+            type: 'ACTION_REJECTED',
+            action: data.action,
             reason: 'Schedule is locked. New events cannot be added to a locked schedule.'
           }));
           return;
@@ -4167,8 +4246,8 @@ wss.on('connection', (ws) => {
           return;
         }
         const newDur = parseInt(data.dayDurationSeconds, 10) || gameState.dayDurationSeconds || 1800;
-        gameState.dayDurationSeconds = newDur;
         recalculateNewsScheduleForDuration(newDur);
+        gameState.dayDurationSeconds = newDur;
         const feasibility = validateScheduleFeasibility(newsEvents, newDur);
         ws.send(JSON.stringify({
           type: 'SCHEDULE_RECALCULATED_ACK',
@@ -4347,17 +4426,12 @@ wss.on('connection', (ws) => {
 
       // 5.2h Host Conclude / Finalize Current Day Results
       if (data.action === 'HOST_FINALIZE_DAY' || data.action === 'HOST_CONCLUDE_DAY') {
-        if (!gameState.configLocked || gameState.status === 'SETUP' || gameState.status === 'RESET') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: 'Cannot conclude day: No event is currently active or configured. Complete event setup first.'
-          }));
-          return;
-        }
-        if (gameState.status === 'DAY_COMPLETED') {
-          ws.send(JSON.stringify({
-            type: 'ACTION_REJECTED',
-            reason: `Day ${gameState.currentDay} is already concluded. Stand by to advance to Day ${gameState.currentDay + 1} or finalize the championship.`
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
@@ -4471,10 +4545,12 @@ wss.on('connection', (ws) => {
 
       // 5.2j Add Extra Day to Championship
       if (data.action === 'HOST_ADD_DAY') {
-        if (gameState.isConcluded) {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
           ws.send(JSON.stringify({
             type: 'ACTION_REJECTED',
-            reason: 'Cannot add a day: The championship is already finalized.'
+            action: data.action,
+            reason: elig.reason
           }));
           return;
         }
@@ -4535,6 +4611,15 @@ wss.on('connection', (ws) => {
 
       // 5.2l Emergency Stop (Full Event Emergency Freeze)
       if (data.action === 'HOST_EMERGENCY_STOP') {
+        const elig = validateActionEligibility(gameState, data.action);
+        if (!elig.allowed) {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: elig.reason
+          }));
+          return;
+        }
         const hadCountdown = !!activeCountdownTimer || !!gameState.activeCountdown;
         const cancelledCountdownId = gameState.activeCountdown ? gameState.activeCountdown.id : null;
         if (activeCountdownTimer) {
@@ -5023,7 +5108,7 @@ wss.on('connection', (ws) => {
           }));
           return;
         }
-        if (fs.existsSync(ACTIVE_UNIVERSE_FILE)) {
+        if (activeScenarioMode !== 'test' && process.env.NODE_ENV !== 'test' && fs.existsSync(ACTIVE_UNIVERSE_FILE)) {
           fs.unlinkSync(ACTIVE_UNIVERSE_FILE);
         }
         loadScenario('live', true);
@@ -5218,7 +5303,7 @@ wss.on('connection', (ws) => {
         // High-friction verification phrase check
         const confirmVal = (data.confirmation || '').trim().toUpperCase();
         if (confirmVal !== 'RESET' && confirmVal !== 'RESET CHAMPIONSHIP' && confirmVal !== 'RESET THE ENTIRE CHAMPIONSHIP') {
-          ws.send(JSON.stringify({ type: 'ORDER_REJECTED', reason: 'Confirmation phrase "RESET" or "RESET CHAMPIONSHIP" required.' }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: 'Confirmation phrase "RESET" or "RESET CHAMPIONSHIP" required.' }));
           return;
         }
 
@@ -5229,7 +5314,7 @@ wss.on('connection', (ws) => {
         }
 
         // 2. Delete persistent live game state so a reboot won't resurrect old game
-        if (fs.existsSync(LIVE_STATE_FILE)) {
+        if (activeScenarioMode !== 'test' && process.env.NODE_ENV !== 'test' && fs.existsSync(LIVE_STATE_FILE)) {
           try { fs.unlinkSync(LIVE_STATE_FILE); } catch (e) {}
         }
 

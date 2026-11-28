@@ -112,9 +112,30 @@ assert.strictEqual(newsInLive.allowed, true, 'News trigger must be allowed durin
 const initialVersion = gsLive.stateVersion || 1;
 syncDerivedStateFlags(gsLive);
 assert.strictEqual(gsLive.stateVersion, initialVersion + 1, 'stateVersion must monotonically increment');
+
+// Verify HOST_CANCEL_SCHEDULE, HOST_EMERGENCY_STOP, HOST_ADD_DAY guards
+assert.strictEqual(validateActionEligibility(gsLive, 'HOST_CANCEL_SCHEDULE').allowed, false, 'Cancel schedule must be rejected during LIVE');
+assert.strictEqual(validateActionEligibility({ ...gsLive, status: 'SCHEDULED' }, 'HOST_CANCEL_SCHEDULE').allowed, true, 'Cancel schedule allowed in SCHEDULED');
+assert.strictEqual(validateActionEligibility(gsSetup, 'HOST_EMERGENCY_STOP').allowed, false, 'Emergency stop must be rejected during SETUP');
+assert.strictEqual(validateActionEligibility(gsSetup, 'HOST_ADD_DAY').allowed, false, 'Add day must be rejected during SETUP');
 console.log('  ✓ PASS [LFC-01]: Centralized action eligibility and monotonic stateVersion verified\n');
 
+// [ACC-01]: Largest-Remainder (Hamilton) Sector Allocation 100.0% Sum Invariant
+console.log('[ACC-01] Sector allocation percentages sum to exact 100.0%');
+const { calculateTeamSectorAllocations } = require('../server/accounting');
+const allocTeams = {
+  team_1: { id: 'team_1', name: 'Equal Thirds', cash: 1000, startingCash: 3000, holdings: { A: 10, B: 10 }, avgBuyPrice: { A: 100, B: 100 }, tradeCount: 2 }
+};
+const allocCos = [
+  { ticker: 'A', sector: 'Tech', currentPrice: 100 },
+  { ticker: 'B', sector: 'Auto', currentPrice: 100 }
+];
+const allocRes = calculateTeamSectorAllocations(allocTeams, allocCos);
+const totalPct = +(allocRes[0].cashPct + Object.values(allocRes[0].sectorPcts).reduce((a, b) => a + b, 0)).toFixed(1);
+assert.strictEqual(totalPct, 100.0, `Equal thirds allocation must sum to 100.0%, got ${totalPct}`);
+console.log('  ✓ PASS [ACC-01]: Sector allocation Hamilton rounding sums to 100.0%\n');
+
 console.log('======================================================================');
-console.log(' 🏆 ALL 5 PHASE 1 SUITE ASSERTIONS PASSED WITH 100% SUCCESS!');
+console.log(' 🏆 ALL 6 PHASE 1 SUITE ASSERTIONS PASSED WITH 100% SUCCESS!');
 console.log('======================================================================\n');
 

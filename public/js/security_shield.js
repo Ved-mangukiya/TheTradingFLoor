@@ -34,6 +34,7 @@
 
   function purgeSensitiveClientMemoryAndDom() {
     try {
+      if (typeof global.clearSensitiveAppState === 'function') global.clearSensitiveAppState();
       if (typeof latestState !== 'undefined') global.latestState = null;
       if (typeof teamEquityHistory !== 'undefined') teamEquityHistory.length = 0;
     } catch (e) {}
@@ -84,7 +85,7 @@
     blackoutObserver = new MutationObserver(() => {
       if (typeof currentRole !== 'undefined' && currentRole !== 'TRADER') return;
       const gs = (typeof latestState !== 'undefined' && latestState && latestState.gameState) ? latestState.gameState : null;
-      const isBlackoutNow = gs && gs.isPaused && (gs.pauseMode === 'BLACKOUT' || gs.pauseMode === 'EMERGENCY_HALT');
+      const isBlackoutNow = !!global.__isBlackoutActive || (gs && gs.isPaused && (gs.pauseMode === 'BLACKOUT' || gs.pauseMode === 'EMERGENCY_HALT'));
       if (!isBlackoutNow) return;
 
       const el = document.getElementById('blackoutOverlay');
