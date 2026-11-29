@@ -2092,7 +2092,7 @@ function renderDeveloperInfoModal(selectedSemNumber) {
 
   const labelEl = document.getElementById('devDegreeProgressLabel');
   if (labelEl) {
-    labelEl.textContent = prog.isGraduated 
+    labelEl.textContent = prog.isGraduated
       ? '8 of 8 Semesters Completed (100% Honours Degree Conferred)'
       : `${prog.activeStage.semNumber} of 8 Semesters Completed • ${prog.percentComplete}% Degree Progress`;
   }
@@ -2280,7 +2280,7 @@ function playDeveloperSecretChime() {
       osc.start(ctx.currentTime + idx * 0.07);
       osc.stop(ctx.currentTime + idx * 0.07 + 0.95);
     });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function handleDeveloperMonogramClick() {
@@ -2307,7 +2307,7 @@ function handleDeveloperMonogramClick() {
       osc.start();
       osc.stop(ctx.currentTime + 0.2);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   if (devMonogramClickCount >= 5) {
     devMonogramClickCount = 0;
@@ -2349,7 +2349,7 @@ function initDeveloperKeyboardEasterEgg() {
     const modal = document.getElementById('developerInfoModal');
     if (!modal || modal.classList.contains('hidden')) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    
+
     if (e.key && e.key.length === 1) {
       devKeySequence = (devKeySequence + e.key.toLowerCase()).slice(-5);
       if (devKeySequence.endsWith('ved') || devKeySequence.endsWith('nerd')) {
@@ -4425,26 +4425,26 @@ function renderTraderView(state) {
     `;
   } else {
 
-  const currentTickersKey = filteredCompanies.map(c => c.ticker).join(',');
-  if (grid.dataset.renderedTickers !== currentTickersKey) {
-    grid.dataset.renderedTickers = currentTickersKey;
-    grid.innerHTML = filteredCompanies.map((stock) => renderSingleStockCardHTML(stock, portfolio, gameState)).join('');
-  } else {
-    // In-place DOM update (v4.0 UI-01: zero teardown / 60fps buttery smooth)
-    filteredCompanies.forEach((stock) => {
-      updateSingleStockCardDOM(grid, stock, portfolio, gameState);
-    });
-  }
-
-  // Render organic Bezier sparkline curves on each stock card
-  filteredCompanies.forEach((stock) => {
-    const isUp = stock.currentPrice >= stock.dayOpenPrice;
-    if (window.drawSmoothMiniSparkline) {
-      drawSmoothMiniSparkline(`traderCanvas_${stock.ticker}`, stock.history, stock.dayOpenPrice, isUp);
+    const currentTickersKey = filteredCompanies.map(c => c.ticker).join(',');
+    if (grid.dataset.renderedTickers !== currentTickersKey) {
+      grid.dataset.renderedTickers = currentTickersKey;
+      grid.innerHTML = filteredCompanies.map((stock) => renderSingleStockCardHTML(stock, portfolio, gameState)).join('');
     } else {
-      drawSmoothBezierSparkline(`traderCanvas_${stock.ticker}`, stock.history, stock.dayOpenPrice, isUp, false);
+      // In-place DOM update (v4.0 UI-01: zero teardown / 60fps buttery smooth)
+      filteredCompanies.forEach((stock) => {
+        updateSingleStockCardDOM(grid, stock, portfolio, gameState);
+      });
     }
-  });
+
+    // Render organic Bezier sparkline curves on each stock card
+    filteredCompanies.forEach((stock) => {
+      const isUp = stock.currentPrice >= stock.dayOpenPrice;
+      if (window.drawSmoothMiniSparkline) {
+        drawSmoothMiniSparkline(`traderCanvas_${stock.ticker}`, stock.history, stock.dayOpenPrice, isUp);
+      } else {
+        drawSmoothBezierSparkline(`traderCanvas_${stock.ticker}`, stock.history, stock.dayOpenPrice, isUp, false);
+      }
+    });
   }
 
   // Render Breaking News Feed & Interactive History
@@ -4575,10 +4575,10 @@ function renderSingleStockCardHTML(stock, portfolio, gameState) {
           ${stock.isHalted ? `
             <div class="badge ${isUpperHalted ? 'cb-halt-banner-upper' : isLowerHalted ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
               ${isUpperHalted
-                ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
-                : isLowerHalted
-                  ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
-                  : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
+        ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
+        : isLowerHalted
+          ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
+          : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
             </div>
             ${stock.circuitState === 'BREAKING' ? `
               <div style="width: 100%; height: 4px; background: #FEE2E2; border-radius: 2px; margin-bottom: 6px; overflow: hidden;" title="Absorption: ${stock.breakProgressPct || 0}%">
@@ -4704,10 +4704,10 @@ function updateSingleStockCardDOM(grid, stock, portfolio, gameState) {
       cbBannerWrap.innerHTML = `
         <div class="badge ${isUpperHalted ? 'cb-halt-banner-upper' : isLowerHalted ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
           ${isUpperHalted
-            ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
-            : isLowerHalted
-              ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
-              : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
+          ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
+          : isLowerHalted
+            ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
+            : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
         </div>
         ${stock.circuitState === 'BREAKING' ? `
           <div style="width: 100%; height: 4px; background: #FEE2E2; border-radius: 2px; margin-bottom: 6px; overflow: hidden;" title="Absorption: ${stock.breakProgressPct || 0}%">
@@ -10796,6 +10796,63 @@ function renderSetupSections(state) {
   }
   if (btnLockMain) {
     if (gs.configLocked) {
+      btnLockMain.textContent = '🔒 Configuration Locked';
+      btnLockMain.disabled = true;
+      btnLockMain.style.opacity = '0.6';
+    } else {
+      btnLockMain.textContent = '🔒 Confirm & Lock Event Now';
+      btnLockMain.disabled = false;
+      btnLockMain.style.opacity = '1';
+    }
+  }
+}
+
+function renderHostActivityFeed(state) {
+  const tbody = document.getElementById('hostLiveActivityFeed');
+  if (!tbody) return;
+
+  const events = [];
+  if (state.recentTrades && state.recentTrades.length > 0) {
+    state.recentTrades.slice(0, 8).forEach((tr) => {
+      events.push({
+        time: tr.timestamp,
+        type: tr.type === 'BUY' ? 'TRADE_BUY' : 'TRADE_SELL',
+        desc: `${tr.teamName} ${tr.type} ${tr.quantity} shares of ${tr.ticker} @ ₹${tr.price.toFixed(2)} (Cash after: ₹${tr.cashAfter.toFixed(2)})`
+      });
+    });
+  }
+
+  if (state.newsEvents && state.newsEvents.length > 0) {
+    state.newsEvents.filter((e) => e.triggered).forEach((ne) => {
+      events.push({
+        time: formatMMSS(ne.trigger_second || 0),
+        type: 'NEWS_WIRE',
+        desc: `Published breaking wire: "${ne.headline}"`
+      });
+    });
+  }
+
+  // Only add a pause entry if the market is currently paused (not after resume)
+  if (state.gameState && state.gameState.isPaused && state.gameState.status === 'PAUSED') {
+    const pm = state.gameState.pauseMode || 'VISIBLE_FROZEN';
+    const pauseLabel = pm === 'EMERGENCY_HALT' ? 'EMERGENCY_HALT' : pm === 'BLACKOUT' ? 'BLACKOUT' : 'SOFT_FREEZE';
+    const pauseDesc = pm === 'EMERGENCY_HALT'
+      ? `🚨 Emergency halt active — all terminals frozen. Resume when ready.`
+      : pm === 'BLACKOUT'
+        ? `🕶️ Blackout mode — prices hidden on all desks. Resume with 3-2-1 countdown.`
+        : `⏸️ Soft freeze — prices visible, orders blocked. Resume with 3-2-1 countdown.`;
+    events.unshift({
+      time: formatMMSS(state.gameState.elapsedSeconds || 0),
+      type: pauseLabel,
+      desc: pauseDesc
+    });
+  }
+
+  if (events.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td style="padding: 8px 10px; color: var(--text-muted); font-size: 11px;">${formatClock12H(new Date(), true)}</td>
+        <td style="padding: 8px 10px;"><span class="badge badge-champagne" style="font-size: 9px;">SYSTEM_ONLINE</span></td>
         <td style="padding: 8px 10px; font-family: var(--font-sans); color: var(--text-forest);">Tournament floor ready. Awaiting market start command.</td>
       </tr>
     `;
@@ -10825,7 +10882,8 @@ function renderHostView(state) {
   if (gameState.status === 'SCHEDULED') {
     const remMs = gameState.scheduledStartTime ? Math.max(0, new Date(gameState.scheduledStartTime).getTime() - Date.now()) : 0;
     const schTime = gameState.scheduledStartTime ? formatClock12H(gameState.scheduledStartTime) : '';
-    hostStatusText = `SCHEDULED (Opens at ${schTime} • in ${formatMMSS(Math.floor(remMs / 1000))})`;
+    hostStatusText = `SCHEDULED(Opens at ${ schTime } • in ${ formatMMSS(Math.floor(remMs / 1000))
+    })`;
   } else if (gameState.status === 'COUNTDOWN') {
     hostStatusText = 'COUNTDOWN (3-2-1)';
   } else if (gameState.status === 'STANDBY') {
@@ -10848,12 +10906,12 @@ function renderHostView(state) {
 
   const modeBadge = document.getElementById('hostScenarioModeBadge');
   if (modeBadge) {
-    modeBadge.textContent = `${(state.scenarioMode || (latestState && latestState.scenarioMode) || 'live').toUpperCase()} MODE`;
+    modeBadge.textContent = `${ (state.scenarioMode || (latestState && latestState.scenarioMode) || 'live').toUpperCase() } MODE`;
   }
   const clockInfo = document.getElementById('hostClockInfo');
   if (clockInfo) {
     clockInfo.textContent =
-      `Day ${gameState.currentDay} / ${gameState.totalDays} • Clock: ${formatMMSS(gameState.elapsedSeconds)} / ${formatMMSS(gameState.dayDurationSeconds)} • Status: ${hostStatusText} • Shift Offset: ${gameState.totalShiftOffsetSeconds || 0}s • Fee: ${gameState.transactionFeeBps || 0} bps`;
+      `Day ${ gameState.currentDay } / ${gameState.totalDays} • Clock: ${formatMMSS(gameState.elapsedSeconds)} / ${ formatMMSS(gameState.dayDurationSeconds) } • Status: ${ hostStatusText } • Shift Offset: ${ gameState.totalShiftOffsetSeconds || 0 } s • Fee: ${ gameState.transactionFeeBps || 0 } bps`;
   }
 
   // Render Configuration Lock Status Banner
@@ -10978,8 +11036,8 @@ function renderHostView(state) {
         if (teamsRoster.length > 0) {
           const startCash = Number((state.gameState && state.gameState.startingCash) || 500000);
           effectiveLeaderboard = teamsRoster.map((t, idx) => ({
-            id: t.id || `team_${idx + 1}`,
-            name: t.name || `Team ${idx + 1}`,
+            id: t.id || `team_${ idx + 1 } `,
+            name: t.name || `Team ${ idx + 1 } `,
             members: t.members || '—',
             cash: Number(t.cash !== undefined ? t.cash : startCash),
             holdingsValue: Number(t.holdingsValue || 0),
@@ -11100,7 +11158,7 @@ function hostPauseMarket(mode = 'VISIBLE_FROZEN') {
   if (!ws || !sessionToken) return;
   const gs = latestState?.gameState;
   if (gs && (gs.status === 'DAY_COMPLETED' || gs.isConcluded)) {
-    showOrderToast(`Cannot pause: Day ${gs.currentDay || 1} has already concluded.`, false);
+    showOrderToast(`Cannot pause: Day ${ gs.currentDay || 1 } has already concluded.`, false);
     return;
   }
   if (gs && gs.isPaused) {
@@ -11131,7 +11189,7 @@ function hostResumeMarket() {
   if (!ws || !sessionToken) return;
   const gs = latestState?.gameState;
   if (gs && (gs.status === 'DAY_COMPLETED' || gs.isConcluded)) {
-    showOrderToast(`Day ${gs.currentDay || 1} has ended. Trading cannot be resumed. Review the results and prepare the next day.`, false);
+    showOrderToast(`Day ${ gs.currentDay || 1 } has ended.Trading cannot be resumed.Review the results and prepare the next day.`, false);
     return;
   }
   if (gs && !gs.isPaused && gs.status === 'LIVE') {
@@ -11240,332 +11298,332 @@ function syncHostProgressiveDisclosure(gs) {
   const stageTitle = document.getElementById('flowStageTitle');
   const stageSub = document.getElementById('flowStageSub');
 
-  if (dayText) dayText.textContent = `DAY ${day} / ${total}`;
-  if (timerLabel) {
-    timerLabel.textContent = gs.status === 'LIVE' ? 'TIME REMAINING' : (gs.status === 'PAUSED' ? 'FROZEN CLOCK' : 'SESSION CLOCK');
-  }
-  if (timerVal) timerVal.textContent = formatMMSS(remSec);
-  if (modeText) {
-    modeText.textContent = gs.status === 'PAUSED'
-      ? (gs.pauseMode === 'BLACKOUT' ? 'BLACKOUT' : gs.pauseMode === 'EMERGENCY_HALT' ? 'EMERGENCY' : 'SOFT FREEZE')
-      : (gs.status === 'LIVE' ? 'LIVE FLOOR' : gs.status);
-  }
+  if (dayText) dayText.textContent = `DAY ${ day } / ${total}`;
+    if (timerLabel) {
+      timerLabel.textContent = gs.status === 'LIVE' ? 'TIME REMAINING' : (gs.status === 'PAUSED' ? 'FROZEN CLOCK' : 'SESSION CLOCK');
+    }
+    if (timerVal) timerVal.textContent = formatMMSS(remSec);
+    if (modeText) {
+      modeText.textContent = gs.status === 'PAUSED'
+        ? (gs.pauseMode === 'BLACKOUT' ? 'BLACKOUT' : gs.pauseMode === 'EMERGENCY_HALT' ? 'EMERGENCY' : 'SOFT FREEZE')
+        : (gs.status === 'LIVE' ? 'LIVE FLOOR' : gs.status);
+    }
 
-  const btnResume = document.getElementById('btnMarketResume');
-  const btnPause = document.getElementById('btnMarketPauseSoft');
-  const modeSelector = document.getElementById('atcPauseModeSelector');
-  const btnModeSoft = document.getElementById('btnModeSelectSoft');
-  const btnModeBlackout = document.getElementById('btnMarketPauseBlackout');
-  const btnSchedule = document.getElementById('btnFlowScheduleAction');
-  const btnCancelSched = document.getElementById('btnFlowCancelSchedule');
-  const btnConclude = document.getElementById('btnMarketCloseSession');
-  const btnAddDay = document.getElementById('btnAtcAddDay');
-  const btnEmergency = document.getElementById('btnEmergencyStopTrigger');
-  // btnAtcDraftJump removed — element deleted from DOM
-  const ceremonyBar = document.getElementById('hostCeremonyDirectorBar');
+    const btnResume = document.getElementById('btnMarketResume');
+    const btnPause = document.getElementById('btnMarketPauseSoft');
+    const modeSelector = document.getElementById('atcPauseModeSelector');
+    const btnModeSoft = document.getElementById('btnModeSelectSoft');
+    const btnModeBlackout = document.getElementById('btnMarketPauseBlackout');
+    const btnSchedule = document.getElementById('btnFlowScheduleAction');
+    const btnCancelSched = document.getElementById('btnFlowCancelSchedule');
+    const btnConclude = document.getElementById('btnMarketCloseSession');
+    const btnAddDay = document.getElementById('btnAtcAddDay');
+    const btnEmergency = document.getElementById('btnEmergencyStopTrigger');
+    // btnAtcDraftJump removed — element deleted from DOM
+    const ceremonyBar = document.getElementById('hostCeremonyDirectorBar');
 
 
-  // Update Smart Autopilot Directive Banner
-  const guideDirective = document.getElementById('hostGuidedFlowDirective');
-  if (guideDirective) {
-    if (!isLocked) {
-      guideDirective.innerHTML = '👉 <span><strong>STEP 1:</strong> Review Event Setup in Hub 2 below. Click <strong>"Confirm & Lock Event Setup"</strong> to arm the floor.</span>';
-      guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
-    } else if (gs.status === 'STANDBY') {
-      guideDirective.innerHTML = '👉 <span><strong>STEP 2:</strong> Floor is armed & ready! When participants are ready, click <strong>"▶ Start Day ' + day + ' (3-2-1)"</strong>.</span>';
-      guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
-    } else if (gs.status === 'SCHEDULED') {
-      guideDirective.innerHTML = '⏱️ <span><strong>EVENT SCHEDULED:</strong> Countdown timer armed. Floor opens automatically at scheduled start time (or click <strong>"▶ Start Now"</strong>).</span>';
-      guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
-    } else if (gs.isConcluded || gs.status === 'CHAMPIONSHIP_CONCLUDED' || gs.status === 'WINNER_ANNOUNCEMENT') {
-      guideDirective.innerHTML = '🏆 <span><strong>CHAMPIONSHIP CONCLUDED:</strong> Final results locked! Use <strong>"Stage Winner Presentation"</strong> or export audited reports.</span>';
-      guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
-    } else if (gs.status === 'COUNTDOWN') {
-      guideDirective.innerHTML = '🔔 <span>Resuming in 3-2-1... Market opening bell is sounding!</span>';
-      guideDirective.style.background = '#ECFDF5'; guideDirective.style.borderColor = '#A7F3D0'; guideDirective.style.color = '#065F46';
-    } else if (gs.status === 'LIVE' && !gs.isPaused) {
-      guideDirective.innerHTML = '🟢 <span><strong>FLOOR IS LIVE:</strong> Trading active. Click <strong>"Pause"</strong> to broadcast breaking news, or <strong>"Conclude Day"</strong> when timer expires.</span>';
-      guideDirective.style.background = '#F0FDF4'; guideDirective.style.borderColor = '#BBF7D0'; guideDirective.style.color = '#15803D';
-    } else if (gs.status === 'PAUSED' || gs.isPaused) {
-      guideDirective.innerHTML = '⏸️ <span><strong>MARKET PAUSED:</strong> Trading is frozen. When ready to resume, click <strong>"▶ Resume Market (3-2-1)"</strong>.</span>';
-      guideDirective.style.background = '#FEF2F2'; guideDirective.style.borderColor = '#FECACA'; guideDirective.style.color = '#B91C1C';
-    } else if (gs.status === 'DAY_COMPLETED') {
-      if (day < total) {
-        guideDirective.innerHTML = '🔔 <span><strong>DAY ' + day + ' CONCLUDED:</strong> Standings verified. Click <strong>"⏭️ Prepare Day ' + (day + 1) + '"</strong> to roll over portfolios.</span>';
+    // Update Smart Autopilot Directive Banner
+    const guideDirective = document.getElementById('hostGuidedFlowDirective');
+    if (guideDirective) {
+      if (!isLocked) {
+        guideDirective.innerHTML = '👉 <span><strong>STEP 1:</strong> Review Event Setup in Hub 2 below. Click <strong>"Confirm & Lock Event Setup"</strong> to arm the floor.</span>';
         guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
-      } else {
-        guideDirective.innerHTML = '🏆 <span><strong>CHAMPIONSHIP CONCLUDED:</strong> Final results locked! Click <strong>"Stage Winner Presentation"</strong> to reveal winners on stage.</span>';
+      } else if (gs.status === 'STANDBY') {
+        guideDirective.innerHTML = '👉 <span><strong>STEP 2:</strong> Floor is armed & ready! When participants are ready, click <strong>"▶ Start Day ' + day + ' (3-2-1)"</strong>.</span>';
         guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
+      } else if (gs.status === 'SCHEDULED') {
+        guideDirective.innerHTML = '⏱️ <span><strong>EVENT SCHEDULED:</strong> Countdown timer armed. Floor opens automatically at scheduled start time (or click <strong>"▶ Start Now"</strong>).</span>';
+        guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
+      } else if (gs.isConcluded || gs.status === 'CHAMPIONSHIP_CONCLUDED' || gs.status === 'WINNER_ANNOUNCEMENT') {
+        guideDirective.innerHTML = '🏆 <span><strong>CHAMPIONSHIP CONCLUDED:</strong> Final results locked! Use <strong>"Stage Winner Presentation"</strong> or export audited reports.</span>';
+        guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
+      } else if (gs.status === 'COUNTDOWN') {
+        guideDirective.innerHTML = '🔔 <span>Resuming in 3-2-1... Market opening bell is sounding!</span>';
+        guideDirective.style.background = '#ECFDF5'; guideDirective.style.borderColor = '#A7F3D0'; guideDirective.style.color = '#065F46';
+      } else if (gs.status === 'LIVE' && !gs.isPaused) {
+        guideDirective.innerHTML = '🟢 <span><strong>FLOOR IS LIVE:</strong> Trading active. Click <strong>"Pause"</strong> to broadcast breaking news, or <strong>"Conclude Day"</strong> when timer expires.</span>';
+        guideDirective.style.background = '#F0FDF4'; guideDirective.style.borderColor = '#BBF7D0'; guideDirective.style.color = '#15803D';
+      } else if (gs.status === 'PAUSED' || gs.isPaused) {
+        guideDirective.innerHTML = '⏸️ <span><strong>MARKET PAUSED:</strong> Trading is frozen. When ready to resume, click <strong>"▶ Resume Market (3-2-1)"</strong>.</span>';
+        guideDirective.style.background = '#FEF2F2'; guideDirective.style.borderColor = '#FECACA'; guideDirective.style.color = '#B91C1C';
+      } else if (gs.status === 'DAY_COMPLETED') {
+        if (day < total) {
+          guideDirective.innerHTML = '🔔 <span><strong>DAY ' + day + ' CONCLUDED:</strong> Standings verified. Click <strong>"⏭️ Prepare Day ' + (day + 1) + '"</strong> to roll over portfolios.</span>';
+          guideDirective.style.background = '#EFF6FF'; guideDirective.style.borderColor = '#BFDBFE'; guideDirective.style.color = '#1E40AF';
+        } else {
+          guideDirective.innerHTML = '🏆 <span><strong>CHAMPIONSHIP CONCLUDED:</strong> Final results locked! Click <strong>"Stage Winner Presentation"</strong> to reveal winners on stage.</span>';
+          guideDirective.style.background = '#FEF3C7'; guideDirective.style.borderColor = '#FDE68A'; guideDirective.style.color = '#92400E';
+        }
       }
     }
-  }
 
-  // Helper to hide all optional buttons first, then show ONLY what is needed for the current step
-  [btnResume, btnPause, btnModeBlackout, modeSelector, btnSchedule, btnCancelSched, btnConclude, btnAddDay, btnEmergency].forEach((el) => {
-    if (el) el.classList.add('hidden');
-  });
+    // Helper to hide all optional buttons first, then show ONLY what is needed for the current step
+    [btnResume, btnPause, btnModeBlackout, modeSelector, btnSchedule, btnCancelSched, btnConclude, btnAddDay, btnEmergency].forEach((el) => {
+      if (el) el.classList.add('hidden');
+    });
 
-  // Ceremony Director Bar visibility
-  if (ceremonyBar) {
-    if (gs.status === 'WINNER_ANNOUNCEMENT') {
-      ceremonyBar.classList.remove('hidden');
-      const curScene = (gs.presentationState && (gs.presentationState.scene || gs.presentationState.currentScene)) || 'SCENE_INTRO';
-      const sceneBtns = ceremonyBar.querySelectorAll('[data-ceremony-scene]');
-      sceneBtns.forEach((b) => {
-        if (b.getAttribute('data-ceremony-scene') === curScene) {
-          b.style.background = '#F59E0B';
-          b.style.color = '#000000';
-          b.style.fontWeight = '900';
-        } else {
-          b.style.background = 'transparent';
-          b.style.color = '#F5E3A6';
-          b.style.fontWeight = '700';
-        }
-      });
-    } else {
-      ceremonyBar.classList.add('hidden');
+    // Ceremony Director Bar visibility
+    if (ceremonyBar) {
+      if (gs.status === 'WINNER_ANNOUNCEMENT') {
+        ceremonyBar.classList.remove('hidden');
+        const curScene = (gs.presentationState && (gs.presentationState.scene || gs.presentationState.currentScene)) || 'SCENE_INTRO';
+        const sceneBtns = ceremonyBar.querySelectorAll('[data-ceremony-scene]');
+        sceneBtns.forEach((b) => {
+          if (b.getAttribute('data-ceremony-scene') === curScene) {
+            b.style.background = '#F59E0B';
+            b.style.color = '#000000';
+            b.style.fontWeight = '900';
+          } else {
+            b.style.background = 'transparent';
+            b.style.color = '#F5E3A6';
+            b.style.fontWeight = '700';
+          }
+        });
+      } else {
+        ceremonyBar.classList.add('hidden');
+      }
     }
-  }
 
-  if (!isLocked) {
-    // STEP 1: Setup not locked yet -> Show direct jump to Hub 2
-    if (badge) { badge.textContent = '⚙️ DRAFT SETUP'; badge.className = 'badge badge-paused'; }
-    if (stageTitle) stageTitle.textContent = 'Event Setup in Progress';
-    if (stageSub) stageSub.textContent = 'Complete configuration in Hub 2 to arm market';
-  } else if (gs.status === 'STANDBY') {
-    // STEP 2: Locked & Standby -> Show [▶ Start Day N (3-2-1)] and [⏱️ Schedule Timer]
-    if (badge) { badge.textContent = `⏳ DAY ${day} STANDBY`; badge.className = 'badge badge-champagne'; }
-    if (btnResume) {
-      btnResume.classList.remove('hidden');
-      btnResume.disabled = false;
-      btnResume.textContent = `▶ Start Day ${day} (3-2-1)`;
-      btnResume.className = 'btn btn-primary';
-      btnResume.onclick = () => hostResumeMarket();
-    }
-    if (btnSchedule) btnSchedule.classList.remove('hidden');
-    if (stageTitle) stageTitle.textContent = `Day ${day} Armed & Ready`;
-    if (stageSub) stageSub.textContent = 'Awaiting Host Start Command';
-  } else if (gs.status === 'SCHEDULED') {
-    // STEP 2B: Scheduled Countdown -> Show [▶ Start Now] and [✕ Cancel Schedule]
-    if (badge) { badge.textContent = `⏱️ SCHEDULED`; badge.className = 'badge badge-champagne'; }
-    if (btnResume) {
-      btnResume.classList.remove('hidden');
-      btnResume.disabled = false;
-      btnResume.textContent = `▶ Start Day ${day} Now`;
-      btnResume.className = 'btn btn-primary';
-      btnResume.onclick = () => hostResumeMarket();
-    }
-    if (btnCancelSched) btnCancelSched.classList.remove('hidden');
-    if (stageTitle) stageTitle.textContent = 'Opening Bell Scheduled';
-    if (stageSub) stageSub.textContent = 'Automatic countdown active';
-  } else if (gs.status === 'COUNTDOWN') {
-    // STEP 2C: Resuming Countdown Active (3-2-1)
-    if (badge) { badge.textContent = '🔔 STARTING (3-2-1)...'; badge.className = 'badge badge-active'; }
-    if (btnResume) {
-      btnResume.classList.remove('hidden');
-      btnResume.disabled = true;
-      btnResume.textContent = '🔔 Resuming in 3-2-1...';
-      btnResume.className = 'btn btn-primary';
-    }
-    if (btnEmergency) btnEmergency.classList.remove('hidden');
-    if (stageTitle) stageTitle.textContent = 'Floor Opening Imminent';
-    if (stageSub) stageSub.textContent = 'Synchronizing client terminals';
-  } else if (gs.status === 'LIVE' && !gs.isPaused) {
-    // STEP 3: LIVE TRADING -> Direct Choice Pause Actions (Zero Duplication)
-    if (badge) { badge.textContent = `🟢 LIVE • DAY ${day}/${total}`; badge.className = 'badge badge-active'; }
-    if (btnPause) {
-      btnPause.classList.remove('hidden');
-      btnPause.disabled = false;
-      btnPause.textContent = '⏸ Pause (Soft Freeze)';
-      btnPause.onclick = () => hostPauseMarket('VISIBLE_FROZEN');
-    }
-    if (btnModeBlackout) {
-      btnModeBlackout.classList.remove('hidden');
-      btnModeBlackout.disabled = false;
-      btnModeBlackout.textContent = '🕶️ Blackout Pause';
-      btnModeBlackout.onclick = () => hostPauseMarket('BLACKOUT');
-    }
-    if (btnConclude) {
-      btnConclude.classList.remove('hidden');
-      btnConclude.disabled = false;
-      btnConclude.textContent = `🔔 Conclude Day ${day}`;
-      btnConclude.className = 'btn btn-outline';
-      btnConclude.style.borderColor = '#14352B';
-      btnConclude.style.color = '#14352B';
-      btnConclude.onclick = () => openConcludeDayModal();
-    }
-    if (btnEmergency) btnEmergency.classList.remove('hidden');
-    if (stageTitle) stageTitle.textContent = `Day ${day} Live Trading`;
-    if (stageSub) stageSub.textContent = 'Floor open & active';
-  } else if (gs.status === 'PAUSED' || (gs.isPaused && isLocked && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded)) {
-    // STEP 4: PAUSED -> Show [▶ Resume Market (3-2-1)] + Direct 1-Click Mode Switcher
-    const isBlk = gs.pauseMode === 'BLACKOUT' || gs.pauseMode === 'EMERGENCY_HALT';
-    if (badge) {
-      badge.textContent = isBlk ? '🕶️ PAUSED (BLACKOUT)' : '⏸️ PAUSED (SOFT FREEZE)';
-      badge.className = 'badge badge-paused';
-    }
-    if (btnResume) {
-      btnResume.classList.remove('hidden');
-      btnResume.disabled = false;
-      btnResume.textContent = '▶ Resume Market (3-2-1)';
-      btnResume.className = 'btn btn-primary';
-      btnResume.onclick = () => hostResumeMarket();
-    }
-    if (isBlk) {
+    if (!isLocked) {
+      // STEP 1: Setup not locked yet -> Show direct jump to Hub 2
+      if (badge) { badge.textContent = '⚙️ DRAFT SETUP'; badge.className = 'badge badge-paused'; }
+      if (stageTitle) stageTitle.textContent = 'Event Setup in Progress';
+      if (stageSub) stageSub.textContent = 'Complete configuration in Hub 2 to arm market';
+    } else if (gs.status === 'STANDBY') {
+      // STEP 2: Locked & Standby -> Show [▶ Start Day N (3-2-1)] and [⏱️ Schedule Timer]
+      if (badge) { badge.textContent = `⏳ DAY ${day} STANDBY`; badge.className = 'badge badge-champagne'; }
+      if (btnResume) {
+        btnResume.classList.remove('hidden');
+        btnResume.disabled = false;
+        btnResume.textContent = `▶ Start Day ${day} (3-2-1)`;
+        btnResume.className = 'btn btn-primary';
+        btnResume.onclick = () => hostResumeMarket();
+      }
+      if (btnSchedule) btnSchedule.classList.remove('hidden');
+      if (stageTitle) stageTitle.textContent = `Day ${day} Armed & Ready`;
+      if (stageSub) stageSub.textContent = 'Awaiting Host Start Command';
+    } else if (gs.status === 'SCHEDULED') {
+      // STEP 2B: Scheduled Countdown -> Show [▶ Start Now] and [✕ Cancel Schedule]
+      if (badge) { badge.textContent = `⏱️ SCHEDULED`; badge.className = 'badge badge-champagne'; }
+      if (btnResume) {
+        btnResume.classList.remove('hidden');
+        btnResume.disabled = false;
+        btnResume.textContent = `▶ Start Day ${day} Now`;
+        btnResume.className = 'btn btn-primary';
+        btnResume.onclick = () => hostResumeMarket();
+      }
+      if (btnCancelSched) btnCancelSched.classList.remove('hidden');
+      if (stageTitle) stageTitle.textContent = 'Opening Bell Scheduled';
+      if (stageSub) stageSub.textContent = 'Automatic countdown active';
+    } else if (gs.status === 'COUNTDOWN') {
+      // STEP 2C: Resuming Countdown Active (3-2-1)
+      if (badge) { badge.textContent = '🔔 STARTING (3-2-1)...'; badge.className = 'badge badge-active'; }
+      if (btnResume) {
+        btnResume.classList.remove('hidden');
+        btnResume.disabled = true;
+        btnResume.textContent = '🔔 Resuming in 3-2-1...';
+        btnResume.className = 'btn btn-primary';
+      }
+      if (btnEmergency) btnEmergency.classList.remove('hidden');
+      if (stageTitle) stageTitle.textContent = 'Floor Opening Imminent';
+      if (stageSub) stageSub.textContent = 'Synchronizing client terminals';
+    } else if (gs.status === 'LIVE' && !gs.isPaused) {
+      // STEP 3: LIVE TRADING -> Direct Choice Pause Actions (Zero Duplication)
+      if (badge) { badge.textContent = `🟢 LIVE • DAY ${day}/${total}`; badge.className = 'badge badge-active'; }
       if (btnPause) {
         btnPause.classList.remove('hidden');
         btnPause.disabled = false;
-        btnPause.textContent = 'Switch to ❄️ Soft Freeze';
-        btnPause.onclick = () => hostSelectOrSwitchPauseMode('VISIBLE_FROZEN');
+        btnPause.textContent = '⏸ Pause (Soft Freeze)';
+        btnPause.onclick = () => hostPauseMarket('VISIBLE_FROZEN');
       }
-    } else {
       if (btnModeBlackout) {
         btnModeBlackout.classList.remove('hidden');
         btnModeBlackout.disabled = false;
-        btnModeBlackout.textContent = 'Switch to 🕶️ Blackout';
-        btnModeBlackout.onclick = () => hostSelectOrSwitchPauseMode('BLACKOUT');
+        btnModeBlackout.textContent = '🕶️ Blackout Pause';
+        btnModeBlackout.onclick = () => hostPauseMarket('BLACKOUT');
       }
-    }
-    if (btnConclude) {
-      btnConclude.classList.remove('hidden');
-      btnConclude.disabled = false;
-      btnConclude.textContent = `🔔 Conclude Day ${day}`;
-      btnConclude.className = 'btn btn-outline';
-      btnConclude.style.borderColor = '#14352B';
-      btnConclude.style.color = '#14352B';
-      btnConclude.onclick = () => openConcludeDayModal();
-    }
-    if (stageTitle) stageTitle.textContent = isBlk ? 'Market Blackout Paused' : 'Market Soft Frozen';
-    if (stageSub) stageSub.textContent = 'Hit Resume (3-2-1) to continue';
-  } else if (gs.status === 'DAY_COMPLETED') {
-    // STEP 5: DAY CONCLUDED -> Show [⏭️ Prepare Day X+1 (Roll Over Portfolios)] (or [🏆 1. Finalize Official Championship Audit])
-    if (badge) { badge.textContent = `🔔 DAY ${day} COMPLETED`; badge.className = 'badge badge-champagne'; }
-    if (btnConclude) {
-      btnConclude.classList.remove('hidden');
-      btnConclude.disabled = false;
-      if (day < total) {
-        btnConclude.textContent = `⏭️ Prepare Day ${day + 1} (Roll Over Portfolios) ➔`;
-        btnConclude.className = 'btn btn-primary';
-        btnConclude.style.background = 'var(--price-up)';
-        btnConclude.style.borderColor = 'var(--price-up)';
-        btnConclude.style.color = '#FFFFFF';
-        btnConclude.onclick = () => openStartNextDayModal();
+      if (btnConclude) {
+        btnConclude.classList.remove('hidden');
+        btnConclude.disabled = false;
+        btnConclude.textContent = `🔔 Conclude Day ${day}`;
+        btnConclude.className = 'btn btn-outline';
+        btnConclude.style.borderColor = '#14352B';
+        btnConclude.style.color = '#14352B';
+        btnConclude.onclick = () => openConcludeDayModal();
+      }
+      if (btnEmergency) btnEmergency.classList.remove('hidden');
+      if (stageTitle) stageTitle.textContent = `Day ${day} Live Trading`;
+      if (stageSub) stageSub.textContent = 'Floor open & active';
+    } else if (gs.status === 'PAUSED' || (gs.isPaused && isLocked && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded)) {
+      // STEP 4: PAUSED -> Show [▶ Resume Market (3-2-1)] + Direct 1-Click Mode Switcher
+      const isBlk = gs.pauseMode === 'BLACKOUT' || gs.pauseMode === 'EMERGENCY_HALT';
+      if (badge) {
+        badge.textContent = isBlk ? '🕶️ PAUSED (BLACKOUT)' : '⏸️ PAUSED (SOFT FREEZE)';
+        badge.className = 'badge badge-paused';
+      }
+      if (btnResume) {
+        btnResume.classList.remove('hidden');
+        btnResume.disabled = false;
+        btnResume.textContent = '▶ Resume Market (3-2-1)';
+        btnResume.className = 'btn btn-primary';
+        btnResume.onclick = () => hostResumeMarket();
+      }
+      if (isBlk) {
+        if (btnPause) {
+          btnPause.classList.remove('hidden');
+          btnPause.disabled = false;
+          btnPause.textContent = 'Switch to ❄️ Soft Freeze';
+          btnPause.onclick = () => hostSelectOrSwitchPauseMode('VISIBLE_FROZEN');
+        }
       } else {
-        btnConclude.textContent = '🏆 1. Finalize Official Championship Audit ➔';
-        btnConclude.className = 'btn btn-champagne';
-        btnConclude.style.background = '';
-        btnConclude.style.borderColor = '';
-        btnConclude.style.color = '';
-        btnConclude.onclick = () => openFinishEventModal();
+        if (btnModeBlackout) {
+          btnModeBlackout.classList.remove('hidden');
+          btnModeBlackout.disabled = false;
+          btnModeBlackout.textContent = 'Switch to 🕶️ Blackout';
+          btnModeBlackout.onclick = () => hostSelectOrSwitchPauseMode('BLACKOUT');
+        }
       }
-    }
-    if (btnAddDay) btnAddDay.classList.remove('hidden');
-    if (stageTitle) stageTitle.textContent = `Day ${day} Audited & Concluded`;
-    if (stageSub) stageSub.textContent = day < total ? `Ready to rollover into Day ${day + 1}` : 'Ready for final championship audit';
-  } else if (gs.isConcluded || gs.status === 'CHAMPIONSHIP_CONCLUDED' || gs.status === 'WINNER_ANNOUNCEMENT') {
-    // STEP 6: GRAND FINALE CEREMONY
-    if (badge) { badge.textContent = '👑 GRAND FINALE'; badge.className = 'badge badge-champagne'; }
-    if (btnConclude) {
-      btnConclude.classList.remove('hidden');
-      btnConclude.disabled = false;
-      if (gs.status === 'WINNER_ANNOUNCEMENT') {
-        btnConclude.textContent = '👑 Winner Ceremony in Progress on Projector ➔';
-        btnConclude.className = 'btn btn-champagne';
-        btnConclude.onclick = () => switchHostTab('stage');
-      } else {
-        btnConclude.textContent = '👑 2. Launch Auditorium Winner Ceremony on Projector ➔';
-        btnConclude.className = 'btn btn-champagne';
-        btnConclude.style.background = '';
-        btnConclude.style.borderColor = '';
-        btnConclude.onclick = () => hostStartWinnerPresentation();
+      if (btnConclude) {
+        btnConclude.classList.remove('hidden');
+        btnConclude.disabled = false;
+        btnConclude.textContent = `🔔 Conclude Day ${day}`;
+        btnConclude.className = 'btn btn-outline';
+        btnConclude.style.borderColor = '#14352B';
+        btnConclude.style.color = '#14352B';
+        btnConclude.onclick = () => openConcludeDayModal();
       }
+      if (stageTitle) stageTitle.textContent = isBlk ? 'Market Blackout Paused' : 'Market Soft Frozen';
+      if (stageSub) stageSub.textContent = 'Hit Resume (3-2-1) to continue';
+    } else if (gs.status === 'DAY_COMPLETED') {
+      // STEP 5: DAY CONCLUDED -> Show [⏭️ Prepare Day X+1 (Roll Over Portfolios)] (or [🏆 1. Finalize Official Championship Audit])
+      if (badge) { badge.textContent = `🔔 DAY ${day} COMPLETED`; badge.className = 'badge badge-champagne'; }
+      if (btnConclude) {
+        btnConclude.classList.remove('hidden');
+        btnConclude.disabled = false;
+        if (day < total) {
+          btnConclude.textContent = `⏭️ Prepare Day ${day + 1} (Roll Over Portfolios) ➔`;
+          btnConclude.className = 'btn btn-primary';
+          btnConclude.style.background = 'var(--price-up)';
+          btnConclude.style.borderColor = 'var(--price-up)';
+          btnConclude.style.color = '#FFFFFF';
+          btnConclude.onclick = () => openStartNextDayModal();
+        } else {
+          btnConclude.textContent = '🏆 1. Finalize Official Championship Audit ➔';
+          btnConclude.className = 'btn btn-champagne';
+          btnConclude.style.background = '';
+          btnConclude.style.borderColor = '';
+          btnConclude.style.color = '';
+          btnConclude.onclick = () => openFinishEventModal();
+        }
+      }
+      if (btnAddDay) btnAddDay.classList.remove('hidden');
+      if (stageTitle) stageTitle.textContent = `Day ${day} Audited & Concluded`;
+      if (stageSub) stageSub.textContent = day < total ? `Ready to rollover into Day ${day + 1}` : 'Ready for final championship audit';
+    } else if (gs.isConcluded || gs.status === 'CHAMPIONSHIP_CONCLUDED' || gs.status === 'WINNER_ANNOUNCEMENT') {
+      // STEP 6: GRAND FINALE CEREMONY
+      if (badge) { badge.textContent = '👑 GRAND FINALE'; badge.className = 'badge badge-champagne'; }
+      if (btnConclude) {
+        btnConclude.classList.remove('hidden');
+        btnConclude.disabled = false;
+        if (gs.status === 'WINNER_ANNOUNCEMENT') {
+          btnConclude.textContent = '👑 Winner Ceremony in Progress on Projector ➔';
+          btnConclude.className = 'btn btn-champagne';
+          btnConclude.onclick = () => switchHostTab('stage');
+        } else {
+          btnConclude.textContent = '👑 2. Launch Auditorium Winner Ceremony on Projector ➔';
+          btnConclude.className = 'btn btn-champagne';
+          btnConclude.style.background = '';
+          btnConclude.style.borderColor = '';
+          btnConclude.onclick = () => hostStartWinnerPresentation();
+        }
+      }
+      if (stageTitle) stageTitle.textContent = 'Championship Finalized';
+      if (stageSub) stageSub.textContent = 'Auditorium Ceremony Active';
     }
-    if (stageTitle) stageTitle.textContent = 'Championship Finalized';
-    if (stageSub) stageSub.textContent = 'Auditorium Ceremony Active';
   }
-}
 
-function hostCancelSchedule() {
-  if (!ws || !sessionToken || currentRole !== 'HOST') return;
-  showInlineConfirmToast(
-    'Cancel the scheduled countdown and return to Standby?',
-    () => {
-      ws.send(JSON.stringify({ action: 'HOST_CANCEL_SCHEDULE', session_token: sessionToken }));
-      showOrderToast('Scheduled timer cancelled. Event returned to Standby.', true);
-    },
-    'Cancel Schedule',
-    'Keep'
-  );
-}
+  function hostCancelSchedule() {
+    if (!ws || !sessionToken || currentRole !== 'HOST') return;
+    showInlineConfirmToast(
+      'Cancel the scheduled countdown and return to Standby?',
+      () => {
+        ws.send(JSON.stringify({ action: 'HOST_CANCEL_SCHEDULE', session_token: sessionToken }));
+        showOrderToast('Scheduled timer cancelled. Event returned to Standby.', true);
+      },
+      'Cancel Schedule',
+      'Keep'
+    );
+  }
 
-function hostNextDay() {
-  if (!ws || !sessionToken) return;
-  // Used for direct calls; handleFlowPrimaryAction uses hostConcludeAndAdvanceDay
-  ws.send(JSON.stringify({ action: 'HOST_NEXT_DAY', session_token: sessionToken }));
-}
+  function hostNextDay() {
+    if (!ws || !sessionToken) return;
+    // Used for direct calls; handleFlowPrimaryAction uses hostConcludeAndAdvanceDay
+    ws.send(JSON.stringify({ action: 'HOST_NEXT_DAY', session_token: sessionToken }));
+  }
 
-function hostTriggerNews(event_id) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_TRIGGER_NEWS', session_token: sessionToken, event_id }));
-}
+  function hostTriggerNews(event_id) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_TRIGGER_NEWS', session_token: sessionToken, event_id }));
+  }
 
-function hostUnhaltStock(ticker) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_UNHALT_STOCK', session_token: sessionToken, ticker }));
-}
+  function hostUnhaltStock(ticker) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_UNHALT_STOCK', session_token: sessionToken, ticker }));
+  }
 
-function hostSwitchScenario(mode) {
-  if (!ws || !sessionToken) return;
-  showInlineConfirmToast(
-    `Switch scenario mode to ${mode.toUpperCase()}? This resets the market engine.`,
-    () => ws.send(JSON.stringify({ action: 'HOST_SWITCH_SCENARIO', session_token: sessionToken, mode })),
-    'Switch',
-    'Cancel'
-  );
-}
+  function hostSwitchScenario(mode) {
+    if (!ws || !sessionToken) return;
+    showInlineConfirmToast(
+      `Switch scenario mode to ${mode.toUpperCase()}? This resets the market engine.`,
+      () => ws.send(JSON.stringify({ action: 'HOST_SWITCH_SCENARIO', session_token: sessionToken, mode })),
+      'Switch',
+      'Cancel'
+    );
+  }
 
-function hostConcludeChampionship() {
-  if (!ws || !sessionToken) return;
-  // Finalize last day first, then pause the market as concluded
-  ws.send(JSON.stringify({ action: 'HOST_FINALIZE_DAY', session_token: sessionToken }));
-  setTimeout(() => {
-    ws.send(JSON.stringify({ action: 'HOST_CONCLUDE_CHAMPIONSHIP', session_token: sessionToken }));
-    showOrderToast('🏆 Championship concluded! Launching winner ceremony...', true);
-    setTimeout(() => hostStartWinnerPresentation(), 800);
-  }, 600);
-}
+  function hostConcludeChampionship() {
+    if (!ws || !sessionToken) return;
+    // Finalize last day first, then pause the market as concluded
+    ws.send(JSON.stringify({ action: 'HOST_FINALIZE_DAY', session_token: sessionToken }));
+    setTimeout(() => {
+      ws.send(JSON.stringify({ action: 'HOST_CONCLUDE_CHAMPIONSHIP', session_token: sessionToken }));
+      showOrderToast('🏆 Championship concluded! Launching winner ceremony...', true);
+      setTimeout(() => hostStartWinnerPresentation(), 800);
+    }, 600);
+  }
 
-// ==========================================
-// 8. SHARE UNIVERSE MANAGEMENT CONTROLLERS
-// ==========================================
-function renderHostUniverseView(universe) {
-  if (!universe) return;
-  const total = universe.length;
-  const activeCount = universe.filter((c) => c.isEnabled !== false).length;
-  const disabledCount = total - activeCount;
-  const sectorsSet = new Set(universe.map((c) => c.sector));
+  // ==========================================
+  // 8. SHARE UNIVERSE MANAGEMENT CONTROLLERS
+  // ==========================================
+  function renderHostUniverseView(universe) {
+    if (!universe) return;
+    const total = universe.length;
+    const activeCount = universe.filter((c) => c.isEnabled !== false).length;
+    const disabledCount = total - activeCount;
+    const sectorsSet = new Set(universe.map((c) => c.sector));
 
-  const statTotal = document.getElementById('universeStatTotal');
-  const statActive = document.getElementById('universeStatActive');
-  const statDisabled = document.getElementById('universeStatDisabled');
-  const statSectors = document.getElementById('universeStatSectors');
+    const statTotal = document.getElementById('universeStatTotal');
+    const statActive = document.getElementById('universeStatActive');
+    const statDisabled = document.getElementById('universeStatDisabled');
+    const statSectors = document.getElementById('universeStatSectors');
 
-  if (statTotal) statTotal.textContent = total;
-  if (statActive) statActive.textContent = activeCount;
-  if (statDisabled) statDisabled.textContent = disabledCount;
-  if (statSectors) statSectors.textContent = sectorsSet.size;
+    if (statTotal) statTotal.textContent = total;
+    if (statActive) statActive.textContent = activeCount;
+    if (statDisabled) statDisabled.textContent = disabledCount;
+    if (statSectors) statSectors.textContent = sectorsSet.size;
 
-  const tbody = document.getElementById('hostUniverseTbody');
-  if (!tbody) return;
+    const tbody = document.getElementById('hostUniverseTbody');
+    if (!tbody) return;
 
-  tbody.innerHTML = universe.map((c) => {
-    const isEnabled = c.isEnabled !== false;
-    const currentPrice = c.currentPrice !== undefined ? c.currentPrice : c.base_price;
-    const basePrice = c.base_price !== undefined ? c.base_price : currentPrice;
-    const vol = c.volatility_factor || 0.004;
-    const beta = c.beta || 1.0;
+    tbody.innerHTML = universe.map((c) => {
+      const isEnabled = c.isEnabled !== false;
+      const currentPrice = c.currentPrice !== undefined ? c.currentPrice : c.base_price;
+      const basePrice = c.base_price !== undefined ? c.base_price : currentPrice;
+      const vol = c.volatility_factor || 0.004;
+      const beta = c.beta || 1.0;
 
-    return `
+      return `
       <tr style="border-bottom: 1px solid var(--subtle-border); ${!isEnabled ? 'opacity: 0.6; background-color: rgba(0,0,0,0.02);' : ''}">
         <td style="padding: 8px; font-weight: 800; color: var(--text-forest);">${c.ticker}</td>
         <td style="padding: 8px;">
@@ -11591,31 +11649,31 @@ function renderHostUniverseView(universe) {
         </td>
       </tr>
     `;
-  }).join('');
-}
+    }).join('');
+  }
 
-function toggleShareActive(ticker) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_TOGGLE_SHARE', session_token: sessionToken, ticker }));
-}
+  function toggleShareActive(ticker) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_TOGGLE_SHARE', session_token: sessionToken, ticker }));
+  }
 
-// Terminal Launcher & Logins Manager (v4.0 BUG-11 dynamic teams)
-function renderHostLauncherTab(state) {
-  const tbody = document.getElementById('hostLauncherTbody');
-  if (!tbody) return;
+  // Terminal Launcher & Logins Manager (v4.0 BUG-11 dynamic teams)
+  function renderHostLauncherTab(state) {
+    const tbody = document.getElementById('hostLauncherTbody');
+    if (!tbody) return;
 
-  const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
-    ? state.allTeamsList
-    : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
+    const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
+      ? state.allTeamsList
+      : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
 
-  const rows = teamsList.map((t, idx) => {
-    const slot = idx + 1;
-    const username = t.username || `team${slot}`;
-    const password = t.password || `trade${slot}00`;
-    const teamName = t.name || `Team ${slot}`;
-    const members = t.members || '—';
+    const rows = teamsList.map((t, idx) => {
+      const slot = idx + 1;
+      const username = t.username || `team${slot}`;
+      const password = t.password || `trade${slot}00`;
+      const teamName = t.name || `Team ${slot}`;
+      const members = t.members || '—';
 
-    return `
+      return `
       <tr style="border-bottom: 1px solid var(--subtle-border);">
         <td style="padding: 8px; font-weight: 700; color: var(--champagne-accent);">Desk #${slot}</td>
         <td style="padding: 8px; font-weight: 700; color: var(--text-forest);">${escapeHtml(teamName)}</td>
@@ -11624,131 +11682,131 @@ function renderHostLauncherTab(state) {
         <td style="padding: 8px; color: var(--text-charcoal); background-color: var(--surface-cream); border-radius: 4px;">${escapeHtml(password)}</td>
       </tr>
     `;
-  });
-
-  tbody.innerHTML = rows.join('');
-}
-
-function openTerminalTab(path) {
-  // Always open the base URL — new tab requires fresh login
-  window.open('/', '_blank');
-}
-
-function copyToClipboard(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => {
-      showOrderToast('✓ Copied to clipboard!', true);
-    }).catch(() => {
-      prompt('Copy this link:', text);
     });
-  } else {
-    prompt('Copy this link:', text);
+
+    tbody.innerHTML = rows.join('');
   }
-}
 
-function copyAllCredentialsToClipboard() {
-  const origin = window.location.origin;
-  const state = latestState || {};
-  const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
-    ? state.allTeamsList
-    : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
+  function openTerminalTab(path) {
+    // Always open the base URL — new tab requires fresh login
+    window.open('/', '_blank');
+  }
 
-  let text = `==========================================================\n`;
-  text += `THE TRADING FLOOR CHAMPIONSHIP — TERMINAL CREDENTIALS\n`;
-  text += `==========================================================\n\n`;
-  text += `[HOST MASTER CONTROL]\nURL: ${origin}/\nUsername: host\nPassword: host\n\n`;
-  text += `[AUDITORIUM STAGE PROJECTOR]\nURL: ${origin}/\nUsername: projector\nPassword: screen\n\n`;
-  text += `[TRADER TERMINALS (${teamsList.length} TEAMS)]\n`;
-  teamsList.forEach((t, idx) => {
-    const slot = idx + 1;
-    const u = t.username || `team${slot}`;
-    const p = t.password || `trade${slot}00`;
-    text += `${t.name || ('Team ' + slot)}: Username: ${u} | Password: ${p}\n`;
-  });
-  text += `\nAll terminals: Navigate to ${origin}/ and log in with the credentials above.\n`;
-
-  copyToClipboard(text);
-}
-
-// ==========================================
-// INTELLIGENT PROJECTOR, COMMENTARY & DAY LIFECYCLE CONTROLLERS
-// ==========================================
-function renderHostProjectorTab(state) {
-  const pState = state.projectorState || { mode: 'AUTO_CYCLE', currentScene: 'SCENE_MARKET_BOARD', sceneDurationSeconds: 12 };
-  const modeAutoBtn = document.getElementById('btnProjModeAuto');
-  const modeFixedBtn = document.getElementById('btnProjModeFixed');
-  if (modeAutoBtn && modeFixedBtn) {
-    if (pState.mode === 'FIXED_SCREEN') {
-      modeAutoBtn.className = 'btn btn-outline';
-      modeFixedBtn.className = 'btn btn-sage';
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showOrderToast('✓ Copied to clipboard!', true);
+      }).catch(() => {
+        prompt('Copy this link:', text);
+      });
     } else {
-      modeAutoBtn.className = 'btn btn-sage';
-      modeFixedBtn.className = 'btn btn-outline';
+      prompt('Copy this link:', text);
     }
   }
 
-  const durationInput = document.getElementById('hostProjDurationInput');
-  if (durationInput && !durationInput.matches(':focus')) {
-    durationInput.value = pState.sceneDurationSeconds || 12;
+  function copyAllCredentialsToClipboard() {
+    const origin = window.location.origin;
+    const state = latestState || {};
+    const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
+      ? state.allTeamsList
+      : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
+
+    let text = `==========================================================\n`;
+    text += `THE TRADING FLOOR CHAMPIONSHIP — TERMINAL CREDENTIALS\n`;
+    text += `==========================================================\n\n`;
+    text += `[HOST MASTER CONTROL]\nURL: ${origin}/\nUsername: host\nPassword: host\n\n`;
+    text += `[AUDITORIUM STAGE PROJECTOR]\nURL: ${origin}/\nUsername: projector\nPassword: screen\n\n`;
+    text += `[TRADER TERMINALS (${teamsList.length} TEAMS)]\n`;
+    teamsList.forEach((t, idx) => {
+      const slot = idx + 1;
+      const u = t.username || `team${slot}`;
+      const p = t.password || `trade${slot}00`;
+      text += `${t.name || ('Team ' + slot)}: Username: ${u} | Password: ${p}\n`;
+    });
+    text += `\nAll terminals: Navigate to ${origin}/ and log in with the credentials above.\n`;
+
+    copyToClipboard(text);
   }
 
-  const sceneBtns = {
-    'SCENE_MARKET_BOARD': document.getElementById('btnSceneMarketBoard'),
-    'SCENE_INDICES': document.getElementById('btnSceneIndices'),
-    'SCENE_STRATEGY': document.getElementById('btnSceneStrategy'),
-    'SCENE_LEADERBOARD': document.getElementById('btnSceneLeaderboard'),
-    'SCENE_NEWS': document.getElementById('btnSceneNews')
-  };
-
-  const active = pState.currentScene || 'SCENE_MARKET_BOARD';
-  Object.keys(sceneBtns).forEach((sKey) => {
-    const btn = sceneBtns[sKey];
-    if (btn) {
-      if (sKey === active) {
-        btn.style.borderColor = 'var(--champagne-accent)';
-        btn.style.background = '#FEF3C7';
-        btn.style.fontWeight = '800';
+  // ==========================================
+  // INTELLIGENT PROJECTOR, COMMENTARY & DAY LIFECYCLE CONTROLLERS
+  // ==========================================
+  function renderHostProjectorTab(state) {
+    const pState = state.projectorState || { mode: 'AUTO_CYCLE', currentScene: 'SCENE_MARKET_BOARD', sceneDurationSeconds: 12 };
+    const modeAutoBtn = document.getElementById('btnProjModeAuto');
+    const modeFixedBtn = document.getElementById('btnProjModeFixed');
+    if (modeAutoBtn && modeFixedBtn) {
+      if (pState.mode === 'FIXED_SCREEN') {
+        modeAutoBtn.className = 'btn btn-outline';
+        modeFixedBtn.className = 'btn btn-sage';
       } else {
-        btn.style.borderColor = '';
-        btn.style.background = '';
-        btn.style.fontWeight = 'normal';
+        modeAutoBtn.className = 'btn btn-sage';
+        modeFixedBtn.className = 'btn btn-outline';
       }
     }
-  });
-}
 
-function renderHostCommentaryTab(state) {
-  const listEl = document.getElementById('hostAnchorCommentaryList');
-  if (!listEl) return;
+    const durationInput = document.getElementById('hostProjDurationInput');
+    if (durationInput && !durationInput.matches(':focus')) {
+      durationInput.value = pState.sceneDurationSeconds || 12;
+    }
 
-  const prompts = state.anchorCommentary || [];
-  if (prompts.length === 0) {
-    listEl.innerHTML = `
+    const sceneBtns = {
+      'SCENE_MARKET_BOARD': document.getElementById('btnSceneMarketBoard'),
+      'SCENE_INDICES': document.getElementById('btnSceneIndices'),
+      'SCENE_STRATEGY': document.getElementById('btnSceneStrategy'),
+      'SCENE_LEADERBOARD': document.getElementById('btnSceneLeaderboard'),
+      'SCENE_NEWS': document.getElementById('btnSceneNews')
+    };
+
+    const active = pState.currentScene || 'SCENE_MARKET_BOARD';
+    Object.keys(sceneBtns).forEach((sKey) => {
+      const btn = sceneBtns[sKey];
+      if (btn) {
+        if (sKey === active) {
+          btn.style.borderColor = 'var(--champagne-accent)';
+          btn.style.background = '#FEF3C7';
+          btn.style.fontWeight = '800';
+        } else {
+          btn.style.borderColor = '';
+          btn.style.background = '';
+          btn.style.fontWeight = 'normal';
+        }
+      }
+    });
+  }
+
+  function renderHostCommentaryTab(state) {
+    const listEl = document.getElementById('hostAnchorCommentaryList');
+    if (!listEl) return;
+
+    const prompts = state.anchorCommentary || [];
+    if (prompts.length === 0) {
+      listEl.innerHTML = `
       <div class="cream-panel" style="padding: 24px; text-align: center; color: var(--text-muted);">
         Awaiting live market orders to formulate strategic anchor commentary observations...
       </div>
     `;
-    return;
-  }
-
-  listEl.innerHTML = prompts.map((item) => {
-    let catColor = '#2563EB';
-    let catBg = '#EFF6FF';
-    if (item.category === 'CONCENTRATION') {
-      catColor = '#DC2626';
-      catBg = '#FEF2F2';
-    } else if (item.category === 'CASH_POSITION') {
-      catColor = '#059669';
-      catBg = '#ECFDF5';
-    } else if (item.category === 'INDEX_MOMENTUM') {
-      catColor = '#7C3AED';
-      catBg = '#F5F3FF';
-    } else if (item.category === 'RANK_MOVEMENT') {
-      catColor = '#D97706';
-      catBg = '#FFFBEB';
+      return;
     }
 
-    return `
+    listEl.innerHTML = prompts.map((item) => {
+      let catColor = '#2563EB';
+      let catBg = '#EFF6FF';
+      if (item.category === 'CONCENTRATION') {
+        catColor = '#DC2626';
+        catBg = '#FEF2F2';
+      } else if (item.category === 'CASH_POSITION') {
+        catColor = '#059669';
+        catBg = '#ECFDF5';
+      } else if (item.category === 'INDEX_MOMENTUM') {
+        catColor = '#7C3AED';
+        catBg = '#F5F3FF';
+      } else if (item.category === 'RANK_MOVEMENT') {
+        catColor = '#D97706';
+        catBg = '#FFFBEB';
+      }
+
+      return `
       <div class="cream-panel" style="padding: 16px; border-left: 4px solid ${catColor}; display: flex; justify-content: space-between; align-items: center; gap: 16px;">
         <div style="flex: 1;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
@@ -11768,18 +11826,18 @@ function renderHostCommentaryTab(state) {
         </button>
       </div>
     `;
-  }).join('');
-}
+    }).join('');
+  }
 
-function renderHostDayTab(state) {
-  const container = document.getElementById('hostDaySnapshotsContainer');
-  if (!container) return;
+  function renderHostDayTab(state) {
+    const container = document.getElementById('hostDaySnapshotsContainer');
+    if (!container) return;
 
-  const curDay = (state.gameState && state.gameState.currentDay) || 1;
-  const totalDays = (state.gameState && state.gameState.totalDays) || 3;
-  const snapshots = (state.gameState && state.gameState.dailyLeaderboards) || {};
+    const curDay = (state.gameState && state.gameState.currentDay) || 1;
+    const totalDays = (state.gameState && state.gameState.totalDays) || 3;
+    const snapshots = (state.gameState && state.gameState.dailyLeaderboards) || {};
 
-  let html = `
+    let html = `
     <div style="margin-bottom: 20px;">
       <div class="cream-panel" style="padding: 14px; display: flex; justify-content: space-between; align-items: center;">
         <div>
@@ -11793,18 +11851,18 @@ function renderHostDayTab(state) {
     </div>
   `;
 
-  const snapshotKeys = Object.keys(snapshots);
-  if (snapshotKeys.length === 0) {
-    const activeDay = (latestState && latestState.gameState && latestState.gameState.currentDay) || 1;
-    html += `
+    const snapshotKeys = Object.keys(snapshots);
+    if (snapshotKeys.length === 0) {
+      const activeDay = (latestState && latestState.gameState && latestState.gameState.currentDay) || 1;
+      html += `
       <div style="padding: 32px; text-align: center; color: var(--text-muted); border: 2px dashed var(--subtle-border); border-radius: var(--radius-md);">
         No completed daily snapshots finalized yet. Day ${activeDay} is currently in progress.
       </div>
     `;
-  } else {
-    html += snapshotKeys.map((key) => {
-      const snap = snapshots[key];
-      return `
+    } else {
+      html += snapshotKeys.map((key) => {
+        const snap = snapshots[key];
+        return `
         <div class="luxury-card" style="margin-bottom: 20px; padding: 18px; border: 2px solid var(--card-border);">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--subtle-border); padding-bottom: 10px; margin-bottom: 12px;">
             <div>
@@ -11831,14 +11889,14 @@ function renderHostDayTab(state) {
               </thead>
               <tbody style="font-family: var(--font-mono);">
                 ${(snap.rankings || []).map((r) => {
-                  let deltaBadge = '<span style="color: var(--text-muted);">• 0</span>';
-                  if (r.rankDelta > 0) deltaBadge = `<span style="color: var(--price-up); font-weight: 800;">▲ +${r.rankDelta}</span>`;
-                  else if (r.rankDelta < 0) deltaBadge = `<span style="color: var(--price-down); font-weight: 800;">▼ ${r.rankDelta}</span>`;
+          let deltaBadge = '<span style="color: var(--text-muted);">• 0</span>';
+          if (r.rankDelta > 0) deltaBadge = `<span style="color: var(--price-up); font-weight: 800;">▲ +${r.rankDelta}</span>`;
+          else if (r.rankDelta < 0) deltaBadge = `<span style="color: var(--price-down); font-weight: 800;">▼ ${r.rankDelta}</span>`;
 
-                  const isDailyUp = r.dailyPnl >= 0;
-                  const isCumUp = r.cumulativeReturnPct >= 0;
+          const isDailyUp = r.dailyPnl >= 0;
+          const isCumUp = r.cumulativeReturnPct >= 0;
 
-                  return `
+          return `
                     <tr style="border-bottom: 1px solid var(--subtle-border);">
                       <td style="padding: 6px; font-weight: 800;">#${r.rank}</td>
                       <td style="padding: 6px; font-family: var(--font-sans); font-weight: 700; color: var(--text-forest);">${r.teamName}</td>
@@ -11856,431 +11914,431 @@ function renderHostDayTab(state) {
                       </td>
                     </tr>
                   `;
-                }).join('')}
+        }).join('')}
               </tbody>
             </table>
           </div>
         </div>
       `;
-    }).join('');
-  }
-  container.innerHTML = html;
-}
-
-function hostSetProjectorMode(mode) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({
-    action: 'HOST_UPDATE_PROJECTOR_MODE',
-    session_token: sessionToken,
-    mode: mode
-  }));
-}
-
-function hostSetProjectorScene(scene) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({
-    action: 'HOST_UPDATE_PROJECTOR_MODE',
-    session_token: sessionToken,
-    mode: 'FIXED_SCREEN',
-    scene: scene
-  }));
-}
-
-function hostSaveProjectorDuration() {
-  if (!ws || !sessionToken) return;
-  const input = document.getElementById('hostProjDurationInput');
-  const dur = input ? parseInt(input.value, 10) : 12;
-  ws.send(JSON.stringify({
-    action: 'HOST_UPDATE_PROJECTOR_MODE',
-    session_token: sessionToken,
-    sceneDurationSeconds: dur
-  }));
-  showOrderToast(`✓ Projector scene duration set to ${dur}s`, true);
-}
-
-function hostFinalizeDay() {
-  if (!ws || !sessionToken) return;
-  const day = latestState ? latestState.gameState.currentDay : '';
-  showInlineConfirmToast(
-    `Finalize Day ${day} standings? This records official closing prices and locks the daily snapshot.`,
-    () => {
-      ws.send(JSON.stringify({ action: 'HOST_FINALIZE_DAY', session_token: sessionToken }));
-      showOrderToast(`✓ Day ${day} finalized! Official snapshot locked.`, true);
-    },
-    'Finalize Day',
-    'Cancel'
-  );
-}
-
-function playDrumrollCue() {
-  playInstitutionalSound('winner_drumroll_boom');
-  if (ws && ws.readyState === WebSocket.OPEN && sessionToken) {
-    ws.send(JSON.stringify({
-      action: 'HOST_TRIGGER_AUDIO_CUE',
-      session_token: sessionToken,
-      cue: 'winner_drumroll_boom'
-    }));
-  }
-  showOrderToast('🥁 Dramatic drumroll cue broadcast to Hall PA Audio Console.', true);
-}
-window.playDrumrollCue = playDrumrollCue;
-
-function hostExitWinnerPresentation() {
-  if (!ws || !sessionToken) return;
-  const btn = document.getElementById('hostDismissPodium');
-  if (btn && btn.disabled) return;
-  if (btn) applyActionContractLock(btn, 'Closing Ceremony...');
-  ws.send(JSON.stringify({
-    action: 'HOST_EXIT_WINNER_PRESENTATION',
-    session_token: sessionToken
-  }));
-  showOrderToast('✓ Exited winner presentation mode. Restored live market cycle.', true);
-}
-
-function openShareEditorModal(ticker) {
-  const modal = document.getElementById('shareEditorModal');
-  if (!modal) return;
-
-  const originalInput = document.getElementById('shareEditOriginalTicker');
-  const tickerInput = document.getElementById('shareEditTicker');
-  const nameInput = document.getElementById('shareEditName');
-  const sectorInput = document.getElementById('shareEditSector');
-  const basePriceInput = document.getElementById('shareEditBasePrice');
-  const volInput = document.getElementById('shareEditVol');
-  const betaInput = document.getElementById('shareEditBeta');
-  const descInput = document.getElementById('shareEditDescription');
-  const enabledInput = document.getElementById('shareEditEnabled');
-  const title = document.getElementById('shareEditorModalTitle');
-
-  if (ticker && latestState) {
-    const list = latestState.allCompaniesUniverse || latestState.companies || [];
-    const stock = list.find((c) => c.ticker === ticker);
-    if (stock) {
-      originalInput.value = stock.ticker;
-      tickerInput.value = stock.ticker;
-      tickerInput.disabled = true;
-      nameInput.value = stock.name;
-      sectorInput.value = stock.sector;
-      basePriceInput.value = stock.base_price || stock.currentPrice;
-      volInput.value = stock.volatility_factor || 0.004;
-      betaInput.value = stock.beta || 1.0;
-      descInput.value = (stock.fundamentals && stock.fundamentals.summary) || '';
-      enabledInput.checked = stock.isEnabled !== false;
-      title.textContent = `Edit Company Share — ${stock.ticker}`;
-      modal.classList.remove('hidden');
-      return;
+      }).join('');
     }
+    container.innerHTML = html;
   }
 
-  // Adding new share
-  originalInput.value = '';
-  tickerInput.value = '';
-  tickerInput.disabled = false;
-  nameInput.value = '';
-  sectorInput.value = '';
-  basePriceInput.value = '100.00';
-  volInput.value = '0.004';
-  betaInput.value = '1.0';
-  descInput.value = '';
-  enabledInput.checked = true;
-  title.textContent = 'Add New Company to Market Universe';
-  modal.classList.remove('hidden');
-}
-
-function closeShareEditorModal() {
-  const modal = document.getElementById('shareEditorModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-function saveShareEditorForm(e) {
-  if (e) e.preventDefault();
-  if (!ws || !sessionToken) return;
-
-  const originalTicker = document.getElementById('shareEditOriginalTicker').value;
-  const ticker = document.getElementById('shareEditTicker').value.trim().toUpperCase();
-  const name = document.getElementById('shareEditName').value.trim();
-  const sector = document.getElementById('shareEditSector').value.trim();
-  const base_price = parseFloat(document.getElementById('shareEditBasePrice').value);
-  const volatility_factor = parseFloat(document.getElementById('shareEditVol').value) || 0.004;
-  const beta = parseFloat(document.getElementById('shareEditBeta').value) || 1.0;
-  const summary = document.getElementById('shareEditDescription').value.trim();
-  const isEnabled = document.getElementById('shareEditEnabled').checked;
-
-  if (!ticker || isNaN(base_price) || base_price <= 0) {
-    alert('Please enter a valid ticker symbol and positive starting base price.');
-    return;
-  }
-
-  if (originalTicker) {
+  function hostSetProjectorMode(mode) {
+    if (!ws || !sessionToken) return;
     ws.send(JSON.stringify({
-      action: 'HOST_EDIT_SHARE',
+      action: 'HOST_UPDATE_PROJECTOR_MODE',
       session_token: sessionToken,
-      ticker: originalTicker,
-      name,
-      sector,
-      base_price,
-      volatility_factor,
-      beta,
-      summary
-    }));
-  } else {
-    ws.send(JSON.stringify({
-      action: 'HOST_ADD_SHARE',
-      session_token: sessionToken,
-      ticker,
-      name,
-      sector,
-      base_price,
-      volatility_factor,
-      beta,
-      summary
+      mode: mode
     }));
   }
 
-  closeShareEditorModal();
-}
-
-function duplicateShare(ticker) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_DUPLICATE_SHARE', session_token: sessionToken, ticker }));
-}
-
-function deleteShare(ticker) {
-  if (!ws || !sessionToken) return;
-  if (confirm(`Permanently remove ${ticker} from the market universe? Existing team holdings in this stock will be cleared.`)) {
-    ws.send(JSON.stringify({ action: 'HOST_DELETE_SHARE', session_token: sessionToken, ticker }));
+  function hostSetProjectorScene(scene) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({
+      action: 'HOST_UPDATE_PROJECTOR_MODE',
+      session_token: sessionToken,
+      mode: 'FIXED_SCREEN',
+      scene: scene
+    }));
   }
-}
 
-function applyMarketTemplate(templateId) {
-  if (!ws || !sessionToken) return;
-  const map = {
-    'balanced': 'all_active',
-    'all': 'all_active',
-    'tech_auto': 'tech_auto_focus',
-    'high_vol': 'high_volatility',
-    'defensive': 'banking_defensive'
-  };
-  const targetId = map[templateId] || templateId;
-  ws.send(JSON.stringify({ action: 'HOST_APPLY_MARKET_TEMPLATE', session_token: sessionToken, templateId: targetId }));
-}
-
-function hostRandomizePrices(variancePct = 10) {
-  if (!ws || !sessionToken) return;
-  if (confirm(`Randomize active share base prices by up to ±${variancePct}%? This establishes new baseline prices for tournament rounds.`)) {
-    ws.send(JSON.stringify({ action: 'HOST_RANDOMIZE_PRICES', session_token: sessionToken, variancePct }));
+  function hostSaveProjectorDuration() {
+    if (!ws || !sessionToken) return;
+    const input = document.getElementById('hostProjDurationInput');
+    const dur = input ? parseInt(input.value, 10) : 12;
+    ws.send(JSON.stringify({
+      action: 'HOST_UPDATE_PROJECTOR_MODE',
+      session_token: sessionToken,
+      sceneDurationSeconds: dur
+    }));
+    showOrderToast(`✓ Projector scene duration set to ${dur}s`, true);
   }
-}
 
-function hostResetUniverseBaseline() {
-  if (!ws || !sessionToken) return;
-  if (confirm('Reset the entire stock universe back to the official 12 blue-chip baseline? This discards custom shares.')) {
-    ws.send(JSON.stringify({ action: 'HOST_RESET_UNIVERSE_BASELINE', session_token: sessionToken }));
+  function hostFinalizeDay() {
+    if (!ws || !sessionToken) return;
+    const day = latestState ? latestState.gameState.currentDay : '';
+    showInlineConfirmToast(
+      `Finalize Day ${day} standings? This records official closing prices and locks the daily snapshot.`,
+      () => {
+        ws.send(JSON.stringify({ action: 'HOST_FINALIZE_DAY', session_token: sessionToken }));
+        showOrderToast(`✓ Day ${day} finalized! Official snapshot locked.`, true);
+      },
+      'Finalize Day',
+      'Cancel'
+    );
   }
-}
 
-function downloadUniverseExport(format = 'json') {
-  const url = format === 'csv' ? '/api/export/universe-csv' : '/api/export/universe';
-  window.open(url, '_blank');
-}
-
-function dismissPodiumCeremony() {
-  window.podiumDismissedByUser = true;
-  const modal = document.getElementById('winnerPodiumModal');
-  if (modal) modal.classList.add('hidden');
-  if (currentRole === 'HOST' && ws && sessionToken) {
-    ws.send(JSON.stringify({ action: 'HOST_DISMISS_PODIUM', session_token: sessionToken }));
+  function playDrumrollCue() {
+    playInstitutionalSound('winner_drumroll_boom');
+    if (ws && ws.readyState === WebSocket.OPEN && sessionToken) {
+      ws.send(JSON.stringify({
+        action: 'HOST_TRIGGER_AUDIO_CUE',
+        session_token: sessionToken,
+        cue: 'winner_drumroll_boom'
+      }));
+    }
+    showOrderToast('🥁 Dramatic drumroll cue broadcast to Hall PA Audio Console.', true);
   }
-}
-window.dismissPodiumCeremony = dismissPodiumCeremony;
+  window.playDrumrollCue = playDrumrollCue;
 
-function openWinnerPodium() {
-  window.podiumDismissedByUser = false;
-  if (latestState && latestState.gameState && latestState.gameState.winnerData) {
-    showWinnerPodium(latestState.gameState.winnerData, latestState.gameState.title);
+  function hostExitWinnerPresentation() {
+    if (!ws || !sessionToken) return;
+    const btn = document.getElementById('hostDismissPodium');
+    if (btn && btn.disabled) return;
+    if (btn) applyActionContractLock(btn, 'Closing Ceremony...');
+    ws.send(JSON.stringify({
+      action: 'HOST_EXIT_WINNER_PRESENTATION',
+      session_token: sessionToken
+    }));
+    showOrderToast('✓ Exited winner presentation mode. Restored live market cycle.', true);
   }
-}
-window.openWinnerPodium = openWinnerPodium;
 
-async function downloadReport(type) {
-  if (!sessionToken) return;
-  let endpoint = '';
-  let filename = 'report.csv';
-  if (type === 'standings') { endpoint = '/api/export/standings'; filename = 'championship_standings.csv'; }
-  else if (type === 'trades') { endpoint = '/api/export/trades'; filename = 'championship_trades.csv'; }
-  else if (type === 'audit-csv') { endpoint = '/api/export/audit-csv'; filename = 'championship_audit.csv'; }
-  else if (type === 'audit-json') { endpoint = '/api/audit-log'; filename = 'championship_audit.json'; }
+  function openShareEditorModal(ticker) {
+    const modal = document.getElementById('shareEditorModal');
+    if (!modal) return;
 
-  if (endpoint) {
-    try {
-      const res = await fetch(endpoint, {
-        headers: { 'x-session-token': sessionToken }
-      });
-      if (!res.ok) {
-        showOrderToast('Failed to download report', false);
+    const originalInput = document.getElementById('shareEditOriginalTicker');
+    const tickerInput = document.getElementById('shareEditTicker');
+    const nameInput = document.getElementById('shareEditName');
+    const sectorInput = document.getElementById('shareEditSector');
+    const basePriceInput = document.getElementById('shareEditBasePrice');
+    const volInput = document.getElementById('shareEditVol');
+    const betaInput = document.getElementById('shareEditBeta');
+    const descInput = document.getElementById('shareEditDescription');
+    const enabledInput = document.getElementById('shareEditEnabled');
+    const title = document.getElementById('shareEditorModalTitle');
+
+    if (ticker && latestState) {
+      const list = latestState.allCompaniesUniverse || latestState.companies || [];
+      const stock = list.find((c) => c.ticker === ticker);
+      if (stock) {
+        originalInput.value = stock.ticker;
+        tickerInput.value = stock.ticker;
+        tickerInput.disabled = true;
+        nameInput.value = stock.name;
+        sectorInput.value = stock.sector;
+        basePriceInput.value = stock.base_price || stock.currentPrice;
+        volInput.value = stock.volatility_factor || 0.004;
+        betaInput.value = stock.beta || 1.0;
+        descInput.value = (stock.fundamentals && stock.fundamentals.summary) || '';
+        enabledInput.checked = stock.isEnabled !== false;
+        title.textContent = `Edit Company Share — ${stock.ticker}`;
+        modal.classList.remove('hidden');
         return;
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(a.href);
-      showOrderToast(`📥 Downloaded ${filename}`, true);
-    } catch (e) {
-      showOrderToast('Download error', false);
+    }
+
+    // Adding new share
+    originalInput.value = '';
+    tickerInput.value = '';
+    tickerInput.disabled = false;
+    nameInput.value = '';
+    sectorInput.value = '';
+    basePriceInput.value = '100.00';
+    volInput.value = '0.004';
+    betaInput.value = '1.0';
+    descInput.value = '';
+    enabledInput.checked = true;
+    title.textContent = 'Add New Company to Market Universe';
+    modal.classList.remove('hidden');
+  }
+
+  function closeShareEditorModal() {
+    const modal = document.getElementById('shareEditorModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function saveShareEditorForm(e) {
+    if (e) e.preventDefault();
+    if (!ws || !sessionToken) return;
+
+    const originalTicker = document.getElementById('shareEditOriginalTicker').value;
+    const ticker = document.getElementById('shareEditTicker').value.trim().toUpperCase();
+    const name = document.getElementById('shareEditName').value.trim();
+    const sector = document.getElementById('shareEditSector').value.trim();
+    const base_price = parseFloat(document.getElementById('shareEditBasePrice').value);
+    const volatility_factor = parseFloat(document.getElementById('shareEditVol').value) || 0.004;
+    const beta = parseFloat(document.getElementById('shareEditBeta').value) || 1.0;
+    const summary = document.getElementById('shareEditDescription').value.trim();
+    const isEnabled = document.getElementById('shareEditEnabled').checked;
+
+    if (!ticker || isNaN(base_price) || base_price <= 0) {
+      alert('Please enter a valid ticker symbol and positive starting base price.');
+      return;
+    }
+
+    if (originalTicker) {
+      ws.send(JSON.stringify({
+        action: 'HOST_EDIT_SHARE',
+        session_token: sessionToken,
+        ticker: originalTicker,
+        name,
+        sector,
+        base_price,
+        volatility_factor,
+        beta,
+        summary
+      }));
+    } else {
+      ws.send(JSON.stringify({
+        action: 'HOST_ADD_SHARE',
+        session_token: sessionToken,
+        ticker,
+        name,
+        sector,
+        base_price,
+        volatility_factor,
+        beta,
+        summary
+      }));
+    }
+
+    closeShareEditorModal();
+  }
+
+  function duplicateShare(ticker) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_DUPLICATE_SHARE', session_token: sessionToken, ticker }));
+  }
+
+  function deleteShare(ticker) {
+    if (!ws || !sessionToken) return;
+    if (confirm(`Permanently remove ${ticker} from the market universe? Existing team holdings in this stock will be cleared.`)) {
+      ws.send(JSON.stringify({ action: 'HOST_DELETE_SHARE', session_token: sessionToken, ticker }));
     }
   }
-}
 
-// Custom News Modal
-function openCustomNewsModal() {
-  if (!latestState) return;
-  const select = document.getElementById('newsTickerInput');
-  select.innerHTML = `<option value="ALL">ALL COMPANIES (GLOBAL MACRO)</option>` +
-    latestState.companies.map((c) => `<option value="${c.ticker}">${c.ticker} — ${c.name}</option>`).join('');
-  document.getElementById('customNewsModal').classList.remove('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_open');
-}
+  function applyMarketTemplate(templateId) {
+    if (!ws || !sessionToken) return;
+    const map = {
+      'balanced': 'all_active',
+      'all': 'all_active',
+      'tech_auto': 'tech_auto_focus',
+      'high_vol': 'high_volatility',
+      'defensive': 'banking_defensive'
+    };
+    const targetId = map[templateId] || templateId;
+    ws.send(JSON.stringify({ action: 'HOST_APPLY_MARKET_TEMPLATE', session_token: sessionToken, templateId: targetId }));
+  }
 
-function closeCustomNewsModal() {
-  document.getElementById('customNewsModal').classList.add('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_close');
-}
+  function hostRandomizePrices(variancePct = 10) {
+    if (!ws || !sessionToken) return;
+    if (confirm(`Randomize active share base prices by up to ±${variancePct}%? This establishes new baseline prices for tournament rounds.`)) {
+      ws.send(JSON.stringify({ action: 'HOST_RANDOMIZE_PRICES', session_token: sessionToken, variancePct }));
+    }
+  }
 
-document.getElementById('customNewsForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (!ws || !sessionToken) return;
+  function hostResetUniverseBaseline() {
+    if (!ws || !sessionToken) return;
+    if (confirm('Reset the entire stock universe back to the official 12 blue-chip baseline? This discards custom shares.')) {
+      ws.send(JSON.stringify({ action: 'HOST_RESET_UNIVERSE_BASELINE', session_token: sessionToken }));
+    }
+  }
 
-  const headline = document.getElementById('newsHeadlineInput').value;
-  const explanation = document.getElementById('newsExplanationInput').value;
-  const ticker = document.getElementById('newsTickerInput').value;
-  const deltaPct = document.getElementById('newsDeltaInput').value;
-  const durationSec = document.getElementById('newsDurationInput').value;
+  function downloadUniverseExport(format = 'json') {
+    const url = format === 'csv' ? '/api/export/universe-csv' : '/api/export/universe';
+    window.open(url, '_blank');
+  }
 
-  ws.send(JSON.stringify({
-    action: 'HOST_CREATE_CUSTOM_NEWS',
-    session_token: sessionToken,
-    headline,
-    explanation,
-    ticker,
-    deltaPct,
-    durationSec
-  }));
+  function dismissPodiumCeremony() {
+    window.podiumDismissedByUser = true;
+    const modal = document.getElementById('winnerPodiumModal');
+    if (modal) modal.classList.add('hidden');
+    if (currentRole === 'HOST' && ws && sessionToken) {
+      ws.send(JSON.stringify({ action: 'HOST_DISMISS_PODIUM', session_token: sessionToken }));
+    }
+  }
+  window.dismissPodiumCeremony = dismissPodiumCeremony;
 
-  closeCustomNewsModal();
-});
+  function openWinnerPodium() {
+    window.podiumDismissedByUser = false;
+    if (latestState && latestState.gameState && latestState.gameState.winnerData) {
+      showWinnerPodium(latestState.gameState.winnerData, latestState.gameState.title);
+    }
+  }
+  window.openWinnerPodium = openWinnerPodium;
 
-// Event Settings Modal
-function openEventSettingsModal() {
-  switchHostTab('event');
-  switchSetupSection('details');
-}
+  async function downloadReport(type) {
+    if (!sessionToken) return;
+    let endpoint = '';
+    let filename = 'report.csv';
+    if (type === 'standings') { endpoint = '/api/export/standings'; filename = 'championship_standings.csv'; }
+    else if (type === 'trades') { endpoint = '/api/export/trades'; filename = 'championship_trades.csv'; }
+    else if (type === 'audit-csv') { endpoint = '/api/export/audit-csv'; filename = 'championship_audit.csv'; }
+    else if (type === 'audit-json') { endpoint = '/api/audit-log'; filename = 'championship_audit.json'; }
 
-function closeEventSettingsModal() {
-  const modal = document.getElementById('eventSettingsModal');
-  if (modal) modal.classList.add('hidden');
-  syncBodyModalScrollLock();
-}
+    if (endpoint) {
+      try {
+        const res = await fetch(endpoint, {
+          headers: { 'x-session-token': sessionToken }
+        });
+        if (!res.ok) {
+          showOrderToast('Failed to download report', false);
+          return;
+        }
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+        showOrderToast(`📥 Downloaded ${filename}`, true);
+      } catch (e) {
+        showOrderToast('Download error', false);
+      }
+    }
+  }
 
-const eventSettingsForm = document.getElementById('eventSettingsForm');
-if (eventSettingsForm) {
-  eventSettingsForm.addEventListener('submit', (e) => {
+  // Custom News Modal
+  function openCustomNewsModal() {
+    if (!latestState) return;
+    const select = document.getElementById('newsTickerInput');
+    select.innerHTML = `<option value="ALL">ALL COMPANIES (GLOBAL MACRO)</option>` +
+      latestState.companies.map((c) => `<option value="${c.ticker}">${c.ticker} — ${c.name}</option>`).join('');
+    document.getElementById('customNewsModal').classList.remove('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_open');
+  }
+
+  function closeCustomNewsModal() {
+    document.getElementById('customNewsModal').classList.add('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_close');
+  }
+
+  document.getElementById('customNewsForm').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!ws || !sessionToken) return;
 
-    const title = (document.getElementById('settingEventTitle')?.value || '').trim();
-    const dayDurationSeconds = parseInt(document.getElementById('settingDayDuration')?.value || '1800', 10);
-    const totalDays = parseInt(document.getElementById('settingTotalDays')?.value || '3', 10);
-    const circuitBreakerPercent = parseFloat(document.getElementById('settingCircuitPercent')?.value || '20');
-    const startingCash = parseFloat(document.getElementById('settingStartingCash')?.value || '500000');
-    const transactionFeeBps = parseInt(document.getElementById('settingFeeBps')?.value || '0', 10) || 0;
+    const headline = document.getElementById('newsHeadlineInput').value;
+    const explanation = document.getElementById('newsExplanationInput').value;
+    const ticker = document.getElementById('newsTickerInput').value;
+    const deltaPct = document.getElementById('newsDeltaInput').value;
+    const durationSec = document.getElementById('newsDurationInput').value;
 
     ws.send(JSON.stringify({
-      action: 'HOST_UPDATE_EVENT_CONFIG',
+      action: 'HOST_CREATE_CUSTOM_NEWS',
       session_token: sessionToken,
-      title,
-      dayDurationSeconds,
-      totalDays,
-      circuitBreakerPercent,
-      startingCash,
-      transactionFeeBps
+      headline,
+      explanation,
+      ticker,
+      deltaPct,
+      durationSec
     }));
 
-    closeEventSettingsModal();
+    closeCustomNewsModal();
   });
-}
 
-// Teams Setup Manager & CSV
-let localTeamsRoster = [];
+  // Event Settings Modal
+  function openEventSettingsModal() {
+    switchHostTab('event');
+    switchSetupSection('details');
+  }
 
-function openTeamSetupModal() {
-  switchHostTab('event');
-  switchSetupSection('teams');
-}
+  function closeEventSettingsModal() {
+    const modal = document.getElementById('eventSettingsModal');
+    if (modal) modal.classList.add('hidden');
+    syncBodyModalScrollLock();
+  }
 
-function closeTeamSetupModal() {
-  const modal = document.getElementById('teamSetupModal');
-  if (modal) modal.classList.add('hidden');
-  syncBodyModalScrollLock();
-}
+  const eventSettingsForm = document.getElementById('eventSettingsForm');
+  if (eventSettingsForm) {
+    eventSettingsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!ws || !sessionToken) return;
 
-function generateTeamRows(count) {
-  const defaultNames = [
-    'Dalal Street Titans', 'Bullish Bears', 'Alpha Hedge', 'Quantum Traders',
-    'Apex Capital', 'Vanguard Vipers', 'Sterling Bulls', 'Maverick Fund',
-    'Zenith Asset Mgmt', 'Phoenix Wealth', 'Starlight Equity', 'Omega Syndicate',
-    'Matrix Capital', 'Falcon Traders', 'Centurion Wealth', 'Ironclad Asset'
-  ];
+      const title = (document.getElementById('settingEventTitle')?.value || '').trim();
+      const dayDurationSeconds = parseInt(document.getElementById('settingDayDuration')?.value || '1800', 10);
+      const totalDays = parseInt(document.getElementById('settingTotalDays')?.value || '3', 10);
+      const circuitBreakerPercent = parseFloat(document.getElementById('settingCircuitPercent')?.value || '20');
+      const startingCash = parseFloat(document.getElementById('settingStartingCash')?.value || '500000');
+      const transactionFeeBps = parseInt(document.getElementById('settingFeeBps')?.value || '0', 10) || 0;
 
-  localTeamsRoster = [];
-  for (let i = 1; i <= count; i++) {
-    localTeamsRoster.push({
-      id: `team_${i}`,
-      username: `team${i}`,
-      name: defaultNames[i - 1] || `Team ${i}`,
-      members: `Trader ${i}A, Trader ${i}B`,
-      password: `trade${i}00`,
-      startingCash: latestState?.gameState?.startingCash || 500000
+      ws.send(JSON.stringify({
+        action: 'HOST_UPDATE_EVENT_CONFIG',
+        session_token: sessionToken,
+        title,
+        dayDurationSeconds,
+        totalDays,
+        circuitBreakerPercent,
+        startingCash,
+        transactionFeeBps
+      }));
+
+      closeEventSettingsModal();
     });
   }
-  renderTeamsSetupTable();
-  document.getElementById('teamSetupModal').classList.remove('hidden');
-}
 
-function addNewTeamRow() {
-  const newNum = localTeamsRoster.length + 1;
-  localTeamsRoster.push({
-    id: `team_${newNum}`,
-    username: `team${newNum}`,
-    name: `Team ${newNum}`,
-    members: '',
-    password: `trade${newNum}00`,
-    startingCash: latestState?.gameState?.startingCash || 500000
-  });
-  renderTeamsSetupTable();
-}
+  // Teams Setup Manager & CSV
+  let localTeamsRoster = [];
 
-function deleteTeamRow(index) {
-  if (localTeamsRoster.length <= 2) {
-    alert('At least 2 teams are required for a championship competition.');
-    return;
+  function openTeamSetupModal() {
+    switchHostTab('event');
+    switchSetupSection('teams');
   }
-  localTeamsRoster.splice(index, 1);
-  localTeamsRoster.forEach((t, idx) => {
-    t.id = `team_${idx + 1}`;
-    t.username = `team${idx + 1}`;
-  });
-  renderTeamsSetupTable();
-}
 
-function renderTeamsSetupTable() {
-  const tbody = document.getElementById('teamsSetupTbody');
-  tbody.innerHTML = localTeamsRoster.map((t, idx) => `
+  function closeTeamSetupModal() {
+    const modal = document.getElementById('teamSetupModal');
+    if (modal) modal.classList.add('hidden');
+    syncBodyModalScrollLock();
+  }
+
+  function generateTeamRows(count) {
+    const defaultNames = [
+      'Dalal Street Titans', 'Bullish Bears', 'Alpha Hedge', 'Quantum Traders',
+      'Apex Capital', 'Vanguard Vipers', 'Sterling Bulls', 'Maverick Fund',
+      'Zenith Asset Mgmt', 'Phoenix Wealth', 'Starlight Equity', 'Omega Syndicate',
+      'Matrix Capital', 'Falcon Traders', 'Centurion Wealth', 'Ironclad Asset'
+    ];
+
+    localTeamsRoster = [];
+    for (let i = 1; i <= count; i++) {
+      localTeamsRoster.push({
+        id: `team_${i}`,
+        username: `team${i}`,
+        name: defaultNames[i - 1] || `Team ${i}`,
+        members: `Trader ${i}A, Trader ${i}B`,
+        password: `trade${i}00`,
+        startingCash: latestState?.gameState?.startingCash || 500000
+      });
+    }
+    renderTeamsSetupTable();
+    document.getElementById('teamSetupModal').classList.remove('hidden');
+  }
+
+  function addNewTeamRow() {
+    const newNum = localTeamsRoster.length + 1;
+    localTeamsRoster.push({
+      id: `team_${newNum}`,
+      username: `team${newNum}`,
+      name: `Team ${newNum}`,
+      members: '',
+      password: `trade${newNum}00`,
+      startingCash: latestState?.gameState?.startingCash || 500000
+    });
+    renderTeamsSetupTable();
+  }
+
+  function deleteTeamRow(index) {
+    if (localTeamsRoster.length <= 2) {
+      alert('At least 2 teams are required for a championship competition.');
+      return;
+    }
+    localTeamsRoster.splice(index, 1);
+    localTeamsRoster.forEach((t, idx) => {
+      t.id = `team_${idx + 1}`;
+      t.username = `team${idx + 1}`;
+    });
+    renderTeamsSetupTable();
+  }
+
+  function renderTeamsSetupTable() {
+    const tbody = document.getElementById('teamsSetupTbody');
+    tbody.innerHTML = localTeamsRoster.map((t, idx) => `
     <tr style="border-bottom: 1px solid var(--subtle-border);">
       <td style="padding: 8px; font-family: var(--font-mono); font-weight: 700; color: var(--text-forest);">${t.username}</td>
       <td style="padding: 8px;">
@@ -12300,87 +12358,87 @@ function renderTeamsSetupTable() {
       </td>
     </tr>
   `).join('');
-}
-
-function exportTeamsCsv() {
-  const headers = ['Username', 'Team Name', 'Members', 'Password'];
-  const rows = localTeamsRoster.map((t) => [
-    `"${t.username}"`,
-    `"${t.name.replace(/"/g, '""')}"`,
-    `"${(t.members || '').replace(/"/g, '""')}"`,
-    `"${t.password}"`
-  ]);
-  const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `TEAM_ROSTER_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function saveTeamsConfiguration() {
-  if (!ws || !sessionToken) return;
-  const resetBalances = document.getElementById('resetBalancesCheckbox').checked;
-
-  if (confirm(`Apply and save roster of ${localTeamsRoster.length} teams? ${resetBalances ? 'All portfolios will be reset to Starting Cash.' : ''}`)) {
-    ws.send(JSON.stringify({
-      action: 'HOST_CONFIGURE_TEAMS',
-      session_token: sessionToken,
-      teams: localTeamsRoster,
-      resetBalances
-    }));
-    closeTeamSetupModal();
-  }
-}
-
-// ==========================================
-// 8. WINNER PODIUM CEREMONY RENDERER
-// ==========================================
-function showWinnerPodium(winnerData, title) {
-  if (!winnerData) return;
-  const modal = document.getElementById('winnerPodiumModal');
-  document.getElementById('podiumEventTitle').textContent = title || 'Championship Grand Finale';
-
-  // 1st Place Gold
-  const gold = winnerData.first;
-  if (gold) {
-    document.getElementById('goldTeamName').textContent = gold.name;
-    document.getElementById('goldTeamMembers').textContent = gold.members ? `Members: ${gold.members}` : '';
-    document.getElementById('goldNetWorth').textContent = formatINR(gold.netWorth);
-    document.getElementById('goldPnl').textContent = `${gold.pnlPct >= 0 ? '+' : ''}${gold.pnlPct}% Profit Return`;
   }
 
-  // 2nd Place Silver
-  const silver = winnerData.second;
-  if (silver) {
-    document.getElementById('silverTeamName').textContent = silver.name;
-    document.getElementById('silverTeamMembers').textContent = silver.members ? `Members: ${silver.members}` : '';
-    document.getElementById('silverNetWorth').textContent = formatINR(silver.netWorth);
-    document.getElementById('silverPnl').textContent = `${silver.pnlPct >= 0 ? '+' : ''}${silver.pnlPct}% Return`;
+  function exportTeamsCsv() {
+    const headers = ['Username', 'Team Name', 'Members', 'Password'];
+    const rows = localTeamsRoster.map((t) => [
+      `"${t.username}"`,
+      `"${t.name.replace(/"/g, '""')}"`,
+      `"${(t.members || '').replace(/"/g, '""')}"`,
+      `"${t.password}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `TEAM_ROSTER_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
-  // 3rd Place Bronze
-  const bronze = winnerData.third;
-  if (bronze) {
-    document.getElementById('bronzeTeamName').textContent = bronze.name;
-    document.getElementById('bronzeTeamMembers').textContent = bronze.members ? `Members: ${bronze.members}` : '';
-    document.getElementById('bronzeNetWorth').textContent = formatINR(bronze.netWorth);
-    document.getElementById('bronzePnl').textContent = `${bronze.pnlPct >= 0 ? '+' : ''}${bronze.pnlPct}% Return`;
+  function saveTeamsConfiguration() {
+    if (!ws || !sessionToken) return;
+    const resetBalances = document.getElementById('resetBalancesCheckbox').checked;
+
+    if (confirm(`Apply and save roster of ${localTeamsRoster.length} teams? ${resetBalances ? 'All portfolios will be reset to Starting Cash.' : ''}`)) {
+      ws.send(JSON.stringify({
+        action: 'HOST_CONFIGURE_TEAMS',
+        session_token: sessionToken,
+        teams: localTeamsRoster,
+        resetBalances
+      }));
+      closeTeamSetupModal();
+    }
   }
 
-  // Complete Rankings Table
-  const tbody = document.getElementById('podiumRankingsTbody');
-  if (winnerData.fullRankings) {
-    tbody.innerHTML = winnerData.fullRankings.map((t, idx) => {
-      const isUp = t.pnlPct >= 0;
-      let badge = `${idx + 1}`;
-      if (idx === 0) badge = '🥇 1st';
-      else if (idx === 1) badge = '🥈 2nd';
-      else if (idx === 2) badge = '🥉 3rd';
+  // ==========================================
+  // 8. WINNER PODIUM CEREMONY RENDERER
+  // ==========================================
+  function showWinnerPodium(winnerData, title) {
+    if (!winnerData) return;
+    const modal = document.getElementById('winnerPodiumModal');
+    document.getElementById('podiumEventTitle').textContent = title || 'Championship Grand Finale';
 
-      return `
+    // 1st Place Gold
+    const gold = winnerData.first;
+    if (gold) {
+      document.getElementById('goldTeamName').textContent = gold.name;
+      document.getElementById('goldTeamMembers').textContent = gold.members ? `Members: ${gold.members}` : '';
+      document.getElementById('goldNetWorth').textContent = formatINR(gold.netWorth);
+      document.getElementById('goldPnl').textContent = `${gold.pnlPct >= 0 ? '+' : ''}${gold.pnlPct}% Profit Return`;
+    }
+
+    // 2nd Place Silver
+    const silver = winnerData.second;
+    if (silver) {
+      document.getElementById('silverTeamName').textContent = silver.name;
+      document.getElementById('silverTeamMembers').textContent = silver.members ? `Members: ${silver.members}` : '';
+      document.getElementById('silverNetWorth').textContent = formatINR(silver.netWorth);
+      document.getElementById('silverPnl').textContent = `${silver.pnlPct >= 0 ? '+' : ''}${silver.pnlPct}% Return`;
+    }
+
+    // 3rd Place Bronze
+    const bronze = winnerData.third;
+    if (bronze) {
+      document.getElementById('bronzeTeamName').textContent = bronze.name;
+      document.getElementById('bronzeTeamMembers').textContent = bronze.members ? `Members: ${bronze.members}` : '';
+      document.getElementById('bronzeNetWorth').textContent = formatINR(bronze.netWorth);
+      document.getElementById('bronzePnl').textContent = `${bronze.pnlPct >= 0 ? '+' : ''}${bronze.pnlPct}% Return`;
+    }
+
+    // Complete Rankings Table
+    const tbody = document.getElementById('podiumRankingsTbody');
+    if (winnerData.fullRankings) {
+      tbody.innerHTML = winnerData.fullRankings.map((t, idx) => {
+        const isUp = t.pnlPct >= 0;
+        let badge = `${idx + 1}`;
+        if (idx === 0) badge = '🥇 1st';
+        else if (idx === 1) badge = '🥈 2nd';
+        else if (idx === 2) badge = '🥉 3rd';
+
+        return `
         <tr style="border-bottom: 1px solid var(--subtle-border); ${idx < 3 ? 'font-weight: 700; background-color: var(--surface-cream);' : ''}">
           <td style="padding: 8px; color: var(--champagne-accent);">${badge}</td>
           <td style="padding: 8px; color: var(--text-forest);">${t.name}</td>
@@ -12392,652 +12450,652 @@ function showWinnerPodium(winnerData, title) {
           </td>
         </tr>
       `;
+      }).join('');
+    }
+
+    modal.classList.remove('hidden');
+    createConfettiBurst();
+  }
+
+  function createConfettiBurst() {
+    const container = document.getElementById('confettiContainer');
+    container.innerHTML = '';
+    const colors = ['#B49A70', '#218653', '#D4AF37', '#8C9CAE', '#263D35', '#E3EBE3'];
+
+    for (let i = 0; i < 60; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.width = `${Math.random() * 6 + 6}px`;
+      piece.style.height = `${Math.random() * 10 + 10}px`;
+      piece.style.animationDuration = `${Math.random() * 2.5 + 2.5}s`;
+      piece.style.animationDelay = `${Math.random() * 1.5}s`;
+      container.appendChild(piece);
+    }
+  }
+
+  // ==========================================
+  // 9. GLOBAL OVERLAYS (NEWS & 3-2-1 RESUME)
+  // ==========================================
+  let breakingNewsToastTimer = null;
+  let currentBreakingNewsObj = null;
+
+  function showBreakingNewsToast(news) {
+    if (!news) return;
+    currentBreakingNewsObj = news;
+
+    const banner = document.getElementById('breakingNewsToastBanner');
+    if (!banner) {
+      showNewsFlashModal(news);
+      return;
+    }
+
+    // Populate Banner Elements
+    const eventTypeEl = document.getElementById('bannerEventType');
+    const headlineEl = document.getElementById('bannerHeadline');
+    const expEl = document.getElementById('bannerExplanation');
+    const trafficBadge = document.getElementById('bannerTrafficBadge');
+    const progressBar = document.getElementById('bannerProgressBar');
+
+    if (eventTypeEl) eventTypeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'BREAKING NEWS'} • 🕒 ${getNewsWireTime(news)}`;
+    if (headlineEl) headlineEl.textContent = news.headline;
+    if (expEl) expEl.textContent = news.simple_explanation || news.explanation || '';
+
+    if (trafficBadge) {
+      const isGood = (news.sentiment === 'POSITIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('GOOD')) || (news.deltaPct > 0);
+      const isBad = (news.sentiment === 'NEGATIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('BAD')) || (news.deltaPct < 0);
+      if (isGood) {
+        trafficBadge.textContent = '🟢 POSITIVE IMPACT';
+        trafficBadge.className = 'badge-news-good';
+      } else if (isBad) {
+        trafficBadge.textContent = '🔴 NEGATIVE IMPACT';
+        trafficBadge.className = 'badge-news-bad';
+      } else {
+        trafficBadge.textContent = '🔵 NEUTRAL NOTICE';
+        trafficBadge.className = 'badge-news-neutral';
+      }
+    }
+
+    // Also prepare full modal in case user wants to expand
+    prepareFullNewsModal(news);
+
+    // Animate progress bar across 15 seconds
+    if (progressBar) {
+      progressBar.style.transition = 'none';
+      progressBar.style.width = '100%';
+      setTimeout(() => {
+        if (progressBar) {
+          progressBar.style.transition = 'width 15s linear';
+          progressBar.style.width = '0%';
+        }
+      }, 60);
+    }
+
+    // Non-blocking presentation: trader continues placing orders without interruption
+    banner.classList.remove('hidden', 'banner-exit');
+
+    // Add notification pill to Trader News Tab button if available
+    const newsTabBtn = document.querySelector('[data-trader-tab="news"]');
+    if (newsTabBtn) {
+      let badge = newsTabBtn.querySelector('.news-tab-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'news-tab-badge';
+        badge.textContent = '● NEW';
+        newsTabBtn.appendChild(badge);
+      }
+    }
+
+    // Auto-dismiss after 15 seconds with smooth slide-up
+    if (breakingNewsToastTimer) clearTimeout(breakingNewsToastTimer);
+    breakingNewsToastTimer = setTimeout(() => {
+      dismissBreakingNewsBanner();
+    }, 15000);
+  }
+
+  function dismissBreakingNewsBanner() {
+    if (breakingNewsToastTimer) clearTimeout(breakingNewsToastTimer);
+    const banner = document.getElementById('breakingNewsToastBanner');
+    if (banner) {
+      banner.classList.add('banner-exit');
+      setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('banner-exit');
+      }, 400);
+    }
+  }
+
+  function openFullNewsModalFromBanner() {
+    dismissBreakingNewsBanner();
+    openFullNewsModal(currentBreakingNewsObj || lastActiveBannerNews);
+  }
+
+  function prepareFullNewsModal(news) {
+    const modal = document.getElementById('newsFlashModal');
+    if (!modal) return;
+    const evtEl = document.getElementById('flashEventType');
+    const headEl = document.getElementById('flashHeadline');
+    const expEl = document.getElementById('flashExplanation');
+    const trafficBadge = document.getElementById('flashTrafficBadge');
+    const tickersEl = document.getElementById('flashAffectedTickers');
+    const mandateEl = document.getElementById('flashDeskMandate');
+    const barEl = document.getElementById('flashCountdownBar');
+
+    if (evtEl) evtEl.textContent = `DAY ${news.day || 1} • ${news.type || 'BREAKING NEWS'} • 🕒 ${getNewsWireTime(news)}`;
+    if (headEl) headEl.textContent = news.headline;
+    if (expEl) expEl.textContent = news.simple_explanation || news.explanation || '';
+
+    const isGood = (news.sentiment === 'POSITIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('GOOD')) || (news.deltaPct > 0);
+    const isBad = (news.sentiment === 'NEGATIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('BAD')) || (news.deltaPct < 0);
+
+    if (trafficBadge) {
+      if (isGood) {
+        trafficBadge.textContent = '🟢 BULLISH RALLY (BUY SURGE)';
+        trafficBadge.className = 'badge-news-good';
+      } else if (isBad) {
+        trafficBadge.textContent = '🔴 PANIC SELLOFF (HIGH RISK)';
+        trafficBadge.className = 'badge-news-bad';
+      } else {
+        trafficBadge.textContent = '⚡ HIGH VOLATILITY SHOCK';
+        trafficBadge.className = 'badge-news-neutral';
+      }
+    }
+
+    if (tickersEl) {
+      if (news.ticker) {
+        tickersEl.textContent = `TARGET: ${news.ticker}`;
+        tickersEl.style.display = 'inline-block';
+      } else if (news.sector) {
+        tickersEl.textContent = `SECTOR: ${news.sector.toUpperCase()}`;
+        tickersEl.style.display = 'inline-block';
+      } else {
+        tickersEl.textContent = 'BROAD MARKET IMPACT';
+        tickersEl.style.display = 'inline-block';
+      }
+    }
+
+    if (mandateEl) {
+      if (isGood) {
+        mandateEl.innerHTML = '🚀 <strong>DESK MANDATE:</strong> Bullish momentum incoming. Monitor ask prices and protect against premature profit-taking.';
+        mandateEl.style.borderColor = '#86EFAC';
+        mandateEl.style.background = '#F0FDF4';
+        mandateEl.style.color = '#166534';
+      } else if (isBad) {
+        mandateEl.innerHTML = '⚠️ <strong>DESK MANDATE:</strong> Extreme downside pressure expected. Re-evaluate open positions and limit orders immediately!';
+        mandateEl.style.borderColor = '#FCA5A5';
+        mandateEl.style.background = '#FEF2F2';
+        mandateEl.style.color = '#991B1B';
+      } else {
+        mandateEl.innerHTML = '⚡ <strong>DESK MANDATE:</strong> Macro realignment across all sectors. High spread expected on matching order books.';
+        mandateEl.style.borderColor = '#FCD34D';
+        mandateEl.style.background = '#FEF3C7';
+        mandateEl.style.color = '#92400E';
+      }
+    }
+
+    if (barEl) {
+      barEl.style.width = '100%';
+    }
+  }
+
+  let bigNewsFlashInterval = null;
+  let newsBroadcastRafHandle = null;
+  let lastActiveBannerNews = null;
+  let lastNewsTickSecond = null;
+  let newsImpactGongPlayedForId = null;
+
+  function openBigBreakingNewsModal(news) {
+    if (!news) return;
+    lastActiveBannerNews = news;
+    lastNewsTickSecond = null;
+    newsImpactGongPlayedForId = null;
+
+    const smallBanner = document.getElementById('breakingNewsToastBanner');
+    if (smallBanner) smallBanner.classList.add('hidden');
+
+    // Route by Role: PROJECTOR -> 5-Stage Extra Edition Studio Broadcast; TRADER -> Non-Blocking Top Wire Ribbon; HOST -> Classic Modal
+    if (currentRole === 'PROJECTOR') {
+      startProjectorBroadcastOverlay(news);
+      return;
+    }
+    if (currentRole === 'TRADER') {
+      startTraderWireRibbon(news);
+      return;
+    }
+
+    // HOST / Fallback Modal
+    const modal = document.getElementById('newsFlashModal');
+    if (!modal) return;
+    const badgeEl = document.getElementById('flashTrafficBadge');
+    const typeEl = document.getElementById('flashEventType');
+    const tickersEl = document.getElementById('flashAffectedTickers');
+    const headlineEl = document.getElementById('flashHeadline');
+    const explainEl = document.getElementById('flashExplanation');
+    const mandateEl = document.getElementById('flashDeskMandate');
+    const cdBadge = document.getElementById('flashCountdownBadge');
+    const cdBar = document.getElementById('flashCountdownBar');
+
+    if (badgeEl) { badgeEl.textContent = news.trafficLightBadge || '🔴 BREAKING NEWS'; badgeEl.className = 'badge badge-halted'; }
+    if (typeEl) typeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'MARKET SHOCK'} • 🕒 ${getNewsWireTime(news)}`;
+    if (tickersEl) {
+      if (news.impacts && typeof news.impacts === 'object') {
+        const keys = Object.keys(news.impacts).filter((k) => k !== 'GLOBAL_WEIGHTED');
+        tickersEl.textContent = keys.length > 0 ? `IMPACTS: ${keys.join(', ')}` : 'BROAD MARKET IMPACT';
+      } else {
+        tickersEl.textContent = `${news.type || 'SECTOR'} CATALYST`;
+      }
+    }
+    if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Market Announcement';
+    if (explainEl) explainEl.textContent = news.simple_explanation || news.explanation || 'Institutional desks are repricing sector equities.';
+    const readSec = news.readingDurationSec && news.readingDurationSec > 0 ? news.readingDurationSec : 15;
+    if (mandateEl) {
+      mandateEl.innerHTML = `⏱️ <strong>${readSec}s READING WINDOW:</strong> Analyze sector impact before the smoothstep price wave begins!`;
+    }
+    modal.classList.remove('hidden');
+    syncBodyModalScrollLock();
+
+    if (bigNewsFlashInterval) clearInterval(bigNewsFlashInterval);
+    if (flashTimerHandle) clearInterval(flashTimerHandle);
+    let rem = readSec;
+    if (cdBadge) cdBadge.textContent = `Auto-closing in ${rem}s`;
+    if (cdBar) cdBar.style.width = '100%';
+    bigNewsFlashInterval = setInterval(() => {
+      rem--;
+      if (cdBadge) cdBadge.textContent = `Auto-closing in ${Math.max(0, rem)}s`;
+      if (cdBar) cdBar.style.width = `${Math.max(0, (rem / readSec) * 100)}%`;
+      if (rem <= 0) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; dismissNewsFlash(); }
+    }, 1000);
+  }
+
+  function startTraderWireRibbon(news) {
+    const ribbon = document.getElementById('traderNewsWireRibbon');
+    if (!ribbon) return;
+    const catEl = document.getElementById('traderWireCategory');
+    const headlineEl = document.getElementById('traderWireHeadline');
+    const briefEl = document.getElementById('traderWireBrief');
+    const pillEl = document.getElementById('traderWireCountdownPill');
+    const barEl = document.getElementById('traderWireProgressBar');
+
+    if (catEl) catEl.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
+    if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Wire Dispatch';
+    if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Review affected sectors before prices adjust.';
+    ribbon.classList.remove('hidden', 'wire-reacting');
+
+    const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
+    const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
+    const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
+
+    if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
+    function stepTraderWire() {
+      const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
+      const remMs = targetMs - nowServer;
+      const remSec = Math.max(0, remMs / 1000);
+      if (remMs > 0) {
+        if (pillEl) {
+          pillEl.textContent = `IMPACT IN ${remSec.toFixed(1)}s`;
+          pillEl.className = remSec <= 5 ? 'trader-wire-countdown-pill urgent' : 'trader-wire-countdown-pill';
+        }
+        if (barEl) barEl.style.width = `${Math.min(100, (remSec / readSec) * 100)}%`;
+        newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+      } else if (nowServer < endReactionMs) {
+        ribbon.classList.add('wire-reacting');
+        if (pillEl) {
+          pillEl.textContent = '⚡ PRICES MOVING';
+          pillEl.className = 'trader-wire-countdown-pill reacting';
+        }
+        if (barEl) barEl.style.width = '100%';
+        newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+      } else {
+        ribbon.classList.remove('wire-reacting');
+        if (pillEl) {
+          pillEl.textContent = '✓ REACTION SETTLED';
+          pillEl.className = 'trader-wire-countdown-pill';
+        }
+      }
+    }
+    newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
+  }
+
+  function dismissTraderWireRibbon() {
+    if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
+    const ribbon = document.getElementById('traderNewsWireRibbon');
+    if (ribbon) ribbon.classList.add('hidden');
+  }
+
+  function openFullNewsModalFromWire() {
+    openFullNewsModal(lastActiveBannerNews || currentBreakingNewsObj);
+  }
+
+  function filterTraderByNewsSector() {
+    const searchInput = document.getElementById('traderStockSearch');
+    if (!lastActiveBannerNews) return;
+    const text = `${lastActiveBannerNews.headline || ''} ${lastActiveBannerNews.simple_explanation || ''}`.toLowerCase();
+    let matchedSector = '';
+    if (latestState && Array.isArray(latestState.companies)) {
+      for (const c of latestState.companies) {
+        if (c.sector && text.includes(c.sector.toLowerCase())) { matchedSector = c.sector; break; }
+        if (c.ticker && text.includes(c.ticker.toLowerCase())) { matchedSector = c.sector || c.ticker; break; }
+      }
+    }
+    if (searchInput) {
+      searchInput.value = matchedSector;
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      showOrderToast(matchedSector ? `🔍 Filtered desk to: ${matchedSector}` : 'Showing all active market equities', true);
+    }
+  }
+
+  function startProjectorBroadcastOverlay(news) {
+    const overlay = document.getElementById('projNewsBroadcastOverlay');
+    if (!overlay) return;
+    const catBadge = document.getElementById('projBroadcastCategoryBadge');
+    const stageBadge = document.getElementById('projBroadcastStageBadge');
+    const wallTime = document.getElementById('projBroadcastWallTime');
+    const headlineEl = document.getElementById('projBroadcastHeadline');
+    const briefEl = document.getElementById('projBroadcastBrief');
+    const timerWrap = document.getElementById('projBroadcastTimerWrap');
+    const ringFg = document.getElementById('projBroadcastRingFg');
+    const timerDigits = document.getElementById('projBroadcastTimerDigits');
+    const timerLabel = document.getElementById('projBroadcastTimerLabel');
+    const linearBar = document.getElementById('projBroadcastLinearBar');
+    const splitGrid = document.getElementById('projBroadcastSplitGrid');
+    const reactionCol = document.getElementById('projBroadcastLiveReactionCol');
+
+    if (catBadge) catBadge.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
+    if (wallTime) wallTime.textContent = getNewsWireTime(news);
+    if (headlineEl) headlineEl.textContent = news.headline || 'Special Wire Dispatch';
+    if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Market desks evaluating incoming disclosure.';
+    if (splitGrid) splitGrid.classList.remove('split-active');
+    if (reactionCol) reactionCol.classList.add('hidden');
+    overlay.classList.remove('hidden');
+
+    const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
+    const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
+    const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
+    const evId = news.event_id || news.id || news.headline;
+    const CIRCUMFERENCE = 213.6;
+
+    if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
+    function stepBroadcast() {
+      const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
+      const remMs = targetMs - nowServer;
+      const remSec = Math.max(0, remMs / 1000);
+      const ceilSec = Math.ceil(remSec);
+
+      if (remMs > 0) {
+        if (stageBadge) stageBadge.textContent = 'READING & STRATEGY WINDOW';
+        if (timerDigits) timerDigits.textContent = `${ceilSec}s`;
+        if (timerLabel) timerLabel.textContent = 'IMPACT IN';
+        const frac = Math.min(1, remSec / readSec);
+        if (ringFg) ringFg.setAttribute('stroke-dashoffset', String(CIRCUMFERENCE * (1 - frac)));
+        if (linearBar) linearBar.style.width = `${frac * 100}%`;
+
+        const colorClass = remSec <= 5 ? 'timer-crimson' : (remSec <= 10 ? 'timer-amber' : 'timer-gold');
+        if (timerWrap) timerWrap.className = `proj-broadcast-ring-wrap ${colorClass}`;
+        if (linearBar) linearBar.className = `proj-broadcast-linear-fill ${colorClass}`;
+
+        if (ceilSec >= 1 && ceilSec <= 5 && lastNewsTickSecond !== ceilSec) {
+          lastNewsTickSecond = ceilSec;
+          playStudioWoodblockTick(ceilSec);
+        }
+        newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+      } else if (nowServer < endReactionMs) {
+        if (newsImpactGongPlayedForId !== evId) {
+          newsImpactGongPlayedForId = evId;
+          playImpactLockInGong();
+        }
+        if (stageBadge) stageBadge.textContent = '⚡ MARKET REACTING NOW';
+        if (timerDigits) timerDigits.textContent = 'LIVE';
+        if (timerLabel) timerLabel.textContent = 'MOVING';
+        if (ringFg) ringFg.setAttribute('stroke-dashoffset', '0');
+        if (timerWrap) timerWrap.className = 'proj-broadcast-ring-wrap timer-reacting';
+        if (linearBar) { linearBar.className = 'proj-broadcast-linear-fill timer-reacting'; linearBar.style.width = '100%'; }
+        if (splitGrid) splitGrid.classList.add('split-active');
+        if (reactionCol) reactionCol.classList.remove('hidden');
+        renderProjectorBroadcastLiveStocks();
+        newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+      } else {
+        overlay.classList.add('hidden');
+        newsBroadcastRafHandle = null;
+      }
+    }
+    newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
+  }
+
+  function renderProjectorBroadcastLiveStocks() {
+    const listEl = document.getElementById('projBroadcastLiveStocksList');
+    if (!listEl || !latestState || !Array.isArray(latestState.companies)) return;
+    const movers = [...latestState.companies]
+      .filter((c) => c.isEnabled !== false)
+      .sort((a, b) => {
+        const da = a.dayOpenPrice > 0 ? Math.abs((a.currentPrice - a.dayOpenPrice) / a.dayOpenPrice) : 0;
+        const db = b.dayOpenPrice > 0 ? Math.abs((b.currentPrice - b.dayOpenPrice) / b.dayOpenPrice) : 0;
+        return db - da;
+      })
+      .slice(0, 5);
+    listEl.innerHTML = movers.map((c) => {
+      const pct = c.dayOpenPrice > 0 ? ((c.currentPrice - c.dayOpenPrice) / c.dayOpenPrice) * 100 : 0;
+      const isUp = pct >= 0;
+      return `<div class="proj-broadcast-stock-row"><div><strong style="color:#18120A;">${escapeHtml(c.ticker)}</strong> <span style="font-size:10px;color:#735F47;">${escapeHtml(c.sector || '')}</span></div><div style="text-align:right;"><strong style="color:${isUp ? '#15803D' : '#DC2626'};">₹${Number(c.currentPrice).toFixed(2)}</strong> <span style="font-size:11px;font-weight:800;color:${isUp ? '#15803D' : '#DC2626'};">${isUp ? '▲ +' : '▼ '}${pct.toFixed(2)}%</span></div></div>`;
     }).join('');
   }
 
-  modal.classList.remove('hidden');
-  createConfettiBurst();
-}
-
-function createConfettiBurst() {
-  const container = document.getElementById('confettiContainer');
-  container.innerHTML = '';
-  const colors = ['#B49A70', '#218653', '#D4AF37', '#8C9CAE', '#263D35', '#E3EBE3'];
-
-  for (let i = 0; i < 60; i++) {
-    const piece = document.createElement('div');
-    piece.className = 'confetti-piece';
-    piece.style.left = `${Math.random() * 100}%`;
-    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-    piece.style.width = `${Math.random() * 6 + 6}px`;
-    piece.style.height = `${Math.random() * 10 + 10}px`;
-    piece.style.animationDuration = `${Math.random() * 2.5 + 2.5}s`;
-    piece.style.animationDelay = `${Math.random() * 1.5}s`;
-    container.appendChild(piece);
-  }
-}
-
-// ==========================================
-// 9. GLOBAL OVERLAYS (NEWS & 3-2-1 RESUME)
-// ==========================================
-let breakingNewsToastTimer = null;
-let currentBreakingNewsObj = null;
-
-function showBreakingNewsToast(news) {
-  if (!news) return;
-  currentBreakingNewsObj = news;
-
-  const banner = document.getElementById('breakingNewsToastBanner');
-  if (!banner) {
-    showNewsFlashModal(news);
-    return;
+  function dismissNewsFlash() {
+    if (bigNewsFlashInterval) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; }
+    if (flashTimerHandle) { clearInterval(flashTimerHandle); flashTimerHandle = null; }
+    if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
+    const modal = document.getElementById('newsFlashModal');
+    if (modal) modal.classList.add('hidden');
+    const projOverlay = document.getElementById('projNewsBroadcastOverlay');
+    if (projOverlay) projOverlay.classList.add('hidden');
+    syncBodyModalScrollLock();
   }
 
-  // Populate Banner Elements
-  const eventTypeEl = document.getElementById('bannerEventType');
-  const headlineEl = document.getElementById('bannerHeadline');
-  const expEl = document.getElementById('bannerExplanation');
-  const trafficBadge = document.getElementById('bannerTrafficBadge');
-  const progressBar = document.getElementById('bannerProgressBar');
+  function showNewsFlashModal(news) {
+    openBigBreakingNewsModal(news);
+  }
 
-  if (eventTypeEl) eventTypeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'BREAKING NEWS'} • 🕒 ${getNewsWireTime(news)}`;
-  if (headlineEl) headlineEl.textContent = news.headline;
-  if (expEl) expEl.textContent = news.simple_explanation || news.explanation || '';
+  // ==========================================
+  // AUTHORITATIVE SYNCHRONIZED RESUME COUNTDOWN ENGINE
+  // ==========================================
+  let currentCountdownId = null;
+  let countdownAnimFrameHandle = null;
+  let lastAnnouncedSecond = null;
+  let lastCountdownFinishedTime = 0;
+  let serverClockOffsetMs = 0; // localTime - serverTime
 
-  if (trafficBadge) {
-    const isGood = (news.sentiment === 'POSITIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('GOOD')) || (news.deltaPct > 0);
-    const isBad = (news.sentiment === 'NEGATIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('BAD')) || (news.deltaPct < 0);
-    if (isGood) {
-      trafficBadge.textContent = '🟢 POSITIVE IMPACT';
-      trafficBadge.className = 'badge-news-good';
-    } else if (isBad) {
-      trafficBadge.textContent = '🔴 NEGATIVE IMPACT';
-      trafficBadge.className = 'badge-news-bad';
-    } else {
-      trafficBadge.textContent = '🔵 NEUTRAL NOTICE';
-      trafficBadge.className = 'badge-news-neutral';
+  function playCountdownTone(count) {
+    try {
+      const ctx = getSharedAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freq = count === 3 ? 660 : (count === 2 ? 880 : 1100);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } catch (e) { }
+  }
+
+  function syncAuthoritativeCountdown(countdownData) {
+    if (!countdownData) return;
+    if (!isLoggedIn || currentRole === null) return;
+    if (latestState && latestState.gameState && (latestState.gameState.status === 'DAY_COMPLETED' || latestState.gameState.isConcluded)) return;
+
+    const countdownId = countdownData.countdownId || countdownData.id;
+    const targetServerTimeMs = countdownData.targetServerTimeMs;
+    const serverTimeMs = countdownData.serverTimeMs;
+    if (serverTimeMs) {
+      serverClockOffsetMs = Date.now() - serverTimeMs;
     }
-  }
 
-  // Also prepare full modal in case user wants to expand
-  prepareFullNewsModal(news);
+    currentCountdownId = countdownId;
+    const overlay = document.getElementById('countdownOverlay');
+    const numEl = document.getElementById('countdownNumber');
+    const titleEl = document.getElementById('countdownTitle');
+    const subEl = document.getElementById('countdownSubtitle');
+    if (!overlay || !numEl) return;
 
-  // Animate progress bar across 15 seconds
-  if (progressBar) {
-    progressBar.style.transition = 'none';
-    progressBar.style.width = '100%';
-    setTimeout(() => {
-      if (progressBar) {
-        progressBar.style.transition = 'width 15s linear';
-        progressBar.style.width = '0%';
-      }
-    }, 60);
-  }
+    const isResuming = latestState && latestState.gameState && latestState.gameState.isPaused && latestState.gameState.status !== 'STANDBY' && latestState.gameState.status !== 'SCHEDULED';
+    if (titleEl) titleEl.textContent = isResuming ? 'MARKET RESUMING IN' : 'MARKET STARTING IN';
+    if (subEl) subEl.textContent = 'GET READY ON YOUR TERMINALS!';
 
-  // Non-blocking presentation: trader continues placing orders without interruption
-  banner.classList.remove('hidden', 'banner-exit');
+    overlay.classList.remove('hidden');
 
-  // Add notification pill to Trader News Tab button if available
-  const newsTabBtn = document.querySelector('[data-trader-tab="news"]');
-  if (newsTabBtn) {
-    let badge = newsTabBtn.querySelector('.news-tab-badge');
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.className = 'news-tab-badge';
-      badge.textContent = '● NEW';
-      newsTabBtn.appendChild(badge);
+    if (countdownAnimFrameHandle) {
+      cancelAnimationFrame(countdownAnimFrameHandle);
+      countdownAnimFrameHandle = null;
     }
-  }
 
-  // Auto-dismiss after 15 seconds with smooth slide-up
-  if (breakingNewsToastTimer) clearTimeout(breakingNewsToastTimer);
-  breakingNewsToastTimer = setTimeout(() => {
-    dismissBreakingNewsBanner();
-  }, 15000);
-}
+    lastAnnouncedSecond = null;
 
-function dismissBreakingNewsBanner() {
-  if (breakingNewsToastTimer) clearTimeout(breakingNewsToastTimer);
-  const banner = document.getElementById('breakingNewsToastBanner');
-  if (banner) {
-    banner.classList.add('banner-exit');
-    setTimeout(() => {
-      banner.classList.add('hidden');
-      banner.classList.remove('banner-exit');
-    }, 400);
-  }
-}
+    function updateCountdownTick() {
+      const estimatedServerNow = Date.now() - serverClockOffsetMs;
+      const remainingMs = targetServerTimeMs - estimatedServerNow;
 
-function openFullNewsModalFromBanner() {
-  dismissBreakingNewsBanner();
-  openFullNewsModal(currentBreakingNewsObj || lastActiveBannerNews);
-}
-
-function prepareFullNewsModal(news) {
-  const modal = document.getElementById('newsFlashModal');
-  if (!modal) return;
-  const evtEl = document.getElementById('flashEventType');
-  const headEl = document.getElementById('flashHeadline');
-  const expEl = document.getElementById('flashExplanation');
-  const trafficBadge = document.getElementById('flashTrafficBadge');
-  const tickersEl = document.getElementById('flashAffectedTickers');
-  const mandateEl = document.getElementById('flashDeskMandate');
-  const barEl = document.getElementById('flashCountdownBar');
-
-  if (evtEl) evtEl.textContent = `DAY ${news.day || 1} • ${news.type || 'BREAKING NEWS'} • 🕒 ${getNewsWireTime(news)}`;
-  if (headEl) headEl.textContent = news.headline;
-  if (expEl) expEl.textContent = news.simple_explanation || news.explanation || '';
-
-  const isGood = (news.sentiment === 'POSITIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('GOOD')) || (news.deltaPct > 0);
-  const isBad = (news.sentiment === 'NEGATIVE') || (news.trafficLightBadge && news.trafficLightBadge.includes('BAD')) || (news.deltaPct < 0);
-
-  if (trafficBadge) {
-    if (isGood) {
-      trafficBadge.textContent = '🟢 BULLISH RALLY (BUY SURGE)';
-      trafficBadge.className = 'badge-news-good';
-    } else if (isBad) {
-      trafficBadge.textContent = '🔴 PANIC SELLOFF (HIGH RISK)';
-      trafficBadge.className = 'badge-news-bad';
-    } else {
-      trafficBadge.textContent = '⚡ HIGH VOLATILITY SHOCK';
-      trafficBadge.className = 'badge-news-neutral';
-    }
-  }
-
-  if (tickersEl) {
-    if (news.ticker) {
-      tickersEl.textContent = `TARGET: ${news.ticker}`;
-      tickersEl.style.display = 'inline-block';
-    } else if (news.sector) {
-      tickersEl.textContent = `SECTOR: ${news.sector.toUpperCase()}`;
-      tickersEl.style.display = 'inline-block';
-    } else {
-      tickersEl.textContent = 'BROAD MARKET IMPACT';
-      tickersEl.style.display = 'inline-block';
-    }
-  }
-
-  if (mandateEl) {
-    if (isGood) {
-      mandateEl.innerHTML = '🚀 <strong>DESK MANDATE:</strong> Bullish momentum incoming. Monitor ask prices and protect against premature profit-taking.';
-      mandateEl.style.borderColor = '#86EFAC';
-      mandateEl.style.background = '#F0FDF4';
-      mandateEl.style.color = '#166534';
-    } else if (isBad) {
-      mandateEl.innerHTML = '⚠️ <strong>DESK MANDATE:</strong> Extreme downside pressure expected. Re-evaluate open positions and limit orders immediately!';
-      mandateEl.style.borderColor = '#FCA5A5';
-      mandateEl.style.background = '#FEF2F2';
-      mandateEl.style.color = '#991B1B';
-    } else {
-      mandateEl.innerHTML = '⚡ <strong>DESK MANDATE:</strong> Macro realignment across all sectors. High spread expected on matching order books.';
-      mandateEl.style.borderColor = '#FCD34D';
-      mandateEl.style.background = '#FEF3C7';
-      mandateEl.style.color = '#92400E';
-    }
-  }
-
-  if (barEl) {
-    barEl.style.width = '100%';
-  }
-}
-
-let bigNewsFlashInterval = null;
-let newsBroadcastRafHandle = null;
-let lastActiveBannerNews = null;
-let lastNewsTickSecond = null;
-let newsImpactGongPlayedForId = null;
-
-function openBigBreakingNewsModal(news) {
-  if (!news) return;
-  lastActiveBannerNews = news;
-  lastNewsTickSecond = null;
-  newsImpactGongPlayedForId = null;
-
-  const smallBanner = document.getElementById('breakingNewsToastBanner');
-  if (smallBanner) smallBanner.classList.add('hidden');
-
-  // Route by Role: PROJECTOR -> 5-Stage Extra Edition Studio Broadcast; TRADER -> Non-Blocking Top Wire Ribbon; HOST -> Classic Modal
-  if (currentRole === 'PROJECTOR') {
-    startProjectorBroadcastOverlay(news);
-    return;
-  }
-  if (currentRole === 'TRADER') {
-    startTraderWireRibbon(news);
-    return;
-  }
-
-  // HOST / Fallback Modal
-  const modal = document.getElementById('newsFlashModal');
-  if (!modal) return;
-  const badgeEl = document.getElementById('flashTrafficBadge');
-  const typeEl = document.getElementById('flashEventType');
-  const tickersEl = document.getElementById('flashAffectedTickers');
-  const headlineEl = document.getElementById('flashHeadline');
-  const explainEl = document.getElementById('flashExplanation');
-  const mandateEl = document.getElementById('flashDeskMandate');
-  const cdBadge = document.getElementById('flashCountdownBadge');
-  const cdBar = document.getElementById('flashCountdownBar');
-
-  if (badgeEl) { badgeEl.textContent = news.trafficLightBadge || '🔴 BREAKING NEWS'; badgeEl.className = 'badge badge-halted'; }
-  if (typeEl) typeEl.textContent = `DAY ${news.day || 1} • ${news.type || 'MARKET SHOCK'} • 🕒 ${getNewsWireTime(news)}`;
-  if (tickersEl) {
-    if (news.impacts && typeof news.impacts === 'object') {
-      const keys = Object.keys(news.impacts).filter((k) => k !== 'GLOBAL_WEIGHTED');
-      tickersEl.textContent = keys.length > 0 ? `IMPACTS: ${keys.join(', ')}` : 'BROAD MARKET IMPACT';
-    } else {
-      tickersEl.textContent = `${news.type || 'SECTOR'} CATALYST`;
-    }
-  }
-  if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Market Announcement';
-  if (explainEl) explainEl.textContent = news.simple_explanation || news.explanation || 'Institutional desks are repricing sector equities.';
-  const readSec = news.readingDurationSec && news.readingDurationSec > 0 ? news.readingDurationSec : 15;
-  if (mandateEl) {
-    mandateEl.innerHTML = `⏱️ <strong>${readSec}s READING WINDOW:</strong> Analyze sector impact before the smoothstep price wave begins!`;
-  }
-  modal.classList.remove('hidden');
-  syncBodyModalScrollLock();
-
-  if (bigNewsFlashInterval) clearInterval(bigNewsFlashInterval);
-  if (flashTimerHandle) clearInterval(flashTimerHandle);
-  let rem = readSec;
-  if (cdBadge) cdBadge.textContent = `Auto-closing in ${rem}s`;
-  if (cdBar) cdBar.style.width = '100%';
-  bigNewsFlashInterval = setInterval(() => {
-    rem--;
-    if (cdBadge) cdBadge.textContent = `Auto-closing in ${Math.max(0, rem)}s`;
-    if (cdBar) cdBar.style.width = `${Math.max(0, (rem / readSec) * 100)}%`;
-    if (rem <= 0) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; dismissNewsFlash(); }
-  }, 1000);
-}
-
-function startTraderWireRibbon(news) {
-  const ribbon = document.getElementById('traderNewsWireRibbon');
-  if (!ribbon) return;
-  const catEl = document.getElementById('traderWireCategory');
-  const headlineEl = document.getElementById('traderWireHeadline');
-  const briefEl = document.getElementById('traderWireBrief');
-  const pillEl = document.getElementById('traderWireCountdownPill');
-  const barEl = document.getElementById('traderWireProgressBar');
-
-  if (catEl) catEl.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
-  if (headlineEl) headlineEl.textContent = news.headline || 'Breaking Wire Dispatch';
-  if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Review affected sectors before prices adjust.';
-  ribbon.classList.remove('hidden', 'wire-reacting');
-
-  const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
-  const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
-  const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
-
-  if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
-  function stepTraderWire() {
-    const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
-    const remMs = targetMs - nowServer;
-    const remSec = Math.max(0, remMs / 1000);
-    if (remMs > 0) {
-      if (pillEl) {
-        pillEl.textContent = `IMPACT IN ${remSec.toFixed(1)}s`;
-        pillEl.className = remSec <= 5 ? 'trader-wire-countdown-pill urgent' : 'trader-wire-countdown-pill';
+      if (remainingMs > 2000) {
+        if (lastAnnouncedSecond !== 3) {
+          lastAnnouncedSecond = 3;
+          numEl.textContent = '3';
+          numEl.style.transform = 'scale(1.25)';
+          numEl.style.color = '#FFFFFF';
+          setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
+          playCountdownTone(3);
+        }
+      } else if (remainingMs > 1000) {
+        if (lastAnnouncedSecond !== 2) {
+          lastAnnouncedSecond = 2;
+          numEl.textContent = '2';
+          numEl.style.transform = 'scale(1.25)';
+          numEl.style.color = '#FFFFFF';
+          setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
+          playCountdownTone(2);
+        }
+      } else if (remainingMs > 0) {
+        if (lastAnnouncedSecond !== 1) {
+          lastAnnouncedSecond = 1;
+          numEl.textContent = '1';
+          numEl.style.transform = 'scale(1.25)';
+          numEl.style.color = '#FFFFFF';
+          setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
+          playCountdownTone(1);
+        }
+      } else if (remainingMs > -900) {
+        if (lastAnnouncedSecond !== 'GO') {
+          lastAnnouncedSecond = 'GO';
+          lastCountdownFinishedTime = Date.now();
+          numEl.textContent = 'GO!';
+          numEl.style.transform = 'scale(1.4)';
+          numEl.style.color = 'var(--price-up)';
+          if (titleEl) titleEl.textContent = 'MARKET IS OPEN!';
+          if (subEl) subEl.textContent = 'START TRADING NOW!';
+          playInstitutionalSound('bell_open');
+        }
+      } else {
+        cancelAuthoritativeCountdown();
+        return;
       }
-      if (barEl) barEl.style.width = `${Math.min(100, (remSec / readSec) * 100)}%`;
-      newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
-    } else if (nowServer < endReactionMs) {
-      ribbon.classList.add('wire-reacting');
-      if (pillEl) {
-        pillEl.textContent = '⚡ PRICES MOVING';
-        pillEl.className = 'trader-wire-countdown-pill reacting';
-      }
-      if (barEl) barEl.style.width = '100%';
-      newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
-    } else {
-      ribbon.classList.remove('wire-reacting');
-      if (pillEl) {
-        pillEl.textContent = '✓ REACTION SETTLED';
-        pillEl.className = 'trader-wire-countdown-pill';
-      }
-    }
-  }
-  newsBroadcastRafHandle = requestAnimationFrame(stepTraderWire);
-}
 
-function dismissTraderWireRibbon() {
-  if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
-  const ribbon = document.getElementById('traderNewsWireRibbon');
-  if (ribbon) ribbon.classList.add('hidden');
-}
-
-function openFullNewsModalFromWire() {
-  openFullNewsModal(lastActiveBannerNews || currentBreakingNewsObj);
-}
-
-function filterTraderByNewsSector() {
-  const searchInput = document.getElementById('traderStockSearch');
-  if (!lastActiveBannerNews) return;
-  const text = `${lastActiveBannerNews.headline || ''} ${lastActiveBannerNews.simple_explanation || ''}`.toLowerCase();
-  let matchedSector = '';
-  if (latestState && Array.isArray(latestState.companies)) {
-    for (const c of latestState.companies) {
-      if (c.sector && text.includes(c.sector.toLowerCase())) { matchedSector = c.sector; break; }
-      if (c.ticker && text.includes(c.ticker.toLowerCase())) { matchedSector = c.sector || c.ticker; break; }
-    }
-  }
-  if (searchInput) {
-    searchInput.value = matchedSector;
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    showOrderToast(matchedSector ? `🔍 Filtered desk to: ${matchedSector}` : 'Showing all active market equities', true);
-  }
-}
-
-function startProjectorBroadcastOverlay(news) {
-  const overlay = document.getElementById('projNewsBroadcastOverlay');
-  if (!overlay) return;
-  const catBadge = document.getElementById('projBroadcastCategoryBadge');
-  const stageBadge = document.getElementById('projBroadcastStageBadge');
-  const wallTime = document.getElementById('projBroadcastWallTime');
-  const headlineEl = document.getElementById('projBroadcastHeadline');
-  const briefEl = document.getElementById('projBroadcastBrief');
-  const timerWrap = document.getElementById('projBroadcastTimerWrap');
-  const ringFg = document.getElementById('projBroadcastRingFg');
-  const timerDigits = document.getElementById('projBroadcastTimerDigits');
-  const timerLabel = document.getElementById('projBroadcastTimerLabel');
-  const linearBar = document.getElementById('projBroadcastLinearBar');
-  const splitGrid = document.getElementById('projBroadcastSplitGrid');
-  const reactionCol = document.getElementById('projBroadcastLiveReactionCol');
-
-  if (catBadge) catBadge.textContent = (news.type || news.phase || 'SECTOR').toUpperCase();
-  if (wallTime) wallTime.textContent = getNewsWireTime(news);
-  if (headlineEl) headlineEl.textContent = news.headline || 'Special Wire Dispatch';
-  if (briefEl) briefEl.textContent = news.simple_explanation || news.explanation || 'Market desks evaluating incoming disclosure.';
-  if (splitGrid) splitGrid.classList.remove('split-active');
-  if (reactionCol) reactionCol.classList.add('hidden');
-  overlay.classList.remove('hidden');
-
-  const readSec = news.readingDurationSec > 0 ? news.readingDurationSec : 15;
-  const targetMs = news.reactionStartEpochMs || (Date.now() + readSec * 1000);
-  const endReactionMs = news.reactionEndEpochMs || (targetMs + 10000);
-  const evId = news.event_id || news.id || news.headline;
-  const CIRCUMFERENCE = 213.6;
-
-  if (newsBroadcastRafHandle) cancelAnimationFrame(newsBroadcastRafHandle);
-  function stepBroadcast() {
-    const nowServer = Date.now() - (typeof serverClockOffsetMs === 'number' ? serverClockOffsetMs : 0);
-    const remMs = targetMs - nowServer;
-    const remSec = Math.max(0, remMs / 1000);
-    const ceilSec = Math.ceil(remSec);
-
-    if (remMs > 0) {
-      if (stageBadge) stageBadge.textContent = 'READING & STRATEGY WINDOW';
-      if (timerDigits) timerDigits.textContent = `${ceilSec}s`;
-      if (timerLabel) timerLabel.textContent = 'IMPACT IN';
-      const frac = Math.min(1, remSec / readSec);
-      if (ringFg) ringFg.setAttribute('stroke-dashoffset', String(CIRCUMFERENCE * (1 - frac)));
-      if (linearBar) linearBar.style.width = `${frac * 100}%`;
-
-      const colorClass = remSec <= 5 ? 'timer-crimson' : (remSec <= 10 ? 'timer-amber' : 'timer-gold');
-      if (timerWrap) timerWrap.className = `proj-broadcast-ring-wrap ${colorClass}`;
-      if (linearBar) linearBar.className = `proj-broadcast-linear-fill ${colorClass}`;
-
-      if (ceilSec >= 1 && ceilSec <= 5 && lastNewsTickSecond !== ceilSec) {
-        lastNewsTickSecond = ceilSec;
-        playStudioWoodblockTick(ceilSec);
-      }
-      newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
-    } else if (nowServer < endReactionMs) {
-      if (newsImpactGongPlayedForId !== evId) {
-        newsImpactGongPlayedForId = evId;
-        playImpactLockInGong();
-      }
-      if (stageBadge) stageBadge.textContent = '⚡ MARKET REACTING NOW';
-      if (timerDigits) timerDigits.textContent = 'LIVE';
-      if (timerLabel) timerLabel.textContent = 'MOVING';
-      if (ringFg) ringFg.setAttribute('stroke-dashoffset', '0');
-      if (timerWrap) timerWrap.className = 'proj-broadcast-ring-wrap timer-reacting';
-      if (linearBar) { linearBar.className = 'proj-broadcast-linear-fill timer-reacting'; linearBar.style.width = '100%'; }
-      if (splitGrid) splitGrid.classList.add('split-active');
-      if (reactionCol) reactionCol.classList.remove('hidden');
-      renderProjectorBroadcastLiveStocks();
-      newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
-    } else {
-      overlay.classList.add('hidden');
-      newsBroadcastRafHandle = null;
-    }
-  }
-  newsBroadcastRafHandle = requestAnimationFrame(stepBroadcast);
-}
-
-function renderProjectorBroadcastLiveStocks() {
-  const listEl = document.getElementById('projBroadcastLiveStocksList');
-  if (!listEl || !latestState || !Array.isArray(latestState.companies)) return;
-  const movers = [...latestState.companies]
-    .filter((c) => c.isEnabled !== false)
-    .sort((a, b) => {
-      const da = a.dayOpenPrice > 0 ? Math.abs((a.currentPrice - a.dayOpenPrice) / a.dayOpenPrice) : 0;
-      const db = b.dayOpenPrice > 0 ? Math.abs((b.currentPrice - b.dayOpenPrice) / b.dayOpenPrice) : 0;
-      return db - da;
-    })
-    .slice(0, 5);
-  listEl.innerHTML = movers.map((c) => {
-    const pct = c.dayOpenPrice > 0 ? ((c.currentPrice - c.dayOpenPrice) / c.dayOpenPrice) * 100 : 0;
-    const isUp = pct >= 0;
-    return `<div class="proj-broadcast-stock-row"><div><strong style="color:#18120A;">${escapeHtml(c.ticker)}</strong> <span style="font-size:10px;color:#735F47;">${escapeHtml(c.sector || '')}</span></div><div style="text-align:right;"><strong style="color:${isUp ? '#15803D' : '#DC2626'};">₹${Number(c.currentPrice).toFixed(2)}</strong> <span style="font-size:11px;font-weight:800;color:${isUp ? '#15803D' : '#DC2626'};">${isUp ? '▲ +' : '▼ '}${pct.toFixed(2)}%</span></div></div>`;
-  }).join('');
-}
-
-function dismissNewsFlash() {
-  if (bigNewsFlashInterval) { clearInterval(bigNewsFlashInterval); bigNewsFlashInterval = null; }
-  if (flashTimerHandle) { clearInterval(flashTimerHandle); flashTimerHandle = null; }
-  if (newsBroadcastRafHandle) { cancelAnimationFrame(newsBroadcastRafHandle); newsBroadcastRafHandle = null; }
-  const modal = document.getElementById('newsFlashModal');
-  if (modal) modal.classList.add('hidden');
-  const projOverlay = document.getElementById('projNewsBroadcastOverlay');
-  if (projOverlay) projOverlay.classList.add('hidden');
-  syncBodyModalScrollLock();
-}
-
-function showNewsFlashModal(news) {
-  openBigBreakingNewsModal(news);
-}
-
-// ==========================================
-// AUTHORITATIVE SYNCHRONIZED RESUME COUNTDOWN ENGINE
-// ==========================================
-let currentCountdownId = null;
-let countdownAnimFrameHandle = null;
-let lastAnnouncedSecond = null;
-let lastCountdownFinishedTime = 0;
-let serverClockOffsetMs = 0; // localTime - serverTime
-
-function playCountdownTone(count) {
-  try {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const freq = count === 3 ? 660 : (count === 2 ? 880 : 1100);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.32, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
-  } catch (e) {}
-}
-
-function syncAuthoritativeCountdown(countdownData) {
-  if (!countdownData) return;
-  if (!isLoggedIn || currentRole === null) return;
-  if (latestState && latestState.gameState && (latestState.gameState.status === 'DAY_COMPLETED' || latestState.gameState.isConcluded)) return;
-
-  const countdownId = countdownData.countdownId || countdownData.id;
-  const targetServerTimeMs = countdownData.targetServerTimeMs;
-  const serverTimeMs = countdownData.serverTimeMs;
-  if (serverTimeMs) {
-    serverClockOffsetMs = Date.now() - serverTimeMs;
-  }
-
-  currentCountdownId = countdownId;
-  const overlay = document.getElementById('countdownOverlay');
-  const numEl = document.getElementById('countdownNumber');
-  const titleEl = document.getElementById('countdownTitle');
-  const subEl = document.getElementById('countdownSubtitle');
-  if (!overlay || !numEl) return;
-
-  const isResuming = latestState && latestState.gameState && latestState.gameState.isPaused && latestState.gameState.status !== 'STANDBY' && latestState.gameState.status !== 'SCHEDULED';
-  if (titleEl) titleEl.textContent = isResuming ? 'MARKET RESUMING IN' : 'MARKET STARTING IN';
-  if (subEl) subEl.textContent = 'GET READY ON YOUR TERMINALS!';
-
-  overlay.classList.remove('hidden');
-
-  if (countdownAnimFrameHandle) {
-    cancelAnimationFrame(countdownAnimFrameHandle);
-    countdownAnimFrameHandle = null;
-  }
-
-  lastAnnouncedSecond = null;
-
-  function updateCountdownTick() {
-    const estimatedServerNow = Date.now() - serverClockOffsetMs;
-    const remainingMs = targetServerTimeMs - estimatedServerNow;
-
-    if (remainingMs > 2000) {
-      if (lastAnnouncedSecond !== 3) {
-        lastAnnouncedSecond = 3;
-        numEl.textContent = '3';
-        numEl.style.transform = 'scale(1.25)';
-        numEl.style.color = '#FFFFFF';
-        setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
-        playCountdownTone(3);
-      }
-    } else if (remainingMs > 1000) {
-      if (lastAnnouncedSecond !== 2) {
-        lastAnnouncedSecond = 2;
-        numEl.textContent = '2';
-        numEl.style.transform = 'scale(1.25)';
-        numEl.style.color = '#FFFFFF';
-        setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
-        playCountdownTone(2);
-      }
-    } else if (remainingMs > 0) {
-      if (lastAnnouncedSecond !== 1) {
-        lastAnnouncedSecond = 1;
-        numEl.textContent = '1';
-        numEl.style.transform = 'scale(1.25)';
-        numEl.style.color = '#FFFFFF';
-        setTimeout(() => { if (numEl) numEl.style.transform = 'scale(1)'; }, 140);
-        playCountdownTone(1);
-      }
-    } else if (remainingMs > -900) {
-      if (lastAnnouncedSecond !== 'GO') {
-        lastAnnouncedSecond = 'GO';
-        lastCountdownFinishedTime = Date.now();
-        numEl.textContent = 'GO!';
-        numEl.style.transform = 'scale(1.4)';
-        numEl.style.color = 'var(--price-up)';
-        if (titleEl) titleEl.textContent = 'MARKET IS OPEN!';
-        if (subEl) subEl.textContent = 'START TRADING NOW!';
-        playInstitutionalSound('bell_open');
-      }
-    } else {
-      cancelAuthoritativeCountdown();
-      return;
+      countdownAnimFrameHandle = requestAnimationFrame(updateCountdownTick);
     }
 
     countdownAnimFrameHandle = requestAnimationFrame(updateCountdownTick);
   }
 
-  countdownAnimFrameHandle = requestAnimationFrame(updateCountdownTick);
-}
-
-function cancelAuthoritativeCountdown() {
-  if (countdownAnimFrameHandle) {
-    cancelAnimationFrame(countdownAnimFrameHandle);
-    countdownAnimFrameHandle = null;
-  }
-  currentCountdownId = null;
-  lastAnnouncedSecond = null;
-  const overlay = document.getElementById('countdownOverlay');
-  const numEl = document.getElementById('countdownNumber');
-  const titleEl = document.getElementById('countdownTitle');
-  const subEl = document.getElementById('countdownSubtitle');
-  if (overlay) overlay.classList.add('hidden');
-  if (numEl) {
-    numEl.style.transform = 'scale(1)';
-    numEl.style.color = '';
-  }
-  if (titleEl) titleEl.textContent = 'MARKET STARTING IN';
-  if (subEl) subEl.textContent = 'GET READY ON YOUR TERMINALS!';
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && latestState && latestState.gameState) {
-    if (latestState.gameState.activeCountdown) {
-      syncAuthoritativeCountdown(latestState.gameState.activeCountdown);
+  function cancelAuthoritativeCountdown() {
+    if (countdownAnimFrameHandle) {
+      cancelAnimationFrame(countdownAnimFrameHandle);
+      countdownAnimFrameHandle = null;
     }
-    if (currentRole === 'HOST') {
-      if (typeof renderHostNews === 'function') renderHostNews(latestState);
-      if (typeof updateHostNewsLiveTimers === 'function') updateHostNewsLiveTimers(latestState);
+    currentCountdownId = null;
+    lastAnnouncedSecond = null;
+    const overlay = document.getElementById('countdownOverlay');
+    const numEl = document.getElementById('countdownNumber');
+    const titleEl = document.getElementById('countdownTitle');
+    const subEl = document.getElementById('countdownSubtitle');
+    if (overlay) overlay.classList.add('hidden');
+    if (numEl) {
+      numEl.style.transform = 'scale(1)';
+      numEl.style.color = '';
     }
+    if (titleEl) titleEl.textContent = 'MARKET STARTING IN';
+    if (subEl) subEl.textContent = 'GET READY ON YOUR TERMINALS!';
   }
-});
 
-// ==========================================
-// NEWS CONTROL CENTRE (HOST CONTROLLERS)
-// ==========================================
-
-let currentHostNewsDayFilter = 'ALL';
-let hostNewsLiveTickerHandle = null;
-
-function filterHostNewsDay(day) {
-  currentHostNewsDayFilter = day;
-  const totalDays = (latestState && latestState.gameState && latestState.gameState.totalDays) || 3;
-  const allDays = ['ALL'];
-  for (let d = 1; d <= Math.max(3, totalDays); d++) allDays.push(d);
-  allDays.forEach((d) => {
-    const btn = document.getElementById(`newsDayFilter_${d}`);
-    if (btn) {
-      if (String(d) === String(day)) {
-        btn.className = 'btn btn-sage';
-      } else {
-        btn.className = 'btn btn-outline';
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && latestState && latestState.gameState) {
+      if (latestState.gameState.activeCountdown) {
+        syncAuthoritativeCountdown(latestState.gameState.activeCountdown);
+      }
+      if (currentRole === 'HOST') {
+        if (typeof renderHostNews === 'function') renderHostNews(latestState);
+        if (typeof updateHostNewsLiveTimers === 'function') updateHostNewsLiveTimers(latestState);
       }
     }
   });
-  if (latestState) {
-    renderHostNews(latestState);
-  }
-}
 
-function ensureHostNewsTicker() {
-  if (hostNewsLiveTickerHandle) return;
-  hostNewsLiveTickerHandle = setInterval(() => {
-    const isMarketHub = activeHostTab === 'market' || activeHostTab === 'news' || activeHostTab === 'floor' || activeHostTab === 'stocks' || (typeof HOST_TAB_ALIASES !== 'undefined' && HOST_TAB_ALIASES[activeHostTab] === 'market');
-    const newsContainer = document.getElementById('hostNewsList');
-    if ((isMarketHub || (newsContainer && newsContainer.children.length > 0)) && latestState) {
-      updateHostNewsLiveTimers(latestState);
+  // ==========================================
+  // NEWS CONTROL CENTRE (HOST CONTROLLERS)
+  // ==========================================
+
+  let currentHostNewsDayFilter = 'ALL';
+  let hostNewsLiveTickerHandle = null;
+
+  function filterHostNewsDay(day) {
+    currentHostNewsDayFilter = day;
+    const totalDays = (latestState && latestState.gameState && latestState.gameState.totalDays) || 3;
+    const allDays = ['ALL'];
+    for (let d = 1; d <= Math.max(3, totalDays); d++) allDays.push(d);
+    allDays.forEach((d) => {
+      const btn = document.getElementById(`newsDayFilter_${d}`);
+      if (btn) {
+        if (String(d) === String(day)) {
+          btn.className = 'btn btn-sage';
+        } else {
+          btn.className = 'btn btn-outline';
+        }
+      }
+    });
+    if (latestState) {
+      renderHostNews(latestState);
     }
-  }, 1000);
-}
+  }
 
-function formatNewsImpactsHtml(ev) {
-  // Fairness protection: hide private impacts by default unless explicitly revealed by host
-  if (!hostPrivateNewsRevealed) {
-    return `
+  function ensureHostNewsTicker() {
+    if (hostNewsLiveTickerHandle) return;
+    hostNewsLiveTickerHandle = setInterval(() => {
+      const isMarketHub = activeHostTab === 'market' || activeHostTab === 'news' || activeHostTab === 'floor' || activeHostTab === 'stocks' || (typeof HOST_TAB_ALIASES !== 'undefined' && HOST_TAB_ALIASES[activeHostTab] === 'market');
+      const newsContainer = document.getElementById('hostNewsList');
+      if ((isMarketHub || (newsContainer && newsContainer.children.length > 0)) && latestState) {
+        updateHostNewsLiveTimers(latestState);
+      }
+    }, 1000);
+  }
+
+  function formatNewsImpactsHtml(ev) {
+    // Fairness protection: hide private impacts by default unless explicitly revealed by host
+    if (!hostPrivateNewsRevealed) {
+      return `
       <div style="margin-bottom: 12px; background: #F8FAFC; border: 1px dashed #CBD5E1; padding: 8px 12px; border-radius: 4px; font-size: 11px; color: #64748B; display: flex; align-items: center; justify-content: space-between;">
         <span>🔒 Private Price Impact Details Hidden</span>
         <span style="font-size: 10px; color: #94A3B8; font-weight: 700;">Fairness Safeguard</span>
       </div>
     `;
-  }
+    }
 
-  if (ev.impacts && typeof ev.impacts === 'object') {
-    const keys = Object.keys(ev.impacts);
-    if (keys.length > 0) {
-      if (ev.impacts.GLOBAL_WEIGHTED) {
-        const basePct = ev.impacts.GLOBAL_WEIGHTED.base_pct || 0;
-        const isUp = basePct >= 0;
-        return `
+    if (ev.impacts && typeof ev.impacts === 'object') {
+      const keys = Object.keys(ev.impacts);
+      if (keys.length > 0) {
+        if (ev.impacts.GLOBAL_WEIGHTED) {
+          const basePct = ev.impacts.GLOBAL_WEIGHTED.base_pct || 0;
+          const isUp = basePct >= 0;
+          return `
           <div style="margin-bottom: 12px;">
             <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Broad Market Impact</span>
             <span class="badge ${isUp ? 'badge-news-good' : 'badge-news-bad'}" style="font-size: 11px; font-weight: 800;">
@@ -13045,32 +13103,32 @@ function formatNewsImpactsHtml(ev) {
             </span>
           </div>
         `;
-      }
+        }
 
-      const pills = keys.map((ticker) => {
-        const item = ev.impacts[ticker];
-        const delta = item && item.delta_pct !== undefined ? item.delta_pct : 0;
-        const isUp = delta >= 0;
-        const displayName = ticker.startsWith('SECTOR_') ? `${ticker.replace('SECTOR_', '')} SECTOR` : ticker;
-        return `
+        const pills = keys.map((ticker) => {
+          const item = ev.impacts[ticker];
+          const delta = item && item.delta_pct !== undefined ? item.delta_pct : 0;
+          const isUp = delta >= 0;
+          const displayName = ticker.startsWith('SECTOR_') ? `${ticker.replace('SECTOR_', '')} SECTOR` : ticker;
+          return `
           <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 800; background: ${isUp ? 'rgba(33, 134, 83, 0.1)' : 'rgba(220, 38, 38, 0.1)'}; color: ${isUp ? 'var(--price-up)' : 'var(--price-down)'}; border: 1px solid ${isUp ? 'rgba(33, 134, 83, 0.25)' : 'rgba(220, 38, 38, 0.25)'};">
             ${displayName} ${isUp ? '+' : ''}${delta.toFixed(1)}%
           </span>
         `;
-      }).join(' ');
+        }).join(' ');
 
-      return `
+        return `
         <div style="margin-bottom: 12px;">
           <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Target Companies &amp; Price Impact</span>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">${pills}</div>
         </div>
       `;
+      }
     }
-  }
 
-  const impactVal = ev.deltaPct !== undefined ? ev.deltaPct : (ev.targetPriceMultiplier ? (ev.targetPriceMultiplier - 1) * 100 : 0);
-  const isUp = impactVal >= 0;
-  return `
+    const impactVal = ev.deltaPct !== undefined ? ev.deltaPct : (ev.targetPriceMultiplier ? (ev.targetPriceMultiplier - 1) * 100 : 0);
+    const isUp = impactVal >= 0;
+    return `
     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11px; margin-bottom: 14px;">
       <div class="cream-panel" style="padding: 6px 10px;">
         <span style="color: var(--text-muted); display: block; font-size: 9px; text-transform: uppercase;">Affected Target</span>
@@ -13082,166 +13140,166 @@ function formatNewsImpactsHtml(ev) {
       </div>
     </div>
   `;
-}
+  }
 
-function updateHostNewsLiveTimers(state) {
-  if (!state || !state.gameState) return;
-  const gs = state.gameState;
-  const currentDay = gs.currentDay || 1;
-  const elapsed = gs.elapsedSeconds || 0;
-  const allNews = state.allScheduledNews || state.newsEvents || [];
+  function updateHostNewsLiveTimers(state) {
+    if (!state || !state.gameState) return;
+    const gs = state.gameState;
+    const currentDay = gs.currentDay || 1;
+    const elapsed = gs.elapsedSeconds || 0;
+    const allNews = state.allScheduledNews || state.newsEvents || [];
 
-  // Update Next Scheduled Wire Banner
-  const bannerEl = document.getElementById('hostNewsNextBanner');
-  if (bannerEl) {
-    const upcoming = allNews.find((ev) => {
-      const isTrig = ev.triggered || ev.status === 'PUBLISHED';
-      const isCanc = ev.cancelled || ev.status === 'CANCELLED';
-      const evDay = ev.day || 1;
-      return !isTrig && !isCanc && evDay === currentDay && (ev.trigger_second || 0) >= elapsed;
-    });
-
-    if (upcoming) {
-      const rem = Math.max(0, (upcoming.trigger_second || 0) - elapsed);
-      const isLive = (gs.status === 'LIVE' || gs.status === 'RUNNING') && !gs.isPaused && gs.status !== 'STANDBY' && gs.status !== 'SETUP' && gs.status !== 'RESET';
-      const isCountdown = gs.status === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
-      const isActuallyPaused = !isLive && !isCountdown && (gs.status === 'PAUSED' || gs.isPaused === true) && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'SETUP' && gs.status !== 'RESET' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded;
-
-      if (isActuallyPaused) {
-        bannerEl.innerHTML = `<span style="color:#B45309;">⏸️ Market Paused:</span> <span style="color:var(--text-forest); font-weight:700;">${escapeHtml(upcoming.headline.slice(0, 50))}...</span> (<strong style="color:var(--text-forest);">${formatMMSS(rem)}</strong> remaining after resume)`;
-      } else if (isCountdown) {
-        bannerEl.innerHTML = `<span style="color:var(--price-up);">🔔 Market Starting:</span> <span style="color:var(--text-forest); font-weight:700;">${escapeHtml(upcoming.headline.slice(0, 50))}...</span> triggers at <strong>${formatMMSS(upcoming.trigger_second || 0)}</strong>`;
-      } else if (gs.status === 'STANDBY') {
-        bannerEl.innerHTML = `<span style="color:var(--text-forest);">⏳ Day ${currentDay} Standby:</span> First news wire <span style="color:var(--price-up); font-weight:700;">⚡ ${escapeHtml(upcoming.headline.slice(0, 50))}...</span> scheduled at <strong>${formatMMSS(upcoming.trigger_second || 0)}</strong> (starts on market open)`;
-      } else if (gs.status === 'RESET' || gs.status === 'SETUP') {
-        bannerEl.innerHTML = `🛠️ Event Configuration: News timeline will arm once event setup is locked.`;
-      } else {
-        bannerEl.innerHTML = `<span style="color:var(--price-up);">⚡ ${escapeHtml(upcoming.headline.slice(0, 50))}...</span> in <strong style="color:var(--text-forest);">${formatMMSS(rem)}</strong> (Day ${upcoming.day || 1} @ ${formatMMSS(upcoming.trigger_second || 0)})`;
-      }
-    } else {
-      const futureWire = allNews.find((ev) => {
+    // Update Next Scheduled Wire Banner
+    const bannerEl = document.getElementById('hostNewsNextBanner');
+    if (bannerEl) {
+      const upcoming = allNews.find((ev) => {
         const isTrig = ev.triggered || ev.status === 'PUBLISHED';
         const isCanc = ev.cancelled || ev.status === 'CANCELLED';
         const evDay = ev.day || 1;
-        return !isTrig && !isCanc && evDay > currentDay;
+        return !isTrig && !isCanc && evDay === currentDay && (ev.trigger_second || 0) >= elapsed;
       });
-      if (futureWire) {
-        bannerEl.innerHTML = `All Day ${currentDay} news triggered. Next news scheduled for <strong>Day ${futureWire.day || (currentDay + 1)}</strong>.`;
-      } else {
-        bannerEl.innerHTML = `✅ All championship scheduled breaking news concluded.`;
-      }
-    }
-  }
 
-  // Update each card timer badge
-  allNews.forEach((ev) => {
-    const badgeEl = document.getElementById(`newsTimerBadge_${ev.event_id || ev.id}`);
-    if (!badgeEl) return;
+      if (upcoming) {
+        const rem = Math.max(0, (upcoming.trigger_second || 0) - elapsed);
+        const isLive = (gs.status === 'LIVE' || gs.status === 'RUNNING') && !gs.isPaused && gs.status !== 'STANDBY' && gs.status !== 'SETUP' && gs.status !== 'RESET';
+        const isCountdown = gs.status === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
+        const isActuallyPaused = !isLive && !isCountdown && (gs.status === 'PAUSED' || gs.isPaused === true) && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'SETUP' && gs.status !== 'RESET' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded;
 
-    const isTriggered = ev.triggered || ev.status === 'PUBLISHED';
-    const isCancelled = ev.cancelled || ev.status === 'CANCELLED';
-    const evDay = ev.day || 1;
-
-    if (isCancelled) {
-      badgeEl.innerHTML = `<span class="badge" style="background:#FEE2E2; color:#991B1B;">❌ CANCELLED</span>`;
-    } else if (isTriggered) {
-      badgeEl.innerHTML = `<span class="badge badge-active">🟢 PUBLISHED • ACTIVE IMPACT</span>`;
-    } else if (evDay < currentDay) {
-      badgeEl.innerHTML = `<span class="badge" style="background:#F3F4F6; color:#6B7280;">⚪ DAY ${evDay} CONCLUDED</span>`;
-    } else if (evDay > currentDay) {
-      badgeEl.innerHTML = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">📅 DAY ${evDay} @ ${formatMMSS(ev.trigger_second || 0)}</span>`;
-    } else {
-      const remSec = Math.max(0, (ev.trigger_second || 0) - elapsed);
-      const isLive = (gs.status === 'LIVE' || gs.status === 'RUNNING') && !gs.isPaused && gs.status !== 'STANDBY' && gs.status !== 'SETUP' && gs.status !== 'RESET';
-      const isCountdown = gs.status === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
-      const isActuallyPaused = !isLive && !isCountdown && (gs.status === 'PAUSED' || gs.isPaused === true) && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'SETUP' && gs.status !== 'RESET' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded;
-
-      if (isLive) {
-        if (remSec === 0) {
-          badgeEl.innerHTML = `<span class="badge" style="background:#DCFCE7; color:#166534; font-weight:800;">⚡ TRIGGERING NOW...</span>`;
-        } else if (remSec <= 60) {
-          badgeEl.innerHTML = `<span class="badge news-imminent-pulse" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-weight:800;">⚠️ IMMINENT: IN ${remSec}s</span>`;
+        if (isActuallyPaused) {
+          bannerEl.innerHTML = `<span style="color:#B45309;">⏸️ Market Paused:</span> <span style="color:var(--text-forest); font-weight:700;">${escapeHtml(upcoming.headline.slice(0, 50))}...</span> (<strong style="color:var(--text-forest);">${formatMMSS(rem)}</strong> remaining after resume)`;
+        } else if (isCountdown) {
+          bannerEl.innerHTML = `<span style="color:var(--price-up);">🔔 Market Starting:</span> <span style="color:var(--text-forest); font-weight:700;">${escapeHtml(upcoming.headline.slice(0, 50))}...</span> triggers at <strong>${formatMMSS(upcoming.trigger_second || 0)}</strong>`;
+        } else if (gs.status === 'STANDBY') {
+          bannerEl.innerHTML = `<span style="color:var(--text-forest);">⏳ Day ${currentDay} Standby:</span> First news wire <span style="color:var(--price-up); font-weight:700;">⚡ ${escapeHtml(upcoming.headline.slice(0, 50))}...</span> scheduled at <strong>${formatMMSS(upcoming.trigger_second || 0)}</strong> (starts on market open)`;
+        } else if (gs.status === 'RESET' || gs.status === 'SETUP') {
+          bannerEl.innerHTML = `🛠️ Event Configuration: News timeline will arm once event setup is locked.`;
         } else {
-          badgeEl.innerHTML = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">⏱️ Triggers in ${formatMMSS(remSec)}</span>`;
+          bannerEl.innerHTML = `<span style="color:var(--price-up);">⚡ ${escapeHtml(upcoming.headline.slice(0, 50))}...</span> in <strong style="color:var(--text-forest);">${formatMMSS(rem)}</strong> (Day ${upcoming.day || 1} @ ${formatMMSS(upcoming.trigger_second || 0)})`;
         }
-      } else if (isCountdown) {
-        badgeEl.innerHTML = `<span class="badge badge-active" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; font-weight:800; animation: pulse 1s infinite;">🔔 STARTING (3-2-1)...</span>`;
-      } else if (isActuallyPaused) {
-        badgeEl.innerHTML = `<span class="badge badge-paused">⏸️ PAUSED (${formatMMSS(remSec)} rem)</span>`;
-      } else if (gs.status === 'STANDBY') {
-        badgeEl.innerHTML = `<span class="badge badge-champagne" style="font-weight:700;">⏳ AT ${formatMMSS(ev.trigger_second || 0)} (Day ${evDay})</span>`;
       } else {
-        badgeEl.innerHTML = `<span class="badge badge-champagne">⏳ AT ${formatMMSS(ev.trigger_second || 0)}</span>`;
-      }
-    }
-  });
-}
-
-function renderHostNews(state) {
-  ensureHostNewsTicker();
-  const newsContainer = document.getElementById('hostNewsList');
-  if (!newsContainer) return;
-
-  let newsItems = state.allScheduledNews || state.newsEvents || [];
-  if (newsItems.length === 0) {
-    newsContainer.innerHTML = `<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No breaking news scheduled for this session.</div>`;
-    return;
-  }
-
-  // Filter by day if selected
-  if (currentHostNewsDayFilter !== 'ALL') {
-    const targetDay = Number(currentHostNewsDayFilter);
-    newsItems = newsItems.filter((ev) => (ev.day || 1) === targetDay);
-  }
-
-  const currentDay = (state.gameState && state.gameState.currentDay) || 1;
-  const elapsedSec = (state.gameState && state.gameState.elapsedSeconds) || 0;
-  const isLocked = state.gameState && (state.gameState.isEventLocked || state.gameState.configLocked);
-
-  newsContainer.innerHTML = newsItems.map((ev) => {
-    const isTriggered = ev.triggered || ev.status === 'PUBLISHED';
-    const isCancelled = ev.cancelled || ev.status === 'CANCELLED';
-    const evDay = ev.day || 1;
-    const triggerSec = ev.trigger_second || 0;
-    const remSec = !isTriggered && !isCancelled && evDay === currentDay ? Math.max(0, triggerSec - elapsedSec) : 0;
-
-    let initialBadge = '';
-    if (isCancelled) {
-      initialBadge = '<span class="badge" style="background:#FEE2E2; color:#991B1B;">❌ CANCELLED</span>';
-    } else if (isTriggered) {
-      initialBadge = `<span class="badge badge-active">🟢 PUBLISHED AT ${getNewsWireTime(ev)}</span>`;
-    } else if (evDay < currentDay) {
-      initialBadge = `<span class="badge" style="background:#F3F4F6; color:#6B7280;">⚪ DAY ${evDay} CONCLUDED</span>`;
-    } else if (evDay > currentDay) {
-      initialBadge = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">📅 DAY ${evDay} @ ${formatMMSS(triggerSec)}</span>`;
-    } else {
-      const gs = state.gameState || {};
-      const gsStatus = gs.status || 'STANDBY';
-      const isLive = (gsStatus === 'LIVE' || gsStatus === 'RUNNING') && !gs.isPaused && gsStatus !== 'STANDBY' && gsStatus !== 'SETUP' && gsStatus !== 'RESET';
-      const isCountdown = gsStatus === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
-      const isActuallyPaused = !isLive && !isCountdown && (gsStatus === 'PAUSED' || gs.isPaused === true) && gsStatus !== 'STANDBY' && gsStatus !== 'SCHEDULED' && gsStatus !== 'SETUP' && gsStatus !== 'RESET' && gsStatus !== 'DAY_COMPLETED' && !gs.isConcluded;
-
-      if (isLive) {
-        const estTimeStr = ev.estimatedWallClock || (remSec > 0 ? new Date(Date.now() + remSec * 1000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST' : '');
-        if (remSec === 0) {
-          initialBadge = `<span class="badge" style="background:#DCFCE7; color:#166534; font-weight:800;">⚡ TRIGGERING NOW...</span>`;
-        } else if (remSec <= 60 && remSec > 0) {
-          initialBadge = `<span class="badge news-imminent-pulse" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-weight:800;">⚠️ IMMINENT: IN ${remSec}s (~${estTimeStr})</span>`;
+        const futureWire = allNews.find((ev) => {
+          const isTrig = ev.triggered || ev.status === 'PUBLISHED';
+          const isCanc = ev.cancelled || ev.status === 'CANCELLED';
+          const evDay = ev.day || 1;
+          return !isTrig && !isCanc && evDay > currentDay;
+        });
+        if (futureWire) {
+          bannerEl.innerHTML = `All Day ${currentDay} news triggered. Next news scheduled for <strong>Day ${futureWire.day || (currentDay + 1)}</strong>.`;
         } else {
-          initialBadge = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">⏱️ Triggers in ${formatMMSS(remSec)}</span>`;
+          bannerEl.innerHTML = `✅ All championship scheduled breaking news concluded.`;
         }
-      } else if (isCountdown) {
-        initialBadge = `<span class="badge badge-active" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; font-weight:800; animation: pulse 1s infinite;">🔔 STARTING (3-2-1)...</span>`;
-      } else if (isActuallyPaused) {
-        initialBadge = `<span class="badge badge-paused">⏸️ PAUSED (${formatMMSS(remSec)} rem)</span>`;
-      } else if (gsStatus === 'STANDBY') {
-        initialBadge = `<span class="badge badge-champagne" style="font-weight:700;">⏳ AT ${formatMMSS(triggerSec)} (Day ${evDay})</span>`;
-      } else {
-        initialBadge = `<span class="badge badge-champagne">⏳ AT ${formatMMSS(triggerSec)}</span>`;
       }
     }
 
-    return `
+    // Update each card timer badge
+    allNews.forEach((ev) => {
+      const badgeEl = document.getElementById(`newsTimerBadge_${ev.event_id || ev.id}`);
+      if (!badgeEl) return;
+
+      const isTriggered = ev.triggered || ev.status === 'PUBLISHED';
+      const isCancelled = ev.cancelled || ev.status === 'CANCELLED';
+      const evDay = ev.day || 1;
+
+      if (isCancelled) {
+        badgeEl.innerHTML = `<span class="badge" style="background:#FEE2E2; color:#991B1B;">❌ CANCELLED</span>`;
+      } else if (isTriggered) {
+        badgeEl.innerHTML = `<span class="badge badge-active">🟢 PUBLISHED • ACTIVE IMPACT</span>`;
+      } else if (evDay < currentDay) {
+        badgeEl.innerHTML = `<span class="badge" style="background:#F3F4F6; color:#6B7280;">⚪ DAY ${evDay} CONCLUDED</span>`;
+      } else if (evDay > currentDay) {
+        badgeEl.innerHTML = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">📅 DAY ${evDay} @ ${formatMMSS(ev.trigger_second || 0)}</span>`;
+      } else {
+        const remSec = Math.max(0, (ev.trigger_second || 0) - elapsed);
+        const isLive = (gs.status === 'LIVE' || gs.status === 'RUNNING') && !gs.isPaused && gs.status !== 'STANDBY' && gs.status !== 'SETUP' && gs.status !== 'RESET';
+        const isCountdown = gs.status === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
+        const isActuallyPaused = !isLive && !isCountdown && (gs.status === 'PAUSED' || gs.isPaused === true) && gs.status !== 'STANDBY' && gs.status !== 'SCHEDULED' && gs.status !== 'SETUP' && gs.status !== 'RESET' && gs.status !== 'DAY_COMPLETED' && !gs.isConcluded;
+
+        if (isLive) {
+          if (remSec === 0) {
+            badgeEl.innerHTML = `<span class="badge" style="background:#DCFCE7; color:#166534; font-weight:800;">⚡ TRIGGERING NOW...</span>`;
+          } else if (remSec <= 60) {
+            badgeEl.innerHTML = `<span class="badge news-imminent-pulse" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-weight:800;">⚠️ IMMINENT: IN ${remSec}s</span>`;
+          } else {
+            badgeEl.innerHTML = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">⏱️ Triggers in ${formatMMSS(remSec)}</span>`;
+          }
+        } else if (isCountdown) {
+          badgeEl.innerHTML = `<span class="badge badge-active" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; font-weight:800; animation: pulse 1s infinite;">🔔 STARTING (3-2-1)...</span>`;
+        } else if (isActuallyPaused) {
+          badgeEl.innerHTML = `<span class="badge badge-paused">⏸️ PAUSED (${formatMMSS(remSec)} rem)</span>`;
+        } else if (gs.status === 'STANDBY') {
+          badgeEl.innerHTML = `<span class="badge badge-champagne" style="font-weight:700;">⏳ AT ${formatMMSS(ev.trigger_second || 0)} (Day ${evDay})</span>`;
+        } else {
+          badgeEl.innerHTML = `<span class="badge badge-champagne">⏳ AT ${formatMMSS(ev.trigger_second || 0)}</span>`;
+        }
+      }
+    });
+  }
+
+  function renderHostNews(state) {
+    ensureHostNewsTicker();
+    const newsContainer = document.getElementById('hostNewsList');
+    if (!newsContainer) return;
+
+    let newsItems = state.allScheduledNews || state.newsEvents || [];
+    if (newsItems.length === 0) {
+      newsContainer.innerHTML = `<div style="grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No breaking news scheduled for this session.</div>`;
+      return;
+    }
+
+    // Filter by day if selected
+    if (currentHostNewsDayFilter !== 'ALL') {
+      const targetDay = Number(currentHostNewsDayFilter);
+      newsItems = newsItems.filter((ev) => (ev.day || 1) === targetDay);
+    }
+
+    const currentDay = (state.gameState && state.gameState.currentDay) || 1;
+    const elapsedSec = (state.gameState && state.gameState.elapsedSeconds) || 0;
+    const isLocked = state.gameState && (state.gameState.isEventLocked || state.gameState.configLocked);
+
+    newsContainer.innerHTML = newsItems.map((ev) => {
+      const isTriggered = ev.triggered || ev.status === 'PUBLISHED';
+      const isCancelled = ev.cancelled || ev.status === 'CANCELLED';
+      const evDay = ev.day || 1;
+      const triggerSec = ev.trigger_second || 0;
+      const remSec = !isTriggered && !isCancelled && evDay === currentDay ? Math.max(0, triggerSec - elapsedSec) : 0;
+
+      let initialBadge = '';
+      if (isCancelled) {
+        initialBadge = '<span class="badge" style="background:#FEE2E2; color:#991B1B;">❌ CANCELLED</span>';
+      } else if (isTriggered) {
+        initialBadge = `<span class="badge badge-active">🟢 PUBLISHED AT ${getNewsWireTime(ev)}</span>`;
+      } else if (evDay < currentDay) {
+        initialBadge = `<span class="badge" style="background:#F3F4F6; color:#6B7280;">⚪ DAY ${evDay} CONCLUDED</span>`;
+      } else if (evDay > currentDay) {
+        initialBadge = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">📅 DAY ${evDay} @ ${formatMMSS(triggerSec)}</span>`;
+      } else {
+        const gs = state.gameState || {};
+        const gsStatus = gs.status || 'STANDBY';
+        const isLive = (gsStatus === 'LIVE' || gsStatus === 'RUNNING') && !gs.isPaused && gsStatus !== 'STANDBY' && gsStatus !== 'SETUP' && gsStatus !== 'RESET';
+        const isCountdown = gsStatus === 'COUNTDOWN' || !!(gs.activeCountdown && (gs.activeCountdown.type === 'RESUME' || gs.activeCountdown.seconds > 0));
+        const isActuallyPaused = !isLive && !isCountdown && (gsStatus === 'PAUSED' || gs.isPaused === true) && gsStatus !== 'STANDBY' && gsStatus !== 'SCHEDULED' && gsStatus !== 'SETUP' && gsStatus !== 'RESET' && gsStatus !== 'DAY_COMPLETED' && !gs.isConcluded;
+
+        if (isLive) {
+          const estTimeStr = ev.estimatedWallClock || (remSec > 0 ? new Date(Date.now() + remSec * 1000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST' : '');
+          if (remSec === 0) {
+            initialBadge = `<span class="badge" style="background:#DCFCE7; color:#166534; font-weight:800;">⚡ TRIGGERING NOW...</span>`;
+          } else if (remSec <= 60 && remSec > 0) {
+            initialBadge = `<span class="badge news-imminent-pulse" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-weight:800;">⚠️ IMMINENT: IN ${remSec}s (~${estTimeStr})</span>`;
+          } else {
+            initialBadge = `<span class="badge" style="background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE;">⏱️ Triggers in ${formatMMSS(remSec)}</span>`;
+          }
+        } else if (isCountdown) {
+          initialBadge = `<span class="badge badge-active" style="background:#DCFCE7; color:#166534; border:1px solid #86EFAC; font-weight:800; animation: pulse 1s infinite;">🔔 STARTING (3-2-1)...</span>`;
+        } else if (isActuallyPaused) {
+          initialBadge = `<span class="badge badge-paused">⏸️ PAUSED (${formatMMSS(remSec)} rem)</span>`;
+        } else if (gsStatus === 'STANDBY') {
+          initialBadge = `<span class="badge badge-champagne" style="font-weight:700;">⏳ AT ${formatMMSS(triggerSec)} (Day ${evDay})</span>`;
+        } else {
+          initialBadge = `<span class="badge badge-champagne">⏳ AT ${formatMMSS(triggerSec)}</span>`;
+        }
+      }
+
+      return `
       <div class="cream-panel" style="padding: 16px; border: 1px solid ${isTriggered ? 'var(--subtle-border)' : 'var(--champagne-accent)'}; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
@@ -13277,135 +13335,135 @@ function renderHostNews(state) {
         </div>
       </div>
     `;
-  }).join('');
+    }).join('');
 
-  updateHostNewsLiveTimers(state);
-}
+    updateHostNewsLiveTimers(state);
+  }
 
-function hostPublishNewsNow(eventId) {
-  if (!ws || !sessionToken) return;
-  // Server expects 'event_id' field name
-  ws.send(JSON.stringify({ action: 'HOST_PUBLISH_NEWS_NOW', session_token: sessionToken, event_id: eventId }));
-  showOrderToast('⚡ Breaking news published! Price shock transmitted to all desks.', true);
-}
+  function hostPublishNewsNow(eventId) {
+    if (!ws || !sessionToken) return;
+    // Server expects 'event_id' field name
+    ws.send(JSON.stringify({ action: 'HOST_PUBLISH_NEWS_NOW', session_token: sessionToken, event_id: eventId }));
+    showOrderToast('⚡ Breaking news published! Price shock transmitted to all desks.', true);
+  }
 
-function hostCancelNews(eventId) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_CANCEL_NEWS', session_token: sessionToken, event_id: eventId }));
-  showOrderToast('News item cancelled and removed from the schedule.', true);
-}
+  function hostCancelNews(eventId) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_CANCEL_NEWS', session_token: sessionToken, event_id: eventId }));
+    showOrderToast('News item cancelled and removed from the schedule.', true);
+  }
 
-function hostDuplicateNews(eventId) {
-  if (!ws || !sessionToken) return;
-  ws.send(JSON.stringify({ action: 'HOST_DUPLICATE_NEWS', session_token: sessionToken, event_id: eventId }));
-  showOrderToast('📋 News item duplicated. Edit the copy in the news centre.', true);
-}
+  function hostDuplicateNews(eventId) {
+    if (!ws || !sessionToken) return;
+    ws.send(JSON.stringify({ action: 'HOST_DUPLICATE_NEWS', session_token: sessionToken, event_id: eventId }));
+    showOrderToast('📋 News item duplicated. Edit the copy in the news centre.', true);
+  }
 
-// ==========================================
-// FINANCIAL ANALYSIS & TEAM INVESTMENT CONTROLLERS
-// ==========================================
-let currentInvestSort = 'rank_asc';
-let currentInvestFilter = '';
+  // ==========================================
+  // FINANCIAL ANALYSIS & TEAM INVESTMENT CONTROLLERS
+  // ==========================================
+  let currentInvestSort = 'rank_asc';
+  let currentInvestFilter = '';
 
-function filterTeamInvestments() {
-  const searchInput = document.getElementById('hostInvestSearch');
-  const sortSelect = document.getElementById('hostInvestSort');
-  if (searchInput) currentInvestFilter = (searchInput.value || '').trim().toLowerCase();
-  if (sortSelect) currentInvestSort = sortSelect.value || 'rank_asc';
-  if (latestState) renderHostAnalysis(latestState);
-}
+  function filterTeamInvestments() {
+    const searchInput = document.getElementById('hostInvestSearch');
+    const sortSelect = document.getElementById('hostInvestSort');
+    if (searchInput) currentInvestFilter = (searchInput.value || '').trim().toLowerCase();
+    if (sortSelect) currentInvestSort = sortSelect.value || 'rank_asc';
+    if (latestState) renderHostAnalysis(latestState);
+  }
 
-function renderHostAnalysis(state) {
-  const tbody = document.getElementById('hostFinancialAnalysisTbody');
-  if (!tbody) return;
+  function renderHostAnalysis(state) {
+    const tbody = document.getElementById('hostFinancialAnalysisTbody');
+    if (!tbody) return;
 
-  let rawList = state.teamInvestments;
-  if (!rawList || rawList.length === 0) {
-    if (state.finalResultsSnapshot && state.finalResultsSnapshot.rankings) {
-      rawList = state.finalResultsSnapshot.rankings.map(r => ({
-        rank: r.rank,
-        teamId: r.teamId || `team_${r.rank}`,
-        teamName: r.teamName,
-        members: r.members || '',
-        startingCash: r.startingCash || 1000000,
-        availableCash: r.cash,
-        investedCost: (r.startingCash || 1000000) - r.cash,
-        holdingsMarketValue: r.holdingsValue,
-        portfolioValue: r.totalPortfolioValue,
-        netPnl: r.netProfitLoss,
-        returnPct: r.returnPct,
-        tradeCount: r.tradeCount,
-        distinctHoldings: r.holdingsCount || 0,
-        brokerageFees: r.brokerageFees || 0
-      }));
-    } else if (state.teams) {
-      rawList = Object.keys(state.teams).map((tId, idx) => {
-        const t = state.teams[tId];
-        return {
-          rank: idx + 1,
-          teamId: tId,
-          teamName: t.name || tId,
-          members: t.members || '',
-          startingCash: t.startingCash || 1000000,
-          availableCash: t.cash || 0,
-          investedCost: 0,
-          holdingsMarketValue: (t.totalValue || t.cash || 0) - (t.cash || 0),
-          portfolioValue: t.totalValue || t.cash || 0,
-          netPnl: (t.totalValue || t.cash || 0) - (t.startingCash || 1000000),
-          returnPct: ((t.totalValue || t.cash || 0) - (t.startingCash || 1000000)) / (t.startingCash || 1000000) * 100,
-          tradeCount: (t.tradeHistory || []).length,
-          distinctHoldings: Object.keys(t.holdings || {}).filter(k => (t.holdings[k] || 0) > 0).length,
-          brokerageFees: 0
-        };
-      });
-    } else {
-      rawList = [];
+    let rawList = state.teamInvestments;
+    if (!rawList || rawList.length === 0) {
+      if (state.finalResultsSnapshot && state.finalResultsSnapshot.rankings) {
+        rawList = state.finalResultsSnapshot.rankings.map(r => ({
+          rank: r.rank,
+          teamId: r.teamId || `team_${r.rank}`,
+          teamName: r.teamName,
+          members: r.members || '',
+          startingCash: r.startingCash || 1000000,
+          availableCash: r.cash,
+          investedCost: (r.startingCash || 1000000) - r.cash,
+          holdingsMarketValue: r.holdingsValue,
+          portfolioValue: r.totalPortfolioValue,
+          netPnl: r.netProfitLoss,
+          returnPct: r.returnPct,
+          tradeCount: r.tradeCount,
+          distinctHoldings: r.holdingsCount || 0,
+          brokerageFees: r.brokerageFees || 0
+        }));
+      } else if (state.teams) {
+        rawList = Object.keys(state.teams).map((tId, idx) => {
+          const t = state.teams[tId];
+          return {
+            rank: idx + 1,
+            teamId: tId,
+            teamName: t.name || tId,
+            members: t.members || '',
+            startingCash: t.startingCash || 1000000,
+            availableCash: t.cash || 0,
+            investedCost: 0,
+            holdingsMarketValue: (t.totalValue || t.cash || 0) - (t.cash || 0),
+            portfolioValue: t.totalValue || t.cash || 0,
+            netPnl: (t.totalValue || t.cash || 0) - (t.startingCash || 1000000),
+            returnPct: ((t.totalValue || t.cash || 0) - (t.startingCash || 1000000)) / (t.startingCash || 1000000) * 100,
+            tradeCount: (t.tradeHistory || []).length,
+            distinctHoldings: Object.keys(t.holdings || {}).filter(k => (t.holdings[k] || 0) > 0).length,
+            brokerageFees: 0
+          };
+        });
+      } else {
+        rawList = [];
+      }
     }
-  }
 
-  // Filter
-  let filtered = rawList;
-  if (currentInvestFilter) {
-    filtered = rawList.filter(t => 
-      (t.teamName || '').toLowerCase().includes(currentInvestFilter) ||
-      (t.members || '').toLowerCase().includes(currentInvestFilter) ||
-      (t.teamId || '').toLowerCase().includes(currentInvestFilter)
-    );
-  }
-
-  // Sort
-  const sorted = [...filtered].sort((a, b) => {
-    switch (currentInvestSort) {
-      case 'rank_desc': return (b.rank || 0) - (a.rank || 0);
-      case 'val_desc': case 'portfolio': return (b.portfolioValue || 0) - (a.portfolioValue || 0);
-      case 'pnl_desc': case 'pnl': return (b.netPnl || 0) - (a.netPnl || 0);
-      case 'cash_desc': case 'cash': return (b.availableCash || 0) - (a.availableCash || 0);
-      case 'cost_desc': case 'cost': return (b.investedCost || 0) - (a.investedCost || 0);
-      case 'mkt_desc': case 'holdings': return (b.holdingsMarketValue || 0) - (a.holdingsMarketValue || 0);
-      case 'return_desc': case 'return': return (b.returnPct || 0) - (a.returnPct || 0);
-      case 'name_asc': case 'name': return (a.teamName || '').localeCompare(b.teamName || '');
-      case 'rank_asc':
-      default:
-        return (a.rank || 0) - (b.rank || 0);
+    // Filter
+    let filtered = rawList;
+    if (currentInvestFilter) {
+      filtered = rawList.filter(t =>
+        (t.teamName || '').toLowerCase().includes(currentInvestFilter) ||
+        (t.members || '').toLowerCase().includes(currentInvestFilter) ||
+        (t.teamId || '').toLowerCase().includes(currentInvestFilter)
+      );
     }
-  });
 
-  if (sorted.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="13" style="padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No matching team portfolios found.</td></tr>`;
-    return;
-  }
+    // Sort
+    const sorted = [...filtered].sort((a, b) => {
+      switch (currentInvestSort) {
+        case 'rank_desc': return (b.rank || 0) - (a.rank || 0);
+        case 'val_desc': case 'portfolio': return (b.portfolioValue || 0) - (a.portfolioValue || 0);
+        case 'pnl_desc': case 'pnl': return (b.netPnl || 0) - (a.netPnl || 0);
+        case 'cash_desc': case 'cash': return (b.availableCash || 0) - (a.availableCash || 0);
+        case 'cost_desc': case 'cost': return (b.investedCost || 0) - (a.investedCost || 0);
+        case 'mkt_desc': case 'holdings': return (b.holdingsMarketValue || 0) - (a.holdingsMarketValue || 0);
+        case 'return_desc': case 'return': return (b.returnPct || 0) - (a.returnPct || 0);
+        case 'name_asc': case 'name': return (a.teamName || '').localeCompare(b.teamName || '');
+        case 'rank_asc':
+        default:
+          return (a.rank || 0) - (b.rank || 0);
+      }
+    });
 
-  tbody.innerHTML = sorted.map((team) => {
-    const isProfit = (team.netPnl !== undefined ? team.netPnl : 0) >= 0;
-    const pnlVal = team.netPnl !== undefined ? team.netPnl : 0;
-    const retVal = team.returnPct !== undefined ? team.returnPct : 0;
-    const availCash = team.availableCash !== undefined ? team.availableCash : 0;
-    const invCost = team.investedCost !== undefined ? team.investedCost : 0;
-    const mktVal = team.holdingsMarketValue !== undefined ? team.holdingsMarketValue : 0;
-    const portVal = team.portfolioValue !== undefined ? team.portfolioValue : 0;
-    const distinctHoldings = team.distinctHoldings !== undefined ? team.distinctHoldings : (team.holdingsDetail ? team.holdingsDetail.length : '—');
+    if (sorted.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="13" style="padding: 24px; text-align: center; color: var(--text-muted); font-style: italic;">No matching team portfolios found.</td></tr>`;
+      return;
+    }
 
-    return `
+    tbody.innerHTML = sorted.map((team) => {
+      const isProfit = (team.netPnl !== undefined ? team.netPnl : 0) >= 0;
+      const pnlVal = team.netPnl !== undefined ? team.netPnl : 0;
+      const retVal = team.returnPct !== undefined ? team.returnPct : 0;
+      const availCash = team.availableCash !== undefined ? team.availableCash : 0;
+      const invCost = team.investedCost !== undefined ? team.investedCost : 0;
+      const mktVal = team.holdingsMarketValue !== undefined ? team.holdingsMarketValue : 0;
+      const portVal = team.portfolioValue !== undefined ? team.portfolioValue : 0;
+      const distinctHoldings = team.distinctHoldings !== undefined ? team.distinctHoldings : (team.holdingsDetail ? team.holdingsDetail.length : '—');
+
+      return `
       <tr style="border-bottom: 1px solid var(--subtle-border);">
         <td style="padding: 10px; font-weight: 800; color: ${team.rank === 1 ? 'var(--champagne-accent)' : 'inherit'};">#${team.rank}</td>
         <td style="padding: 10px; font-weight: 700; color: var(--text-forest);">${escapeHtml(team.teamName)}</td>
@@ -13428,94 +13486,94 @@ function renderHostAnalysis(state) {
         </td>
       </tr>
     `;
-  }).join('');
-}
-
-function openTeamInvestmentDetail(teamId) {
-  if (!latestState) return;
-  const list = latestState.teamInvestments || [];
-  let team = list.find(t => t.teamId === teamId);
-  if (!team && latestState.teams && latestState.teams[teamId]) {
-    const tData = latestState.teams[teamId];
-    team = {
-      teamId,
-      teamName: tData.name || teamId,
-      members: tData.members || '',
-      availableCash: tData.cash || 0,
-      startingCash: tData.startingCash || 1000000,
-      portfolioValue: tData.totalValue || tData.cash || 0,
-      investedCost: 0,
-      holdingsMarketValue: (tData.totalValue || tData.cash || 0) - (tData.cash || 0),
-      netPnl: (tData.totalValue || tData.cash || 0) - (tData.startingCash || 1000000),
-      returnPct: ((tData.totalValue || tData.cash || 0) - (tData.startingCash || 1000000)) / (tData.startingCash || 1000000) * 100,
-      tradeCount: (tData.tradeHistory || []).length,
-      holdingsDetail: [],
-      orders: tData.tradeHistory || []
-    };
-  }
-  if (!team) return;
-
-  const isProfit = (team.netPnl || 0) >= 0;
-  const nameEl = document.getElementById('invModalTeamName');
-  const memEl = document.getElementById('invModalMembers') || document.getElementById('invModalTeamMembers');
-  const cashEl = document.getElementById('invModalCash');
-  const costEl = document.getElementById('invModalCost');
-  const mktEl = document.getElementById('invModalMarketVal') || document.getElementById('invModalMktVal');
-  const totEl = document.getElementById('invModalPortfolioVal') || document.getElementById('invModalTotalVal');
-  const pnlEl = document.getElementById('invModalNetPnl');
-  const retEl = document.getElementById('invModalReturnPct');
-  const tradesEl = document.getElementById('invModalTrades');
-
-  if (nameEl) nameEl.textContent = team.teamName;
-  if (memEl) memEl.textContent = `Members: ${team.members || 'Unassigned'} • Team ID: ${team.teamId}`;
-  if (cashEl) cashEl.textContent = formatINR(team.availableCash || 0);
-  if (costEl) costEl.textContent = formatINR(team.investedCost || 0);
-  if (mktEl) mktEl.textContent = formatINR(team.holdingsMarketValue || 0);
-  if (totEl) totEl.textContent = formatINR(team.portfolioValue || 0);
-  
-  if (pnlEl) {
-    pnlEl.textContent = `${isProfit ? '+' : ''}${formatINR(team.netPnl || 0)}`;
-    pnlEl.className = isProfit ? 'price-up' : 'price-down';
+    }).join('');
   }
 
-  if (retEl) {
-    retEl.textContent = `${isProfit ? '+' : ''}${(team.returnPct || 0).toFixed(2)}%`;
-    retEl.className = isProfit ? 'price-up' : 'price-down';
-  }
+  function openTeamInvestmentDetail(teamId) {
+    if (!latestState) return;
+    const list = latestState.teamInvestments || [];
+    let team = list.find(t => t.teamId === teamId);
+    if (!team && latestState.teams && latestState.teams[teamId]) {
+      const tData = latestState.teams[teamId];
+      team = {
+        teamId,
+        teamName: tData.name || teamId,
+        members: tData.members || '',
+        availableCash: tData.cash || 0,
+        startingCash: tData.startingCash || 1000000,
+        portfolioValue: tData.totalValue || tData.cash || 0,
+        investedCost: 0,
+        holdingsMarketValue: (tData.totalValue || tData.cash || 0) - (tData.cash || 0),
+        netPnl: (tData.totalValue || tData.cash || 0) - (tData.startingCash || 1000000),
+        returnPct: ((tData.totalValue || tData.cash || 0) - (tData.startingCash || 1000000)) / (tData.startingCash || 1000000) * 100,
+        tradeCount: (tData.tradeHistory || []).length,
+        holdingsDetail: [],
+        orders: tData.tradeHistory || []
+      };
+    }
+    if (!team) return;
 
-  if (tradesEl) tradesEl.textContent = `${team.tradeCount || 0} trades`;
+    const isProfit = (team.netPnl || 0) >= 0;
+    const nameEl = document.getElementById('invModalTeamName');
+    const memEl = document.getElementById('invModalMembers') || document.getElementById('invModalTeamMembers');
+    const cashEl = document.getElementById('invModalCash');
+    const costEl = document.getElementById('invModalCost');
+    const mktEl = document.getElementById('invModalMarketVal') || document.getElementById('invModalMktVal');
+    const totEl = document.getElementById('invModalPortfolioVal') || document.getElementById('invModalTotalVal');
+    const pnlEl = document.getElementById('invModalNetPnl');
+    const retEl = document.getElementById('invModalReturnPct');
+    const tradesEl = document.getElementById('invModalTrades');
 
-  // Render Horizontal Segmented Allocation Bar
-  const allocBar = document.getElementById('invModalAllocBar');
-  if (allocBar) {
-    const totalVal = Math.max(1, team.portfolioValue || 1);
-    const cashPct = Math.max(0, Math.min(100, ((team.availableCash || 0) / totalVal) * 100));
-    const holdings = team.holdingsDetail || [];
-    
-    const palette = ['#3F6292', '#059669', '#8E6D3B', '#7C3AED', '#DB2777', '#0891B2', '#D97706', '#4B5563'];
-    let segsHtml = '';
-    segsHtml += `<div class="team-alloc-seg" style="width: ${cashPct.toFixed(1)}%; background: #D97706;" title="Available Cash: ${cashPct.toFixed(1)}% (₹${Math.round(team.availableCash || 0).toLocaleString('en-IN')})">Cash: ${cashPct.toFixed(0)}%</div>`;
-    
-    holdings.forEach((h, idx) => {
-      const segPct = Math.max(0, Math.min(100, (h.marketValue / totalVal) * 100));
-      if (segPct > 0.5) {
-        const color = palette[idx % palette.length];
-        segsHtml += `<div class="team-alloc-seg" style="width: ${segPct.toFixed(1)}%; background: ${color};" title="${h.ticker}: ${segPct.toFixed(1)}% (₹${Math.round(h.marketValue).toLocaleString('en-IN')})">${h.ticker}: ${segPct.toFixed(0)}%</div>`;
-      }
-    });
-    allocBar.innerHTML = segsHtml;
-  }
+    if (nameEl) nameEl.textContent = team.teamName;
+    if (memEl) memEl.textContent = `Members: ${team.members || 'Unassigned'} • Team ID: ${team.teamId}`;
+    if (cashEl) cashEl.textContent = formatINR(team.availableCash || 0);
+    if (costEl) costEl.textContent = formatINR(team.investedCost || 0);
+    if (mktEl) mktEl.textContent = formatINR(team.holdingsMarketValue || 0);
+    if (totEl) totEl.textContent = formatINR(team.portfolioValue || 0);
 
-  // Render Holdings Table
-  const hTbody = document.getElementById('invModalHoldingsTbody');
-  if (hTbody) {
-    const holdings = team.holdingsDetail || [];
-    if (holdings.length === 0) {
-      hTbody.innerHTML = `<tr><td colspan="10" style="padding: 20px; text-align: center; color: var(--text-muted); font-style: italic;">No equity positions held. Portfolio is 100% Liquid Cash.</td></tr>`;
-    } else {
-      hTbody.innerHTML = holdings.map(h => {
-        const hUp = (h.unrealizedPnl || 0) >= 0;
-        return `
+    if (pnlEl) {
+      pnlEl.textContent = `${isProfit ? '+' : ''}${formatINR(team.netPnl || 0)}`;
+      pnlEl.className = isProfit ? 'price-up' : 'price-down';
+    }
+
+    if (retEl) {
+      retEl.textContent = `${isProfit ? '+' : ''}${(team.returnPct || 0).toFixed(2)}%`;
+      retEl.className = isProfit ? 'price-up' : 'price-down';
+    }
+
+    if (tradesEl) tradesEl.textContent = `${team.tradeCount || 0} trades`;
+
+    // Render Horizontal Segmented Allocation Bar
+    const allocBar = document.getElementById('invModalAllocBar');
+    if (allocBar) {
+      const totalVal = Math.max(1, team.portfolioValue || 1);
+      const cashPct = Math.max(0, Math.min(100, ((team.availableCash || 0) / totalVal) * 100));
+      const holdings = team.holdingsDetail || [];
+
+      const palette = ['#3F6292', '#059669', '#8E6D3B', '#7C3AED', '#DB2777', '#0891B2', '#D97706', '#4B5563'];
+      let segsHtml = '';
+      segsHtml += `<div class="team-alloc-seg" style="width: ${cashPct.toFixed(1)}%; background: #D97706;" title="Available Cash: ${cashPct.toFixed(1)}% (₹${Math.round(team.availableCash || 0).toLocaleString('en-IN')})">Cash: ${cashPct.toFixed(0)}%</div>`;
+
+      holdings.forEach((h, idx) => {
+        const segPct = Math.max(0, Math.min(100, (h.marketValue / totalVal) * 100));
+        if (segPct > 0.5) {
+          const color = palette[idx % palette.length];
+          segsHtml += `<div class="team-alloc-seg" style="width: ${segPct.toFixed(1)}%; background: ${color};" title="${h.ticker}: ${segPct.toFixed(1)}% (₹${Math.round(h.marketValue).toLocaleString('en-IN')})">${h.ticker}: ${segPct.toFixed(0)}%</div>`;
+        }
+      });
+      allocBar.innerHTML = segsHtml;
+    }
+
+    // Render Holdings Table
+    const hTbody = document.getElementById('invModalHoldingsTbody');
+    if (hTbody) {
+      const holdings = team.holdingsDetail || [];
+      if (holdings.length === 0) {
+        hTbody.innerHTML = `<tr><td colspan="10" style="padding: 20px; text-align: center; color: var(--text-muted); font-style: italic;">No equity positions held. Portfolio is 100% Liquid Cash.</td></tr>`;
+      } else {
+        hTbody.innerHTML = holdings.map(h => {
+          const hUp = (h.unrealizedPnl || 0) >= 0;
+          return `
           <tr style="border-bottom: 1px solid var(--subtle-border);">
             <td style="padding: 8px; font-weight: 800; color: var(--text-forest);">${escapeHtml(h.ticker)} <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">${escapeHtml(h.name || '')}</span></td>
             <td style="padding: 8px; font-size: 11px; color: var(--text-muted);">${escapeHtml(h.sector || '')}</td>
@@ -13533,18 +13591,18 @@ function openTeamInvestmentDetail(teamId) {
             <td style="padding: 8px; text-align: right; font-weight: 700; color: var(--text-muted);">${(h.allocPct || 0).toFixed(1)}%</td>
           </tr>
         `;
-      }).join('');
+        }).join('');
+      }
     }
-  }
 
-  // Render Orders Log
-  const oTbody = document.getElementById('invModalOrdersTbody');
-  if (oTbody) {
-    const orders = team.orders || [];
-    if (orders.length === 0) {
-      oTbody.innerHTML = `<tr><td colspan="7" style="padding: 16px; text-align: center; color: var(--text-muted); font-style: italic;">No orders executed yet.</td></tr>`;
-    } else {
-      oTbody.innerHTML = orders.slice(-15).reverse().map(o => `
+    // Render Orders Log
+    const oTbody = document.getElementById('invModalOrdersTbody');
+    if (oTbody) {
+      const orders = team.orders || [];
+      if (orders.length === 0) {
+        oTbody.innerHTML = `<tr><td colspan="7" style="padding: 16px; text-align: center; color: var(--text-muted); font-style: italic;">No orders executed yet.</td></tr>`;
+      } else {
+        oTbody.innerHTML = orders.slice(-15).reverse().map(o => `
         <tr style="border-bottom: 1px solid var(--subtle-border);">
           <td style="padding: 6px; font-size: 11px; color: var(--text-muted);">${formatClock12H(o.timestamp, true)}</td>
           <td style="padding: 6px; font-weight: 800; color: ${o.orderType === 'BUY' ? 'var(--price-up)' : 'var(--price-down)'};">${o.orderType}</td>
@@ -13555,226 +13613,226 @@ function openTeamInvestmentDetail(teamId) {
           <td style="padding: 6px; text-align: center;"><span class="badge badge-active" style="font-size: 9px; padding: 1px 6px;">FILLED</span></td>
         </tr>
       `).join('');
-    }
-  }
-
-  const modal = document.getElementById('teamInvestmentDetailModal');
-  if (modal) modal.classList.remove('hidden');
-}
-
-function closeTeamInvestmentDetail() {
-  const modal = document.getElementById('teamInvestmentDetailModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-function downloadResultsSnapshotJSON() {
-  if (!latestState) return;
-  const snapshot = latestState.finalResultsSnapshot || generateClientSnapshotFromLeaderboard(latestState);
-  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(snapshot, null, 2));
-  const a = document.createElement('a');
-  a.setAttribute('href', dataStr);
-  a.setAttribute('download', `Championship_Final_Financial_Analysis_${new Date().toISOString().slice(0, 10)}.json`);
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-// ==========================================
-// DEDICATED SOUND SYSTEM & AUDIO CONTROLLERS
-// ==========================================
-function renderSoundConsoleView(state) {
-  if (!state || !state.gameState) return;
-  const audioSettings = state.gameState.audioSettings || {};
-  const volDisplay = document.getElementById('soundConsoleVolumeDisplay');
-  if (volDisplay) {
-    const rawVol = audioSettings.masterVolume !== undefined ? audioSettings.masterVolume : 85;
-    const volPct = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
-    volDisplay.textContent = `${volPct}%${audioSettings.muted ? ' (Muted)' : ''}`;
-  }
-
-  // Check Web Audio Autoplay Policy status (DEF-032 / FLOW-005)
-  const overlay = document.getElementById('soundAutoplayUnlockOverlay');
-  if (overlay) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!audioEngineContext && AudioCtx) {
-      try {
-        audioEngineContext = (typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null) || new AudioCtx();
-      } catch (e) {}
-    }
-    if (!audioEngineContext || audioEngineContext.state !== 'running') {
-      overlay.classList.remove('hidden');
-    } else {
-      overlay.classList.add('hidden');
-    }
-  }
-}
-
-function renderHostSoundTab(state) {
-  if (!state || !state.gameState) return;
-  const audio = state.gameState.audioSettings || { masterVolume: 85, muted: false, categories: {} };
-  const rawVol = audio.masterVolume !== undefined ? audio.masterVolume : 85;
-  const volVal = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
-
-  const slider = document.getElementById('hostSoundMasterVolSlider');
-  const valDisplay = document.getElementById('hostSoundMasterVolVal');
-  if (slider && document.activeElement !== slider) {
-    slider.value = volVal;
-  }
-  if (valDisplay) {
-    valDisplay.textContent = volVal + '%';
-  }
-
-  const btnMute = document.getElementById('btnHostToggleMute');
-  if (btnMute) {
-    btnMute.textContent = audio.muted ? '🔊 Unmute All Audio' : '🔇 Mute All Audio';
-    btnMute.className = audio.muted ? 'btn btn-primary' : 'btn btn-outline';
-  }
-
-  const connBadge = document.getElementById('hostSoundConsoleConnBadge');
-  if (connBadge) {
-    if (state.gameState.soundConsoleConnected) {
-      connBadge.className = 'badge badge-active';
-      connBadge.style.background = '#ECFDF5';
-      connBadge.style.color = '#065F46';
-      connBadge.textContent = '🟢 Dedicated Sound Laptop Connected (Hardware Active)';
-    } else {
-      connBadge.className = 'badge';
-      connBadge.style.background = '#FEE2E2';
-      connBadge.style.color = '#991B1B';
-      connBadge.textContent = '⚠️ No Dedicated Sound Laptop Connected';
-    }
-  }
-}
-
-function updateHostAudioSettings() {
-  const slider = document.getElementById('hostSoundMasterVolSlider');
-  const vol = slider ? parseInt(slider.value, 10) : 85;
-  const valDisplay = document.getElementById('hostSoundMasterVolVal');
-  if (valDisplay) valDisplay.textContent = vol + '%';
-
-  const catLifecycle = document.getElementById('audioCatLifecycle') ? document.getElementById('audioCatLifecycle').checked : true;
-  const catNews = document.getElementById('audioCatNews') ? document.getElementById('audioCatNews').checked : true;
-  const catAlerts = document.getElementById('audioCatAlerts') ? document.getElementById('audioCatAlerts').checked : true;
-  const catPres = document.getElementById('audioCatPresentation') ? document.getElementById('audioCatPresentation').checked : true;
-
-  if (ws && sessionToken && currentRole === 'HOST') {
-    ws.send(JSON.stringify({
-      action: 'HOST_UPDATE_AUDIO_SETTINGS',
-      session_token: sessionToken,
-      masterVolume: vol,
-      categories: {
-        lifecycle: catLifecycle,
-        news: catNews,
-        alerts: catAlerts,
-        presentation: catPres
       }
-    }));
-  }
-}
-
-function toggleHostAudioMute() {
-  if (!latestState || !latestState.gameState) return;
-  const currentMuted = !!(latestState.gameState.audioSettings && latestState.gameState.audioSettings.muted);
-  if (ws && sessionToken && currentRole === 'HOST') {
-    ws.send(JSON.stringify({
-      action: 'HOST_UPDATE_AUDIO_SETTINGS',
-      session_token: sessionToken,
-      muted: !currentMuted
-    }));
-  }
-}
-
-function testRemoteAudioCue(cueName, category) {
-  if (ws && sessionToken && currentRole === 'HOST') {
-    ws.send(JSON.stringify({
-      action: 'HOST_TEST_SOUND_CUE',
-      session_token: sessionToken,
-      cueName: cueName,
-      category: category
-    }));
-    showOrderToast(`Dispatched test cue [${cueName}] to all authorized sound outputs`, true);
-  }
-}
-
-function testLocalSoundCue(cueName) {
-  playInstitutionalSound(cueName);
-}
-
-let audioEngineContext = null;
-function unlockAudioSystem() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!audioEngineContext) {
-      audioEngineContext = (typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null) || new AudioCtx();
     }
-    if (audioEngineContext.state === 'suspended') {
-      audioEngineContext.resume();
+
+    const modal = document.getElementById('teamInvestmentDetailModal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeTeamInvestmentDetail() {
+    const modal = document.getElementById('teamInvestmentDetailModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function downloadResultsSnapshotJSON() {
+    if (!latestState) return;
+    const snapshot = latestState.finalResultsSnapshot || generateClientSnapshotFromLeaderboard(latestState);
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(snapshot, null, 2));
+    const a = document.createElement('a');
+    a.setAttribute('href', dataStr);
+    a.setAttribute('download', `Championship_Final_Financial_Analysis_${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // ==========================================
+  // DEDICATED SOUND SYSTEM & AUDIO CONTROLLERS
+  // ==========================================
+  function renderSoundConsoleView(state) {
+    if (!state || !state.gameState) return;
+    const audioSettings = state.gameState.audioSettings || {};
+    const volDisplay = document.getElementById('soundConsoleVolumeDisplay');
+    if (volDisplay) {
+      const rawVol = audioSettings.masterVolume !== undefined ? audioSettings.masterVolume : 85;
+      const volPct = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
+      volDisplay.textContent = `${volPct}%${audioSettings.muted ? ' (Muted)' : ''}`;
     }
+
+    // Check Web Audio Autoplay Policy status (DEF-032 / FLOW-005)
     const overlay = document.getElementById('soundAutoplayUnlockOverlay');
-    if (overlay) overlay.classList.add('hidden');
-    const banner = document.getElementById('soundUnlockBanner');
-    if (banner) banner.classList.add('hidden');
-    const badge = document.getElementById('soundConsoleStatusBadge');
-    if (badge) {
-      badge.textContent = '🟢 Audio Engine Armed & Ready';
-      badge.style.background = '#ECFDF5';
-      badge.style.color = '#065F46';
-      badge.style.borderColor = '#A7F3D0';
+    if (overlay) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!audioEngineContext && AudioCtx) {
+        try {
+          audioEngineContext = (typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null) || new AudioCtx();
+        } catch (e) { }
+      }
+      if (!audioEngineContext || audioEngineContext.state !== 'running') {
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
     }
-    const ctxStatus = document.getElementById('soundConsoleContextStatus');
-    if (ctxStatus) {
-      ctxStatus.textContent = 'Running (Unlocked)';
-      ctxStatus.style.color = 'var(--price-up)';
+  }
+
+  function renderHostSoundTab(state) {
+    if (!state || !state.gameState) return;
+    const audio = state.gameState.audioSettings || { masterVolume: 85, muted: false, categories: {} };
+    const rawVol = audio.masterVolume !== undefined ? audio.masterVolume : 85;
+    const volVal = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
+
+    const slider = document.getElementById('hostSoundMasterVolSlider');
+    const valDisplay = document.getElementById('hostSoundMasterVolVal');
+    if (slider && document.activeElement !== slider) {
+      slider.value = volVal;
     }
-    playInstitutionalSound('bell_open');
-    showOrderToast('🔊 Audio Engine Activated! PA Speaker connection verified.', true);
-  } catch (e) {
-    console.error('Audio unlock error:', e);
-  }
-}
+    if (valDisplay) {
+      valDisplay.textContent = volVal + '%';
+    }
 
-const processedCueIds = new Set();
-let soundConsoleCueCounter = 0;
-function handleIncomingAudioCue(msg) {
-  if (!msg || !msg.cueId) return;
-  if (processedCueIds.has(msg.cueId)) return;
-  processedCueIds.add(msg.cueId);
-  if (processedCueIds.size > 200) {
-    const first = processedCueIds.values().next().value;
-    processedCueIds.delete(first);
-  }
+    const btnMute = document.getElementById('btnHostToggleMute');
+    if (btnMute) {
+      btnMute.textContent = audio.muted ? '🔊 Unmute All Audio' : '🔇 Mute All Audio';
+      btnMute.className = audio.muted ? 'btn btn-primary' : 'btn btn-outline';
+    }
 
-  appendSoundConsoleLog(msg);
-
-  // Check audio settings
-  if (latestState && latestState.gameState && latestState.gameState.audioSettings) {
-    const audio = latestState.gameState.audioSettings;
-    if (audio.muted) return;
-    if (msg.category && audio.categories && audio.categories[msg.category] === false) return;
-  }
-
-  // During active synchronized countdown or immediately following it, the visual countdown engine plays frame-locked tones locally
-  // Ignore remote countdown_tick or bell_open to prevent duplicated/delayed sound clashes!
-  if ((currentCountdownId || (Date.now() - lastCountdownFinishedTime < 1500)) && (msg.cueName === 'countdown_tick' || msg.cueName === 'bell_open')) {
-    return;
+    const connBadge = document.getElementById('hostSoundConsoleConnBadge');
+    if (connBadge) {
+      if (state.gameState.soundConsoleConnected) {
+        connBadge.className = 'badge badge-active';
+        connBadge.style.background = '#ECFDF5';
+        connBadge.style.color = '#065F46';
+        connBadge.textContent = '🟢 Dedicated Sound Laptop Connected (Hardware Active)';
+      } else {
+        connBadge.className = 'badge';
+        connBadge.style.background = '#FEE2E2';
+        connBadge.style.color = '#991B1B';
+        connBadge.textContent = '⚠️ No Dedicated Sound Laptop Connected';
+      }
+    }
   }
 
-  playInstitutionalSound(msg.cueName);
-}
+  function updateHostAudioSettings() {
+    const slider = document.getElementById('hostSoundMasterVolSlider');
+    const vol = slider ? parseInt(slider.value, 10) : 85;
+    const valDisplay = document.getElementById('hostSoundMasterVolVal');
+    if (valDisplay) valDisplay.textContent = vol + '%';
 
-function appendSoundConsoleLog(msg) {
-  const tbody = document.getElementById('soundCueTableBody');
-  if (!tbody) return;
-  soundConsoleCueCounter++;
-  const counterEl = document.getElementById('soundConsoleCuesCount');
-  if (counterEl) counterEl.textContent = soundConsoleCueCounter;
+    const catLifecycle = document.getElementById('audioCatLifecycle') ? document.getElementById('audioCatLifecycle').checked : true;
+    const catNews = document.getElementById('audioCatNews') ? document.getElementById('audioCatNews').checked : true;
+    const catAlerts = document.getElementById('audioCatAlerts') ? document.getElementById('audioCatAlerts').checked : true;
+    const catPres = document.getElementById('audioCatPresentation') ? document.getElementById('audioCatPresentation').checked : true;
 
-  const now = new Date();
-  const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+    if (ws && sessionToken && currentRole === 'HOST') {
+      ws.send(JSON.stringify({
+        action: 'HOST_UPDATE_AUDIO_SETTINGS',
+        session_token: sessionToken,
+        masterVolume: vol,
+        categories: {
+          lifecycle: catLifecycle,
+          news: catNews,
+          alerts: catAlerts,
+          presentation: catPres
+        }
+      }));
+    }
+  }
 
-  const tr = document.createElement('tr');
-  tr.style.borderBottom = '1px solid var(--subtle-border)';
-  tr.innerHTML = `
+  function toggleHostAudioMute() {
+    if (!latestState || !latestState.gameState) return;
+    const currentMuted = !!(latestState.gameState.audioSettings && latestState.gameState.audioSettings.muted);
+    if (ws && sessionToken && currentRole === 'HOST') {
+      ws.send(JSON.stringify({
+        action: 'HOST_UPDATE_AUDIO_SETTINGS',
+        session_token: sessionToken,
+        muted: !currentMuted
+      }));
+    }
+  }
+
+  function testRemoteAudioCue(cueName, category) {
+    if (ws && sessionToken && currentRole === 'HOST') {
+      ws.send(JSON.stringify({
+        action: 'HOST_TEST_SOUND_CUE',
+        session_token: sessionToken,
+        cueName: cueName,
+        category: category
+      }));
+      showOrderToast(`Dispatched test cue [${cueName}] to all authorized sound outputs`, true);
+    }
+  }
+
+  function testLocalSoundCue(cueName) {
+    playInstitutionalSound(cueName);
+  }
+
+  let audioEngineContext = null;
+  function unlockAudioSystem() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!audioEngineContext) {
+        audioEngineContext = (typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null) || new AudioCtx();
+      }
+      if (audioEngineContext.state === 'suspended') {
+        audioEngineContext.resume();
+      }
+      const overlay = document.getElementById('soundAutoplayUnlockOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      const banner = document.getElementById('soundUnlockBanner');
+      if (banner) banner.classList.add('hidden');
+      const badge = document.getElementById('soundConsoleStatusBadge');
+      if (badge) {
+        badge.textContent = '🟢 Audio Engine Armed & Ready';
+        badge.style.background = '#ECFDF5';
+        badge.style.color = '#065F46';
+        badge.style.borderColor = '#A7F3D0';
+      }
+      const ctxStatus = document.getElementById('soundConsoleContextStatus');
+      if (ctxStatus) {
+        ctxStatus.textContent = 'Running (Unlocked)';
+        ctxStatus.style.color = 'var(--price-up)';
+      }
+      playInstitutionalSound('bell_open');
+      showOrderToast('🔊 Audio Engine Activated! PA Speaker connection verified.', true);
+    } catch (e) {
+      console.error('Audio unlock error:', e);
+    }
+  }
+
+  const processedCueIds = new Set();
+  let soundConsoleCueCounter = 0;
+  function handleIncomingAudioCue(msg) {
+    if (!msg || !msg.cueId) return;
+    if (processedCueIds.has(msg.cueId)) return;
+    processedCueIds.add(msg.cueId);
+    if (processedCueIds.size > 200) {
+      const first = processedCueIds.values().next().value;
+      processedCueIds.delete(first);
+    }
+
+    appendSoundConsoleLog(msg);
+
+    // Check audio settings
+    if (latestState && latestState.gameState && latestState.gameState.audioSettings) {
+      const audio = latestState.gameState.audioSettings;
+      if (audio.muted) return;
+      if (msg.category && audio.categories && audio.categories[msg.category] === false) return;
+    }
+
+    // During active synchronized countdown or immediately following it, the visual countdown engine plays frame-locked tones locally
+    // Ignore remote countdown_tick or bell_open to prevent duplicated/delayed sound clashes!
+    if ((currentCountdownId || (Date.now() - lastCountdownFinishedTime < 1500)) && (msg.cueName === 'countdown_tick' || msg.cueName === 'bell_open')) {
+      return;
+    }
+
+    playInstitutionalSound(msg.cueName);
+  }
+
+  function appendSoundConsoleLog(msg) {
+    const tbody = document.getElementById('soundCueTableBody');
+    if (!tbody) return;
+    soundConsoleCueCounter++;
+    const counterEl = document.getElementById('soundConsoleCuesCount');
+    if (counterEl) counterEl.textContent = soundConsoleCueCounter;
+
+    const now = new Date();
+    const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--subtle-border)';
+    tr.innerHTML = `
     <td style="padding: 8px;">${timeStr}</td>
     <td style="padding: 8px; color: var(--text-muted);">${msg.cueId.slice(0, 8)}...</td>
     <td style="padding: 8px; font-weight: 700; color: #5B21B6;">${msg.cueName}</td>
@@ -13782,163 +13840,163 @@ function appendSoundConsoleLog(msg) {
     <td style="padding: 8px; text-align: center;">${Math.round((msg.volume || 0.85) * 100)}%</td>
     <td style="padding: 8px; text-align: right; color: var(--price-up); font-weight: 700;">✓ Played</td>
   `;
-  if (tbody.children.length === 1 && tbody.children[0].textContent.includes('No audio cues')) {
-    tbody.innerHTML = '';
-  }
-  tbody.insertBefore(tr, tbody.firstChild);
-}
-
-// ==========================================
-// CINEMATIC WINNER PRESENTATION STAGE
-// ==========================================
-function renderWinnerPresentationView(state) {
-  if (!state || !state.gameState) return;
-  latestState = state;
-  const presState = state.gameState.presentationState || {};
-  const currentScene = presState.scene || presState.currentScene || 'INTRO';
-  const snapshot = state.finalResultsSnapshot || generateClientSnapshotFromLeaderboard(state);
-  if (snapshot) snapshot.eventId = state.gameState.eventId;
-
-  // Show / hide host toolbar depending on whether user is HOST
-  const hostToolbar = document.getElementById('presHostToolbar');
-  if (hostToolbar) {
-    if (currentRole === 'HOST') hostToolbar.classList.remove('hidden');
-    else hostToolbar.classList.add('hidden');
-  }
-
-  renderPresentationScene(currentScene, snapshot);
-}
-
-function generateClientSnapshotFromLeaderboard(state) {
-  const lb = state.leaderboard || [];
-  const startCash = (state.gameState && state.gameState.startingCash) || 500000;
-  const rankings = lb.map((t, idx) => {
-    const teamStartCash = t.startingCash ?? startCash;
-    const cash = t.cash !== undefined ? t.cash : 0;
-    const holdingsVal = t.holdingsValue !== undefined ? t.holdingsValue : 0;
-    const netWorth = t.netWorth !== undefined ? t.netWorth : (cash + holdingsVal);
-    const pnl = t.totalPnl !== undefined ? t.totalPnl : +(netWorth - teamStartCash).toFixed(2);
-    const retPct = t.pnlPct !== undefined ? t.pnlPct : (teamStartCash > 0 ? +((pnl / teamStartCash) * 100).toFixed(2) : 0);
-    return {
-      rank: idx + 1,
-      teamId: t.id || t.username,
-      teamName: t.name,
-      members: t.members || '',
-      startingCash: teamStartCash,
-      cash: cash,
-      holdingsValue: holdingsVal,
-      totalPortfolioValue: netWorth,
-      netProfitLoss: pnl,
-      returnPct: retPct,
-      tradeCount: t.tradeCount || 0,
-      brokerageFees: t.totalFeesPaid ?? t.brokerageFees ?? 0,
-      summaryReview: pnl > 0 ? 'Profitable Equity Growth' : 'Capital Preservation'
-    };
-  });
-  return {
-    championshipTitle: (state.gameState && state.gameState.title) || 'The Trading Floor Championship',
-    finalizedAt: new Date().toISOString(),
-    rankings: rankings
-  };
-}
-
-function renderPresentationScene(sceneName, snapshot) {
-  if (!snapshot || !snapshot.rankings) return;
-  const scenes = ['sceneIntro', 'sceneBronze', 'sceneSilver', 'sceneChampion', 'scenePodium', 'sceneLeaderboard'];
-  scenes.forEach((s) => {
-    const el = document.getElementById(s);
-    if (el) el.classList.add('hidden');
-  });
-
-  const badge = document.getElementById('presSceneBadge');
-  const rankings = snapshot.rankings || [];
-  const normScene = (sceneName || '').replace(/^SCENE_/, '').toUpperCase();
-
-  if (normScene === 'BRONZE') {
-    const bronzeTeam = rankings[2] || rankings[rankings.length - 1] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
-    document.getElementById('presBronzeTeam').textContent = bronzeTeam.teamName;
-    document.getElementById('presBronzeMembers').textContent = bronzeTeam.members ? `Traders: ${bronzeTeam.members}` : '';
-    document.getElementById('presBronzeVal').textContent = formatINR(bronzeTeam.totalPortfolioValue);
-    const pnl = bronzeTeam.netProfitLoss;
-    const pnlEl = document.getElementById('presBronzePnl');
-    pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
-    pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
-    const retEl = document.getElementById('presBronzeReturn');
-    retEl.textContent = `${bronzeTeam.returnPct >= 0 ? '+' : ''}${bronzeTeam.returnPct.toFixed(2)}%`;
-    retEl.className = bronzeTeam.returnPct >= 0 ? 'price-up' : 'price-down';
-    document.getElementById('sceneBronze').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 2: 🥉 BRONZE MEDALIST';
-  } else if (normScene === 'SILVER') {
-    const silverTeam = rankings[1] || rankings[0] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
-    document.getElementById('presSilverTeam').textContent = silverTeam.teamName;
-    document.getElementById('presSilverMembers').textContent = silverTeam.members ? `Traders: ${silverTeam.members}` : '';
-    document.getElementById('presSilverVal').textContent = formatINR(silverTeam.totalPortfolioValue);
-    const pnl = silverTeam.netProfitLoss;
-    const pnlEl = document.getElementById('presSilverPnl');
-    pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
-    pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
-    const retEl = document.getElementById('presSilverReturn');
-    retEl.textContent = `${silverTeam.returnPct >= 0 ? '+' : ''}${silverTeam.returnPct.toFixed(2)}%`;
-    retEl.className = silverTeam.returnPct >= 0 ? 'price-up' : 'price-down';
-    document.getElementById('sceneSilver').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 3: 🥈 SILVER RUNNER-UP';
-  } else if (normScene === 'CHAMPION' || normScene === 'GOLD') {
-    const champ = rankings[0] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
-    document.getElementById('presChampionTeam').textContent = champ.teamName;
-    document.getElementById('presChampionMembers').textContent = champ.members ? `Traders: ${champ.members}` : '';
-    document.getElementById('presChampionVal').textContent = formatINR(champ.totalPortfolioValue);
-    const pnl = champ.netProfitLoss;
-    const pnlEl = document.getElementById('presChampionPnl');
-    pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
-    pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
-    const retEl = document.getElementById('presChampionReturn');
-    retEl.textContent = `${champ.returnPct >= 0 ? '+' : ''}${champ.returnPct.toFixed(2)}%`;
-    retEl.className = champ.returnPct >= 0 ? 'price-up' : 'price-down';
-    document.getElementById('sceneChampion').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 4: 🏆 GRAND CHAMPION';
-    
-    // Ceremony audio idempotency: prevent replaying fanfare on browser refresh (DEF-030)
-    const eventId = (snapshot && snapshot.eventId) || (latestState && latestState.gameState && latestState.gameState.eventId) || 'event';
-    const audioKey = eventId + '_' + normScene;
-    let lastPlayedAudioKey = null;
-    try {
-      lastPlayedAudioKey = sessionStorage.getItem('last_ceremony_audio_key');
-    } catch (e) {}
-
-    if (lastPlayedAudioKey !== audioKey) {
-      try {
-        sessionStorage.setItem('last_ceremony_audio_key', audioKey);
-      } catch (e) {}
-      playDramaticWinnerReveal();
+    if (tbody.children.length === 1 && tbody.children[0].textContent.includes('No audio cues')) {
+      tbody.innerHTML = '';
     }
-  } else if (normScene === 'PODIUM') {
-    const t1 = rankings[0] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
-    const t2 = rankings[1] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
-    const t3 = rankings[2] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
 
-    document.getElementById('podium1Team').textContent = t1.teamName;
-    document.getElementById('podium1Members').textContent = t1.members || '';
-    document.getElementById('podium1Val').textContent = formatINR(t1.totalPortfolioValue);
-    document.getElementById('podium1Return').textContent = `${t1.returnPct >= 0 ? '+' : ''}${t1.returnPct.toFixed(2)}%`;
+  // ==========================================
+  // CINEMATIC WINNER PRESENTATION STAGE
+  // ==========================================
+  function renderWinnerPresentationView(state) {
+    if (!state || !state.gameState) return;
+    latestState = state;
+    const presState = state.gameState.presentationState || {};
+    const currentScene = presState.scene || presState.currentScene || 'INTRO';
+    const snapshot = state.finalResultsSnapshot || generateClientSnapshotFromLeaderboard(state);
+    if (snapshot) snapshot.eventId = state.gameState.eventId;
 
-    document.getElementById('podium2Team').textContent = t2.teamName;
-    document.getElementById('podium2Members').textContent = t2.members || '';
-    document.getElementById('podium2Val').textContent = formatINR(t2.totalPortfolioValue);
-    document.getElementById('podium2Return').textContent = `${t2.returnPct >= 0 ? '+' : ''}${t2.returnPct.toFixed(2)}%`;
+    // Show / hide host toolbar depending on whether user is HOST
+    const hostToolbar = document.getElementById('presHostToolbar');
+    if (hostToolbar) {
+      if (currentRole === 'HOST') hostToolbar.classList.remove('hidden');
+      else hostToolbar.classList.add('hidden');
+    }
 
-    document.getElementById('podium3Team').textContent = t3.teamName;
-    document.getElementById('podium3Members').textContent = t3.members || '';
-    document.getElementById('podium3Val').textContent = formatINR(t3.totalPortfolioValue);
-    document.getElementById('podium3Return').textContent = `${t3.returnPct >= 0 ? '+' : ''}${t3.returnPct.toFixed(2)}%`;
+    renderPresentationScene(currentScene, snapshot);
+  }
 
-    document.getElementById('scenePodium').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 5: 🎖️ GRAND PODIUM';
-  } else if (normScene === 'LEADERBOARD' || normScene === 'STANDINGS') {
-    const tbody = document.getElementById('presLeaderboardTbody');
-    if (tbody) {
-      tbody.innerHTML = rankings.map((r) => {
-        const isUp = r.returnPct >= 0;
-        return `
+  function generateClientSnapshotFromLeaderboard(state) {
+    const lb = state.leaderboard || [];
+    const startCash = (state.gameState && state.gameState.startingCash) || 500000;
+    const rankings = lb.map((t, idx) => {
+      const teamStartCash = t.startingCash ?? startCash;
+      const cash = t.cash !== undefined ? t.cash : 0;
+      const holdingsVal = t.holdingsValue !== undefined ? t.holdingsValue : 0;
+      const netWorth = t.netWorth !== undefined ? t.netWorth : (cash + holdingsVal);
+      const pnl = t.totalPnl !== undefined ? t.totalPnl : +(netWorth - teamStartCash).toFixed(2);
+      const retPct = t.pnlPct !== undefined ? t.pnlPct : (teamStartCash > 0 ? +((pnl / teamStartCash) * 100).toFixed(2) : 0);
+      return {
+        rank: idx + 1,
+        teamId: t.id || t.username,
+        teamName: t.name,
+        members: t.members || '',
+        startingCash: teamStartCash,
+        cash: cash,
+        holdingsValue: holdingsVal,
+        totalPortfolioValue: netWorth,
+        netProfitLoss: pnl,
+        returnPct: retPct,
+        tradeCount: t.tradeCount || 0,
+        brokerageFees: t.totalFeesPaid ?? t.brokerageFees ?? 0,
+        summaryReview: pnl > 0 ? 'Profitable Equity Growth' : 'Capital Preservation'
+      };
+    });
+    return {
+      championshipTitle: (state.gameState && state.gameState.title) || 'The Trading Floor Championship',
+      finalizedAt: new Date().toISOString(),
+      rankings: rankings
+    };
+  }
+
+  function renderPresentationScene(sceneName, snapshot) {
+    if (!snapshot || !snapshot.rankings) return;
+    const scenes = ['sceneIntro', 'sceneBronze', 'sceneSilver', 'sceneChampion', 'scenePodium', 'sceneLeaderboard'];
+    scenes.forEach((s) => {
+      const el = document.getElementById(s);
+      if (el) el.classList.add('hidden');
+    });
+
+    const badge = document.getElementById('presSceneBadge');
+    const rankings = snapshot.rankings || [];
+    const normScene = (sceneName || '').replace(/^SCENE_/, '').toUpperCase();
+
+    if (normScene === 'BRONZE') {
+      const bronzeTeam = rankings[2] || rankings[rankings.length - 1] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
+      document.getElementById('presBronzeTeam').textContent = bronzeTeam.teamName;
+      document.getElementById('presBronzeMembers').textContent = bronzeTeam.members ? `Traders: ${bronzeTeam.members}` : '';
+      document.getElementById('presBronzeVal').textContent = formatINR(bronzeTeam.totalPortfolioValue);
+      const pnl = bronzeTeam.netProfitLoss;
+      const pnlEl = document.getElementById('presBronzePnl');
+      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
+      pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
+      const retEl = document.getElementById('presBronzeReturn');
+      retEl.textContent = `${bronzeTeam.returnPct >= 0 ? '+' : ''}${bronzeTeam.returnPct.toFixed(2)}%`;
+      retEl.className = bronzeTeam.returnPct >= 0 ? 'price-up' : 'price-down';
+      document.getElementById('sceneBronze').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 2: 🥉 BRONZE MEDALIST';
+    } else if (normScene === 'SILVER') {
+      const silverTeam = rankings[1] || rankings[0] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
+      document.getElementById('presSilverTeam').textContent = silverTeam.teamName;
+      document.getElementById('presSilverMembers').textContent = silverTeam.members ? `Traders: ${silverTeam.members}` : '';
+      document.getElementById('presSilverVal').textContent = formatINR(silverTeam.totalPortfolioValue);
+      const pnl = silverTeam.netProfitLoss;
+      const pnlEl = document.getElementById('presSilverPnl');
+      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
+      pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
+      const retEl = document.getElementById('presSilverReturn');
+      retEl.textContent = `${silverTeam.returnPct >= 0 ? '+' : ''}${silverTeam.returnPct.toFixed(2)}%`;
+      retEl.className = silverTeam.returnPct >= 0 ? 'price-up' : 'price-down';
+      document.getElementById('sceneSilver').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 3: 🥈 SILVER RUNNER-UP';
+    } else if (normScene === 'CHAMPION' || normScene === 'GOLD') {
+      const champ = rankings[0] || { teamName: '—', totalPortfolioValue: 0, netProfitLoss: 0, returnPct: 0 };
+      document.getElementById('presChampionTeam').textContent = champ.teamName;
+      document.getElementById('presChampionMembers').textContent = champ.members ? `Traders: ${champ.members}` : '';
+      document.getElementById('presChampionVal').textContent = formatINR(champ.totalPortfolioValue);
+      const pnl = champ.netProfitLoss;
+      const pnlEl = document.getElementById('presChampionPnl');
+      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${formatINR(pnl)}`;
+      pnlEl.className = pnl >= 0 ? 'price-up' : 'price-down';
+      const retEl = document.getElementById('presChampionReturn');
+      retEl.textContent = `${champ.returnPct >= 0 ? '+' : ''}${champ.returnPct.toFixed(2)}%`;
+      retEl.className = champ.returnPct >= 0 ? 'price-up' : 'price-down';
+      document.getElementById('sceneChampion').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 4: 🏆 GRAND CHAMPION';
+
+      // Ceremony audio idempotency: prevent replaying fanfare on browser refresh (DEF-030)
+      const eventId = (snapshot && snapshot.eventId) || (latestState && latestState.gameState && latestState.gameState.eventId) || 'event';
+      const audioKey = eventId + '_' + normScene;
+      let lastPlayedAudioKey = null;
+      try {
+        lastPlayedAudioKey = sessionStorage.getItem('last_ceremony_audio_key');
+      } catch (e) { }
+
+      if (lastPlayedAudioKey !== audioKey) {
+        try {
+          sessionStorage.setItem('last_ceremony_audio_key', audioKey);
+        } catch (e) { }
+        playDramaticWinnerReveal();
+      }
+    } else if (normScene === 'PODIUM') {
+      const t1 = rankings[0] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
+      const t2 = rankings[1] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
+      const t3 = rankings[2] || { teamName: '—', totalPortfolioValue: 0, returnPct: 0 };
+
+      document.getElementById('podium1Team').textContent = t1.teamName;
+      document.getElementById('podium1Members').textContent = t1.members || '';
+      document.getElementById('podium1Val').textContent = formatINR(t1.totalPortfolioValue);
+      document.getElementById('podium1Return').textContent = `${t1.returnPct >= 0 ? '+' : ''}${t1.returnPct.toFixed(2)}%`;
+
+      document.getElementById('podium2Team').textContent = t2.teamName;
+      document.getElementById('podium2Members').textContent = t2.members || '';
+      document.getElementById('podium2Val').textContent = formatINR(t2.totalPortfolioValue);
+      document.getElementById('podium2Return').textContent = `${t2.returnPct >= 0 ? '+' : ''}${t2.returnPct.toFixed(2)}%`;
+
+      document.getElementById('podium3Team').textContent = t3.teamName;
+      document.getElementById('podium3Members').textContent = t3.members || '';
+      document.getElementById('podium3Val').textContent = formatINR(t3.totalPortfolioValue);
+      document.getElementById('podium3Return').textContent = `${t3.returnPct >= 0 ? '+' : ''}${t3.returnPct.toFixed(2)}%`;
+
+      document.getElementById('scenePodium').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 5: 🎖️ GRAND PODIUM';
+    } else if (normScene === 'LEADERBOARD' || normScene === 'STANDINGS') {
+      const tbody = document.getElementById('presLeaderboardTbody');
+      if (tbody) {
+        tbody.innerHTML = rankings.map((r) => {
+          const isUp = r.returnPct >= 0;
+          return `
           <tr style="border-bottom: 1px solid var(--subtle-border);">
             <td style="padding: 10px; font-weight: 800; color: ${r.rank === 1 ? 'var(--champagne-accent)' : 'inherit'};">#${r.rank}</td>
             <td style="padding: 10px; font-weight: 800; color: var(--text-forest);">${escapeHtml(r.teamName)}</td>
@@ -13956,499 +14014,522 @@ function renderPresentationScene(sceneName, snapshot) {
             <td style="padding: 10px; text-align: center;">${r.tradeCount}</td>
           </tr>
         `;
-      }).join('');
+        }).join('');
+      }
+      document.getElementById('sceneLeaderboard').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 6: 📋 FULL OFFICIAL STANDINGS';
+    } else {
+      // Default INTRO
+      document.getElementById('sceneIntro').classList.remove('hidden');
+      if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 1: VERIFICATION & AUDIT';
     }
-    document.getElementById('sceneLeaderboard').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 6: 📋 FULL OFFICIAL STANDINGS';
-  } else {
-    // Default INTRO
-    document.getElementById('sceneIntro').classList.remove('hidden');
-    if (badge) badge.textContent = 'STAGE PRESENTATION • SCENE 1: VERIFICATION & AUDIT';
-  }
-}
-
-let winnerRevealTimer = null;
-
-function playDramaticWinnerReveal() {
-  const presView = document.getElementById('winnerPresentationView');
-  if (presView) {
-    presView.classList.remove('dramatic-screen-rumble');
-    void presView.offsetWidth; // force browser layout reflow
-    presView.classList.add('dramatic-screen-rumble');
   }
 
-  // Cinematic screen flash
-  const flash = document.createElement('div');
-  flash.className = 'screen-flash-overlay';
-  document.body.appendChild(flash);
-  setTimeout(() => {
-    if (flash.parentNode) flash.parentNode.removeChild(flash);
-  }, 1400);
+  let winnerRevealTimer = null;
 
-  // Sound Sequence:
-  // 1) Dramatic heartbeat tension riser
-  playInstitutionalSound('dramatic_tension_riser');
-
-  // 2) Snare drumroll crescendo into seismic sub-bass boom
-  setTimeout(() => {
-    playInstitutionalSound('winner_drumroll_boom');
-  }, 1200);
-
-  // 3) Epic multi-octave brass victory fanfare & golden confetti storm
-  setTimeout(() => {
-    playInstitutionalSound('champion_fanfare_epic');
-    createPresentationConfetti(180);
-  }, 2300);
-
-  // Stop camera rumble after 3.2s so scores and return percentages are crystal clear
-  if (winnerRevealTimer) clearTimeout(winnerRevealTimer);
-  winnerRevealTimer = setTimeout(() => {
-    if (presView) presView.classList.remove('dramatic-screen-rumble');
-  }, 3200);
-}
-
-function triggerDramaticDrumroll() {
-  const presView = document.getElementById('winnerPresentationView');
-  if (presView) {
-    presView.classList.add('dramatic-screen-rumble');
-    setTimeout(() => presView.classList.remove('dramatic-screen-rumble'), 1800);
-  }
-  playInstitutionalSound('dramatic_tension_riser');
-  setTimeout(() => playInstitutionalSound('winner_drumroll_boom'), 1100);
-}
-
-function createPresentationConfetti(particleCount = 120) {
-  ['presentationConfetti', 'projPresentationConfetti'].forEach((id) => {
-    const container = document.getElementById(id);
-    if (!container) return;
-    container.innerHTML = '';
-    const colors = ['#B49A70', '#218653', '#D4AF37', '#8C9CAE', '#C64B4B', '#FFFFFF', '#F59E0B', '#10B981'];
-    for (let i = 0; i < particleCount; i++) {
-      const piece = document.createElement('div');
-      piece.className = 'confetti-piece';
-      piece.style.left = `${Math.random() * 100}%`;
-      piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-      piece.style.width = `${Math.random() * 9 + 6}px`;
-      piece.style.height = `${Math.random() * 16 + 10}px`;
-      piece.style.animationDuration = `${Math.random() * 2 + 2}s`;
-      piece.style.animationDelay = `${Math.random() * 1.5}s`;
-      container.appendChild(piece);
+  function playDramaticWinnerReveal() {
+    const presView = document.getElementById('winnerPresentationView');
+    if (presView) {
+      presView.classList.remove('dramatic-screen-rumble');
+      void presView.offsetWidth; // force browser layout reflow
+      presView.classList.add('dramatic-screen-rumble');
     }
-  });
-}
 
-const PRES_SCENE_SEQUENCE = ['INTRO', 'BRONZE', 'SILVER', 'CHAMPION', 'PODIUM', 'LEADERBOARD'];
-let isSettingPresentationScene = false;
+    // Cinematic screen flash
+    const flash = document.createElement('div');
+    flash.className = 'screen-flash-overlay';
+    document.body.appendChild(flash);
+    setTimeout(() => {
+      if (flash.parentNode) flash.parentNode.removeChild(flash);
+    }, 1400);
 
-function hostSetPresentationScene(scene) {
-  if (!ws || !sessionToken || isSettingPresentationScene) return;
-  isSettingPresentationScene = true;
-  const canonicalScene = scene.startsWith('SCENE_') ? scene : 'SCENE_' + scene;
-  ws.send(JSON.stringify({
-    action: 'HOST_SET_PRESENTATION_SCENE',
-    session_token: sessionToken,
-    scene: canonicalScene
-  }));
-  setTimeout(() => { isSettingPresentationScene = false; }, 500);
-}
+    // Sound Sequence:
+    // 1) Dramatic heartbeat tension riser
+    playInstitutionalSound('dramatic_tension_riser');
 
-let isAdvancingWinnerScene = false;
-function presNextScene() {
-  if (isAdvancingWinnerScene || isSettingPresentationScene) return;
-  const ps = (latestState && latestState.gameState && latestState.gameState.presentationState) || {};
-  let curScene = (ps.scene || ps.currentScene || (latestState.projectorState && latestState.projectorState.winnerScene) || 'INTRO').replace(/^SCENE_/, '').toUpperCase();
-  const info = getWinnerStageAdvanceLabel(curScene);
-  if (info && info.nextScene) {
+    // 2) Snare drumroll crescendo into seismic sub-bass boom
+    setTimeout(() => {
+      playInstitutionalSound('winner_drumroll_boom');
+    }, 1200);
+
+    // 3) Epic multi-octave brass victory fanfare & golden confetti storm
+    setTimeout(() => {
+      playInstitutionalSound('champion_fanfare_epic');
+      createPresentationConfetti(180);
+    }, 2300);
+
+    // Stop camera rumble after 3.2s so scores and return percentages are crystal clear
+    if (winnerRevealTimer) clearTimeout(winnerRevealTimer);
+    winnerRevealTimer = setTimeout(() => {
+      if (presView) presView.classList.remove('dramatic-screen-rumble');
+    }, 3200);
+  }
+
+  function triggerDramaticDrumroll() {
+    const presView = document.getElementById('winnerPresentationView');
+    if (presView) {
+      presView.classList.add('dramatic-screen-rumble');
+      setTimeout(() => presView.classList.remove('dramatic-screen-rumble'), 1800);
+    }
+    playInstitutionalSound('dramatic_tension_riser');
+    setTimeout(() => playInstitutionalSound('winner_drumroll_boom'), 1100);
+  }
+
+  function createPresentationConfetti(particleCount = 120) {
+    ['presentationConfetti', 'projPresentationConfetti'].forEach((id) => {
+      const container = document.getElementById(id);
+      if (!container) return;
+      container.innerHTML = '';
+      const colors = ['#B49A70', '#218653', '#D4AF37', '#8C9CAE', '#C64B4B', '#FFFFFF', '#F59E0B', '#10B981'];
+      for (let i = 0; i < particleCount; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.width = `${Math.random() * 9 + 6}px`;
+        piece.style.height = `${Math.random() * 16 + 10}px`;
+        piece.style.animationDuration = `${Math.random() * 2 + 2}s`;
+        piece.style.animationDelay = `${Math.random() * 1.5}s`;
+        container.appendChild(piece);
+      }
+    });
+  }
+
+  const PRES_SCENE_SEQUENCE = ['INTRO', 'BRONZE', 'SILVER', 'CHAMPION', 'PODIUM', 'LEADERBOARD'];
+  let isSettingPresentationScene = false;
+
+  function hostSetPresentationScene(scene) {
+    if (!ws || !sessionToken || isSettingPresentationScene) return;
+    isSettingPresentationScene = true;
+    const canonicalScene = scene.startsWith('SCENE_') ? scene : 'SCENE_' + scene;
+    ws.send(JSON.stringify({
+      action: 'HOST_SET_PRESENTATION_SCENE',
+      session_token: sessionToken,
+      scene: canonicalScene
+    }));
+    setTimeout(() => { isSettingPresentationScene = false; }, 500);
+  }
+
+  let isAdvancingWinnerScene = false;
+  function presNextScene() {
+    if (isAdvancingWinnerScene || isSettingPresentationScene) return;
+    const ps = (latestState && latestState.gameState && latestState.gameState.presentationState) || {};
+    let curScene = (ps.scene || ps.currentScene || (latestState.projectorState && latestState.projectorState.winnerScene) || 'INTRO').replace(/^SCENE_/, '').toUpperCase();
+    const info = getWinnerStageAdvanceLabel(curScene);
+    if (info && info.nextScene) {
+      isAdvancingWinnerScene = true;
+      hostSetPresentationScene(info.nextScene);
+      setTimeout(() => { isAdvancingWinnerScene = false; }, 600);
+    }
+  }
+
+  function presPrevScene() {
+    if (isAdvancingWinnerScene || isSettingPresentationScene) return;
+    const ps = (latestState && latestState.gameState && latestState.gameState.presentationState) || {};
+    let curScene = (ps.scene || ps.currentScene || (latestState.projectorState && latestState.projectorState.winnerScene) || 'INTRO').replace(/^SCENE_/, '').toUpperCase();
+    const idx = PRES_SCENE_SEQUENCE.indexOf(curScene);
+    const prevScene = PRES_SCENE_SEQUENCE[Math.max(0, (idx === -1 ? 0 : idx) - 1)];
     isAdvancingWinnerScene = true;
-    hostSetPresentationScene(info.nextScene);
+    hostSetPresentationScene(prevScene);
     setTimeout(() => { isAdvancingWinnerScene = false; }, 600);
   }
-}
 
-function presPrevScene() {
-  if (isAdvancingWinnerScene || isSettingPresentationScene) return;
-  const ps = (latestState && latestState.gameState && latestState.gameState.presentationState) || {};
-  let curScene = (ps.scene || ps.currentScene || (latestState.projectorState && latestState.projectorState.winnerScene) || 'INTRO').replace(/^SCENE_/, '').toUpperCase();
-  const idx = PRES_SCENE_SEQUENCE.indexOf(curScene);
-  const prevScene = PRES_SCENE_SEQUENCE[Math.max(0, (idx === -1 ? 0 : idx) - 1)];
-  isAdvancingWinnerScene = true;
-  hostSetPresentationScene(prevScene);
-  setTimeout(() => { isAdvancingWinnerScene = false; }, 600);
-}
-
-let isStartingWinnerPres = false;
-function hostStartWinnerPresentation() {
-  if (isStartingWinnerPres || !ws || !sessionToken) return;
-  const gs = latestState?.gameState;
-  const canStart = gs && (gs.isConcluded || gs.status === 'COMPLETED' || gs.status === 'WINNER_ANNOUNCEMENT' || gs.status === 'CHAMPIONSHIP_CONCLUDED' || (gs.status === 'DAY_COMPLETED' && gs.currentDay >= gs.totalDays));
-  if (!canStart) {
-    showOrderToast('⚠️ Presentation locked: The championship final round must be concluded before launching the winner ceremony.', false);
-    return;
-  }
-  ['btnLaunchPresentationAnalysis', 'btnLaunchPresentationProjector', 'hostStartWinnerPresentation'].forEach((id) => {
-    const btn = document.getElementById(id);
-    if (btn) applyActionContractLock(btn, 'Launching Ceremony...');
-  });
-  isStartingWinnerPres = true;
-  ws.send(JSON.stringify({
-    action: 'HOST_START_WINNER_PRESENTATION',
-    session_token: sessionToken
-  }));
-  setTimeout(() => { isStartingWinnerPres = false; }, 1000);
-}
-
-// ==========================================
-// SCHEDULE EVENT MODAL CONTROLLERS
-// ==========================================
-function openScheduleEventModal() {
-  const modal = document.getElementById('scheduleEventModal');
-  if (!modal) return;
-
-  const gs = latestState?.gameState;
-  const currentDay = gs?.currentDay || 1;
-  const durationSec = gs?.dayDurationSeconds || 1800;
-  const pausePolicy = gs?.pausePolicy || 'TRADING_TIME';
-  const policyLabel = pausePolicy === 'ELAPSED_TIME' ? 'Wall-Clock' : 'Trading Time (Recommended)';
-  const durationMin = Math.round(durationSec / 60);
-
-  if (gs) {
-    const titleInput = document.getElementById('scheduleEventTitleInput');
-    const instInput = document.getElementById('scheduleInstitutionInput');
-    const durInput = document.getElementById('scheduleDurationSecInput');
-    const policySelect = document.getElementById('schedulePausePolicySelect');
-    const durMinDisp = document.getElementById('scheduleDurationMinDisplay');
-
-    if (titleInput) titleInput.value = gs.title || 'The Trading Floor Championship';
-    if (instInput) instInput.value = gs.institution || 'Gujarat Technological University';
-    if (durInput) durInput.value = durationSec;
-    if (durMinDisp) durMinDisp.textContent = `${durationMin} minutes`;
-    if (policySelect) policySelect.value = pausePolicy;
-  }
-
-  const summaryEl = document.getElementById('scheduleModalSummaryText');
-  if (summaryEl) {
-    summaryEl.textContent = `Duration: ${durationMin}m • Pause Policy: ${policyLabel}`;
-  }
-
-  // Update modal header for Day X
-  const modalHeaderTitle = document.querySelector('#scheduleEventModal h2');
-  if (modalHeaderTitle) {
-    modalHeaderTitle.textContent = `Day ${currentDay} Schedule & Countdown`;
-  }
-
-  // Default to SCHEDULED mode with quick 2-min preset
-  selectStartMode('SCHEDULED');
-  setQuickScheduleMinutes(2);
-  modal.classList.remove('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_open');
-}
-
-function closeScheduleEventModal() {
-  const modal = document.getElementById('scheduleEventModal');
-  if (modal) modal.classList.add('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_close');
-}
-
-let currentScheduleMode = 'IMMEDIATE';
-function selectStartMode(mode) {
-  currentScheduleMode = mode;
-  const cardImm = document.getElementById('modeCardImmediate');
-  const cardSch = document.getElementById('modeCardScheduled');
-  const timeGroup = document.getElementById('scheduleTimeGroup');
-  const btnSubmit = document.getElementById('btnConfirmScheduleStart');
-
-  const radioImm = document.querySelector('input[name="eventStartMode"][value="IMMEDIATE"]');
-  const radioSch = document.querySelector('input[name="eventStartMode"][value="SCHEDULED"]');
-
-  if (mode === 'SCHEDULED') {
-    if (radioSch) radioSch.checked = true;
-    if (cardSch) cardSch.style.border = '2px solid var(--champagne-accent)';
-    if (cardImm) cardImm.style.border = '1px solid var(--subtle-border)';
-    if (timeGroup) timeGroup.classList.remove('hidden');
-    if (btnSubmit) btnSubmit.textContent = '📅 Confirm Schedule & Arm Waiting Room';
-
-    // Set default scheduled time to 2 minutes from now if empty (formatted for local datetime-local input)
-    const dtInput = document.getElementById('scheduledStartTimeInput');
-    if (dtInput && !dtInput.value) {
-      const now = new Date(Date.now() + 2 * 60 * 1000);
-      const offsetMs = now.getTimezoneOffset() * 60000;
-      const localIso = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
-      dtInput.value = localIso;
-    }
-  } else {
-    if (radioImm) radioImm.checked = true;
-    if (cardImm) cardImm.style.border = '2px solid var(--champagne-accent)';
-    if (cardSch) cardSch.style.border = '1px solid var(--subtle-border)';
-    if (timeGroup) timeGroup.classList.add('hidden');
-    if (btnSubmit) btnSubmit.textContent = '🚀 Start Day Now';
-  }
-}
-
-function setQuickScheduleMinutes(mins) {
-  selectStartMode('SCHEDULED');
-  const dtInput = document.getElementById('scheduledStartTimeInput');
-  if (dtInput) {
-    const target = new Date(Date.now() + mins * 60 * 1000);
-    const offsetMs = target.getTimezoneOffset() * 60000;
-    dtInput.value = new Date(target.getTime() - offsetMs).toISOString().slice(0, 16);
-  }
-}
-
-
-
-function setScheduleDuration(sec) {
-  const durInput = document.getElementById('scheduleDurationSecInput');
-  if (durInput) {
-    durInput.value = sec;
-    updateScheduleDurationDisplay();
-  }
-}
-
-function updateScheduleDurationDisplay() {
-  const durInput = document.getElementById('scheduleDurationSecInput');
-  const disp = document.getElementById('scheduleDurationMinDisplay');
-  if (durInput && disp) {
-    const mins = (Number(durInput.value) / 60).toFixed(1).replace('.0', '');
-    disp.textContent = `${mins} minutes`;
-  }
-}
-
-function confirmScheduleOrStartEvent() {
-  if (!ws || !sessionToken || currentRole !== 'HOST') return;
-
-  const gs = latestState?.gameState;
-  const currentDay = gs?.currentDay || 1;
-  const durInput = document.getElementById('scheduleDurationSecInput');
-  const durationSec = durInput ? Number(durInput.value) : (gs?.dayDurationSeconds || 1800);
-  const policySelect = document.getElementById('schedulePausePolicySelect');
-  const pausePolicy = policySelect ? policySelect.value : (gs?.pausePolicy || 'TRADING_TIME');
-  const titleInput = document.getElementById('scheduleEventTitleInput');
-  const eventTitle = (titleInput ? titleInput.value.trim() : '') || gs?.title || 'The Trading Floor Championship';
-  const instInput = document.getElementById('scheduleInstitutionInput');
-  const institution = (instInput ? instInput.value.trim() : '') || gs?.institution || 'Gujarat Technological University';
-
-  if (currentScheduleMode === 'SCHEDULED') {
-    const dtInput = document.getElementById('scheduledStartTimeInput');
-    const scheduledStartTime = dtInput ? dtInput.value : null;
-    if (!scheduledStartTime) {
-      alert('Please select a scheduled start date and time.');
+  let isStartingWinnerPres = false;
+  function hostStartWinnerPresentation() {
+    if (isStartingWinnerPres || !ws || !sessionToken) return;
+    const gs = latestState?.gameState;
+    const canStart = gs && (gs.isConcluded || gs.status === 'COMPLETED' || gs.status === 'WINNER_ANNOUNCEMENT' || gs.status === 'CHAMPIONSHIP_CONCLUDED' || (gs.status === 'DAY_COMPLETED' && gs.currentDay >= gs.totalDays));
+    if (!canStart) {
+      showOrderToast('⚠️ Presentation locked: The championship final round must be concluded before launching the winner ceremony.', false);
       return;
     }
+    ['btnLaunchPresentationAnalysis', 'btnLaunchPresentationProjector', 'hostStartWinnerPresentation'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) applyActionContractLock(btn, 'Launching Ceremony...');
+    });
+    isStartingWinnerPres = true;
     ws.send(JSON.stringify({
-      action: 'HOST_SCHEDULE_EVENT',
-      session_token: sessionToken,
-      startMode: 'SCHEDULED',
-      scheduledStartTime: new Date(scheduledStartTime).toISOString(),
-      durationSec: durationSec,
-      pausePolicy: pausePolicy,
-      eventTitle: eventTitle,
-      institution: institution
-    }));
-    showOrderToast(`📅 Day ${currentDay} scheduled for ${formatClock12H(scheduledStartTime)}. Waiting room active on all screens.`, true);
-  } else {
-    ws.send(JSON.stringify({
-      action: 'HOST_START_EVENT_NOW',
-      session_token: sessionToken,
-      durationSec: durationSec,
-      pausePolicy: pausePolicy,
-      eventTitle: eventTitle,
-      institution: institution
-    }));
-    showOrderToast(`🚀 Day ${currentDay} launched immediately! Synchronized market opening broadcast.`, true);
-  }
-  closeScheduleEventModal();
-  switchHostTab('market');
-  if (latestState) renderHostView(latestState);
-}
-
-let circuitBannerTimeoutHandle = null;
-let circuitBannerIntervalHandle = null;
-
-function showCircuitAlertBanner(text, alertData) {
-  const existingToast = document.getElementById('orderToast');
-  if (existingToast) {
-    existingToast.classList.add('hidden');
-    if (orderToastTimeout) clearTimeout(orderToastTimeout);
-  }
-  const banner = document.getElementById('circuitBreakerAlertBanner');
-  const alertText = document.getElementById('circuitAlertText');
-  const cdText = document.getElementById('circuitAlertCountdownText');
-  const typeBadge = document.getElementById('circuitAlertHaltType');
-  const subText = document.getElementById('circuitAlertSubText');
-  if (!banner) return;
-  if (alertText) alertText.textContent = text;
-
-  const dir = (alertData && alertData.direction) || (text.includes('UPPER') ? 'UPPER' : text.includes('LOWER') ? 'LOWER' : '');
-  if (typeBadge) {
-    if (dir === 'UPPER') {
-      typeBadge.textContent = 'UPPER CIRCUIT LIMIT HIT';
-      typeBadge.className = 'circuit-badge-upper';
-    } else if (dir === 'LOWER') {
-      typeBadge.textContent = 'LOWER CIRCUIT LIMIT HIT';
-      typeBadge.className = 'circuit-badge-lower';
-    } else {
-      typeBadge.textContent = 'STOCK CIRCUIT HALT';
-      typeBadge.className = 'circuit-badge-general';
-    }
-  }
-
-  if (subText) {
-    if (dir === 'UPPER') {
-      subText.textContent = '⛔ Upper limit breach: BUY orders restricted. SELL orders permitted to provide liquidity. Rest of market active.';
-    } else if (dir === 'LOWER') {
-      subText.textContent = '⛔ Lower limit breach: SELLING restricted to protect price. BUY orders permitted to support price. Rest of market active.';
-    } else {
-      subText.textContent = 'Trading restricted on this stock under circuit rules. Rest of the market remains active.';
-    }
-  }
-
-  if (circuitBannerTimeoutHandle) {
-    clearTimeout(circuitBannerTimeoutHandle);
-    circuitBannerTimeoutHandle = null;
-  }
-  if (circuitBannerIntervalHandle) {
-    clearInterval(circuitBannerIntervalHandle);
-    circuitBannerIntervalHandle = null;
-  }
-
-  let remaining = 8;
-  if (cdText) cdText.textContent = `(Auto-closing in ${remaining}s)`;
-  banner.classList.remove('hidden', 'banner-exit');
-
-  circuitBannerIntervalHandle = setInterval(() => {
-    remaining--;
-    if (cdText) cdText.textContent = `(Auto-closing in ${remaining}s)`;
-    if (remaining <= 0) {
-      if (circuitBannerIntervalHandle) {
-        clearInterval(circuitBannerIntervalHandle);
-        circuitBannerIntervalHandle = null;
-      }
-    }
-  }, 1000);
-
-  circuitBannerTimeoutHandle = setTimeout(() => {
-    dismissCircuitAlertBanner();
-  }, 8000);
-}
-
-function dismissCircuitAlertBanner() {
-  if (circuitBannerTimeoutHandle) {
-    clearTimeout(circuitBannerTimeoutHandle);
-    circuitBannerTimeoutHandle = null;
-  }
-  if (circuitBannerIntervalHandle) {
-    clearInterval(circuitBannerIntervalHandle);
-    circuitBannerIntervalHandle = null;
-  }
-  const banner = document.getElementById('circuitBreakerAlertBanner');
-  if (banner) {
-    banner.classList.add('banner-exit');
-    setTimeout(() => {
-      banner.classList.add('hidden');
-      banner.classList.remove('banner-exit');
-    }, 320);
-  }
-  document.body.classList.remove('circuit-strobe-active');
-}
-
-// ==========================================
-// 10. CHAMPIONSHIP RESET & SETUP WIZARD
-// ==========================================
-function openResetChampionshipModal() {
-  const modal = document.getElementById('resetChampionshipModal');
-  const input = document.getElementById('resetConfirmInput');
-  const btn = document.getElementById('btnConfirmResetChampionship');
-  if (input) input.value = '';
-  if (btn) btn.disabled = true;
-  if (modal) modal.classList.remove('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_open');
-}
-
-function closeResetChampionshipModal() {
-  const modal = document.getElementById('resetChampionshipModal');
-  if (modal) modal.classList.add('hidden');
-  syncBodyModalScrollLock();
-  playInstitutionalSound('modal_close');
-}
-
-function onResetInputChange(val) {
-  const btn = document.getElementById('btnConfirmResetChampionship');
-  if (btn) {
-    btn.disabled = (val || '').trim().toUpperCase() !== 'RESET';
-  }
-}
-
-function confirmResetChampionship() {
-  const input = document.getElementById('resetConfirmInput');
-  if ((input.value || '').trim().toUpperCase() !== 'RESET') return;
-  const btn = document.getElementById('btnConfirmResetChampionship');
-  if (btn && btn.disabled) return;
-  if (btn) applyActionContractLock(btn, 'Resetting Tournament...');
-
-  if (ws && sessionToken && currentRole === 'HOST') {
-    ws.send(JSON.stringify({
-      action: 'HOST_RESET_ENTIRE_CHAMPIONSHIP',
-      confirmation: 'RESET',
+      action: 'HOST_START_WINNER_PRESENTATION',
       session_token: sessionToken
     }));
-  }
-  closeResetChampionshipModal();
-}
-
-function openChampionshipWizardModal() {
-  const modal = document.getElementById('championshipWizardModal');
-  if (!modal) return;
-
-  // 1. Populate current/default settings
-  if (latestState && latestState.gameState) {
-    const gs = latestState.gameState;
-    const titleEl = document.getElementById('wizardEventTitle');
-    const cashEl = document.getElementById('wizardStartingCash');
-    const daysEl = document.getElementById('wizardTotalDays');
-    const durEl = document.getElementById('wizardDayDuration');
-    const feeEl = document.getElementById('wizardTransactionFee');
-    const cbEl = document.getElementById('wizardCircuitBreaker');
-
-    if (titleEl) titleEl.value = gs.title || 'The Trading Floor Championship';
-    if (cashEl) cashEl.value = gs.startingCash || 500000;
-    if (daysEl) daysEl.value = String(gs.totalDays || 3);
-    if (durEl) durEl.value = String(gs.dayDurationSeconds || 1800);
-    if (feeEl) feeEl.value = String(gs.transactionFeeBps || 0);
-    if (cbEl) cbEl.value = String(gs.circuitBreakerPercent || 20);
+    setTimeout(() => { isStartingWinnerPres = false; }, 1000);
   }
 
-  // 2. Populate Teams Table
-  setWizardTeamCount(12);
+  // ==========================================
+  // SCHEDULE EVENT MODAL CONTROLLERS
+  // ==========================================
+  function openScheduleEventModal() {
+    const modal = document.getElementById('scheduleEventModal');
+    if (!modal) return;
 
-  // 3. Populate Universe Checkboxes
-  renderWizardUniverseCheckboxes();
+    const gs = latestState?.gameState;
+    const currentDay = gs?.currentDay || 1;
+    const durationSec = gs?.dayDurationSeconds || 1800;
+    const pausePolicy = gs?.pausePolicy || 'TRADING_TIME';
+    const policyLabel = pausePolicy === 'ELAPSED_TIME' ? 'Wall-Clock' : 'Trading Time (Recommended)';
+    const durationMin = Math.round(durationSec / 60);
 
-  modal.classList.remove('hidden');
-}
+    if (gs) {
+      const titleInput = document.getElementById('scheduleEventTitleInput');
+      const instInput = document.getElementById('scheduleInstitutionInput');
+      const durInput = document.getElementById('scheduleDurationSecInput');
+      const policySelect = document.getElementById('schedulePausePolicySelect');
+      const durMinDisp = document.getElementById('scheduleDurationMinDisplay');
 
-function closeChampionshipWizardModal() {
-  const modal = document.getElementById('championshipWizardModal');
-  if (modal) modal.classList.add('hidden');
-}
+      if (titleInput) titleInput.value = gs.title || 'The Trading Floor Championship';
+      if (instInput) instInput.value = gs.institution || 'Gujarat Technological University';
+      if (durInput) durInput.value = durationSec;
+      if (durMinDisp) durMinDisp.textContent = `${durationMin} minutes`;
+      if (policySelect) policySelect.value = pausePolicy;
+    }
 
-const WIZARD_PRESET_NAMES = [
-  'Dalal Street Titans', 'Bullish Bears', 'Alpha Hedge', 'Quantum Traders',
-  'Apex Capital', 'Vanguard Vipers', 'Sterling Bulls', 'Maverick Fund',
-  'Zenith Asset Mgmt', 'Phoenix Wealth', 'Starlight Equity', 'Omega Syndicate',
-  'Matrix Capital', 'Falcon Traders', 'Centurion Wealth', 'Ironclad Asset',
-  'Optima Quant', 'Aura Securities', 'Equinox Fund', 'Pinnacle Trading',
-  'Taurus Capital', 'Frontier Hedge', 'Sigma Alpha', 'Hyperion Wealth'
-];
+    const summaryEl = document.getElementById('scheduleModalSummaryText');
+    if (summaryEl) {
+      summaryEl.textContent = `Duration: ${durationMin}m • Pause Policy: ${policyLabel}`;
+    }
 
-function setWizardTeamCount(count) {
-  const tbody = document.getElementById('wizardTeamsTbody');
-  if (!tbody) return;
-  tbody.innerHTML = '';
+    // Update modal header for Day X
+    const modalHeaderTitle = document.querySelector('#scheduleEventModal h2');
+    if (modalHeaderTitle) {
+      modalHeaderTitle.textContent = `Day ${currentDay} Schedule & Countdown`;
+    }
 
-  for (let i = 1; i <= count; i++) {
+    // Default to SCHEDULED mode with quick 2-min preset
+    selectStartMode('SCHEDULED');
+    setQuickScheduleMinutes(2);
+    modal.classList.remove('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_open');
+  }
+
+  function closeScheduleEventModal() {
+    const modal = document.getElementById('scheduleEventModal');
+    if (modal) modal.classList.add('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_close');
+  }
+
+  let currentScheduleMode = 'IMMEDIATE';
+  function selectStartMode(mode) {
+    currentScheduleMode = mode;
+    const cardImm = document.getElementById('modeCardImmediate');
+    const cardSch = document.getElementById('modeCardScheduled');
+    const timeGroup = document.getElementById('scheduleTimeGroup');
+    const btnSubmit = document.getElementById('btnConfirmScheduleStart');
+
+    const radioImm = document.querySelector('input[name="eventStartMode"][value="IMMEDIATE"]');
+    const radioSch = document.querySelector('input[name="eventStartMode"][value="SCHEDULED"]');
+
+    if (mode === 'SCHEDULED') {
+      if (radioSch) radioSch.checked = true;
+      if (cardSch) cardSch.style.border = '2px solid var(--champagne-accent)';
+      if (cardImm) cardImm.style.border = '1px solid var(--subtle-border)';
+      if (timeGroup) timeGroup.classList.remove('hidden');
+      if (btnSubmit) btnSubmit.textContent = '📅 Confirm Schedule & Arm Waiting Room';
+
+      // Set default scheduled time to 2 minutes from now if empty (formatted for local datetime-local input)
+      const dtInput = document.getElementById('scheduledStartTimeInput');
+      if (dtInput && !dtInput.value) {
+        const now = new Date(Date.now() + 2 * 60 * 1000);
+        const offsetMs = now.getTimezoneOffset() * 60000;
+        const localIso = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+        dtInput.value = localIso;
+      }
+    } else {
+      if (radioImm) radioImm.checked = true;
+      if (cardImm) cardImm.style.border = '2px solid var(--champagne-accent)';
+      if (cardSch) cardSch.style.border = '1px solid var(--subtle-border)';
+      if (timeGroup) timeGroup.classList.add('hidden');
+      if (btnSubmit) btnSubmit.textContent = '🚀 Start Day Now';
+    }
+  }
+
+  function setQuickScheduleMinutes(mins) {
+    selectStartMode('SCHEDULED');
+    const dtInput = document.getElementById('scheduledStartTimeInput');
+    if (dtInput) {
+      const target = new Date(Date.now() + mins * 60 * 1000);
+      const offsetMs = target.getTimezoneOffset() * 60000;
+      dtInput.value = new Date(target.getTime() - offsetMs).toISOString().slice(0, 16);
+    }
+  }
+
+
+
+  function setScheduleDuration(sec) {
+    const durInput = document.getElementById('scheduleDurationSecInput');
+    if (durInput) {
+      durInput.value = sec;
+      updateScheduleDurationDisplay();
+    }
+  }
+
+  function updateScheduleDurationDisplay() {
+    const durInput = document.getElementById('scheduleDurationSecInput');
+    const disp = document.getElementById('scheduleDurationMinDisplay');
+    if (durInput && disp) {
+      const mins = (Number(durInput.value) / 60).toFixed(1).replace('.0', '');
+      disp.textContent = `${mins} minutes`;
+    }
+  }
+
+  function confirmScheduleOrStartEvent() {
+    if (!ws || !sessionToken || currentRole !== 'HOST') return;
+
+    const gs = latestState?.gameState;
+    const currentDay = gs?.currentDay || 1;
+    const durInput = document.getElementById('scheduleDurationSecInput');
+    const durationSec = durInput ? Number(durInput.value) : (gs?.dayDurationSeconds || 1800);
+    const policySelect = document.getElementById('schedulePausePolicySelect');
+    const pausePolicy = policySelect ? policySelect.value : (gs?.pausePolicy || 'TRADING_TIME');
+    const titleInput = document.getElementById('scheduleEventTitleInput');
+    const eventTitle = (titleInput ? titleInput.value.trim() : '') || gs?.title || 'The Trading Floor Championship';
+    const instInput = document.getElementById('scheduleInstitutionInput');
+    const institution = (instInput ? instInput.value.trim() : '') || gs?.institution || 'Gujarat Technological University';
+
+    if (currentScheduleMode === 'SCHEDULED') {
+      const dtInput = document.getElementById('scheduledStartTimeInput');
+      const scheduledStartTime = dtInput ? dtInput.value : null;
+      if (!scheduledStartTime) {
+        alert('Please select a scheduled start date and time.');
+        return;
+      }
+      ws.send(JSON.stringify({
+        action: 'HOST_SCHEDULE_EVENT',
+        session_token: sessionToken,
+        startMode: 'SCHEDULED',
+        scheduledStartTime: new Date(scheduledStartTime).toISOString(),
+        durationSec: durationSec,
+        pausePolicy: pausePolicy,
+        eventTitle: eventTitle,
+        institution: institution
+      }));
+      showOrderToast(`📅 Day ${currentDay} scheduled for ${formatClock12H(scheduledStartTime)}. Waiting room active on all screens.`, true);
+    } else {
+      ws.send(JSON.stringify({
+        action: 'HOST_START_EVENT_NOW',
+        session_token: sessionToken,
+        durationSec: durationSec,
+        pausePolicy: pausePolicy,
+        eventTitle: eventTitle,
+        institution: institution
+      }));
+      showOrderToast(`🚀 Day ${currentDay} launched immediately! Synchronized market opening broadcast.`, true);
+    }
+    closeScheduleEventModal();
+    switchHostTab('market');
+    if (latestState) renderHostView(latestState);
+  }
+
+  let circuitBannerTimeoutHandle = null;
+  let circuitBannerIntervalHandle = null;
+
+  function showCircuitAlertBanner(text, alertData) {
+    const existingToast = document.getElementById('orderToast');
+    if (existingToast) {
+      existingToast.classList.add('hidden');
+      if (orderToastTimeout) clearTimeout(orderToastTimeout);
+    }
+    const banner = document.getElementById('circuitBreakerAlertBanner');
+    const alertText = document.getElementById('circuitAlertText');
+    const cdText = document.getElementById('circuitAlertCountdownText');
+    const typeBadge = document.getElementById('circuitAlertHaltType');
+    const subText = document.getElementById('circuitAlertSubText');
+    if (!banner) return;
+    if (alertText) alertText.textContent = text;
+
+    const dir = (alertData && alertData.direction) || (text.includes('UPPER') ? 'UPPER' : text.includes('LOWER') ? 'LOWER' : '');
+    if (typeBadge) {
+      if (dir === 'UPPER') {
+        typeBadge.textContent = 'UPPER CIRCUIT LIMIT HIT';
+        typeBadge.className = 'circuit-badge-upper';
+      } else if (dir === 'LOWER') {
+        typeBadge.textContent = 'LOWER CIRCUIT LIMIT HIT';
+        typeBadge.className = 'circuit-badge-lower';
+      } else {
+        typeBadge.textContent = 'STOCK CIRCUIT HALT';
+        typeBadge.className = 'circuit-badge-general';
+      }
+    }
+
+    if (subText) {
+      if (dir === 'UPPER') {
+        subText.textContent = '⛔ Upper limit breach: BUY orders restricted. SELL orders permitted to provide liquidity. Rest of market active.';
+      } else if (dir === 'LOWER') {
+        subText.textContent = '⛔ Lower limit breach: SELLING restricted to protect price. BUY orders permitted to support price. Rest of market active.';
+      } else {
+        subText.textContent = 'Trading restricted on this stock under circuit rules. Rest of the market remains active.';
+      }
+    }
+
+    if (circuitBannerTimeoutHandle) {
+      clearTimeout(circuitBannerTimeoutHandle);
+      circuitBannerTimeoutHandle = null;
+    }
+    if (circuitBannerIntervalHandle) {
+      clearInterval(circuitBannerIntervalHandle);
+      circuitBannerIntervalHandle = null;
+    }
+
+    let remaining = 8;
+    if (cdText) cdText.textContent = `(Auto-closing in ${remaining}s)`;
+    banner.classList.remove('hidden', 'banner-exit');
+
+    circuitBannerIntervalHandle = setInterval(() => {
+      remaining--;
+      if (cdText) cdText.textContent = `(Auto-closing in ${remaining}s)`;
+      if (remaining <= 0) {
+        if (circuitBannerIntervalHandle) {
+          clearInterval(circuitBannerIntervalHandle);
+          circuitBannerIntervalHandle = null;
+        }
+      }
+    }, 1000);
+
+    circuitBannerTimeoutHandle = setTimeout(() => {
+      dismissCircuitAlertBanner();
+    }, 8000);
+  }
+
+  function dismissCircuitAlertBanner() {
+    if (circuitBannerTimeoutHandle) {
+      clearTimeout(circuitBannerTimeoutHandle);
+      circuitBannerTimeoutHandle = null;
+    }
+    if (circuitBannerIntervalHandle) {
+      clearInterval(circuitBannerIntervalHandle);
+      circuitBannerIntervalHandle = null;
+    }
+    const banner = document.getElementById('circuitBreakerAlertBanner');
+    if (banner) {
+      banner.classList.add('banner-exit');
+      setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('banner-exit');
+      }, 320);
+    }
+    document.body.classList.remove('circuit-strobe-active');
+  }
+
+  // ==========================================
+  // 10. CHAMPIONSHIP RESET & SETUP WIZARD
+  // ==========================================
+  function openResetChampionshipModal() {
+    const modal = document.getElementById('resetChampionshipModal');
+    const input = document.getElementById('resetConfirmInput');
+    const btn = document.getElementById('btnConfirmResetChampionship');
+    if (input) input.value = '';
+    if (btn) btn.disabled = true;
+    if (modal) modal.classList.remove('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_open');
+  }
+
+  function closeResetChampionshipModal() {
+    const modal = document.getElementById('resetChampionshipModal');
+    if (modal) modal.classList.add('hidden');
+    syncBodyModalScrollLock();
+    playInstitutionalSound('modal_close');
+  }
+
+  function onResetInputChange(val) {
+    const btn = document.getElementById('btnConfirmResetChampionship');
+    if (btn) {
+      btn.disabled = (val || '').trim().toUpperCase() !== 'RESET';
+    }
+  }
+
+  function confirmResetChampionship() {
+    const input = document.getElementById('resetConfirmInput');
+    if ((input.value || '').trim().toUpperCase() !== 'RESET') return;
+    const btn = document.getElementById('btnConfirmResetChampionship');
+    if (btn && btn.disabled) return;
+    if (btn) applyActionContractLock(btn, 'Resetting Tournament...');
+
+    if (ws && sessionToken && currentRole === 'HOST') {
+      ws.send(JSON.stringify({
+        action: 'HOST_RESET_ENTIRE_CHAMPIONSHIP',
+        confirmation: 'RESET',
+        session_token: sessionToken
+      }));
+    }
+    closeResetChampionshipModal();
+  }
+
+  function openChampionshipWizardModal() {
+    const modal = document.getElementById('championshipWizardModal');
+    if (!modal) return;
+
+    // 1. Populate current/default settings
+    if (latestState && latestState.gameState) {
+      const gs = latestState.gameState;
+      const titleEl = document.getElementById('wizardEventTitle');
+      const cashEl = document.getElementById('wizardStartingCash');
+      const daysEl = document.getElementById('wizardTotalDays');
+      const durEl = document.getElementById('wizardDayDuration');
+      const feeEl = document.getElementById('wizardTransactionFee');
+      const cbEl = document.getElementById('wizardCircuitBreaker');
+
+      if (titleEl) titleEl.value = gs.title || 'The Trading Floor Championship';
+      if (cashEl) cashEl.value = gs.startingCash || 500000;
+      if (daysEl) daysEl.value = String(gs.totalDays || 3);
+      if (durEl) durEl.value = String(gs.dayDurationSeconds || 1800);
+      if (feeEl) feeEl.value = String(gs.transactionFeeBps || 0);
+      if (cbEl) cbEl.value = String(gs.circuitBreakerPercent || 20);
+    }
+
+    // 2. Populate Teams Table
+    setWizardTeamCount(12);
+
+    // 3. Populate Universe Checkboxes
+    renderWizardUniverseCheckboxes();
+
+    modal.classList.remove('hidden');
+  }
+
+  function closeChampionshipWizardModal() {
+    const modal = document.getElementById('championshipWizardModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  const WIZARD_PRESET_NAMES = [
+    'Dalal Street Titans', 'Bullish Bears', 'Alpha Hedge', 'Quantum Traders',
+    'Apex Capital', 'Vanguard Vipers', 'Sterling Bulls', 'Maverick Fund',
+    'Zenith Asset Mgmt', 'Phoenix Wealth', 'Starlight Equity', 'Omega Syndicate',
+    'Matrix Capital', 'Falcon Traders', 'Centurion Wealth', 'Ironclad Asset',
+    'Optima Quant', 'Aura Securities', 'Equinox Fund', 'Pinnacle Trading',
+    'Taurus Capital', 'Frontier Hedge', 'Sigma Alpha', 'Hyperion Wealth'
+  ];
+
+  function setWizardTeamCount(count) {
+    const tbody = document.getElementById('wizardTeamsTbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    for (let i = 1; i <= count; i++) {
+      const name = WIZARD_PRESET_NAMES[i - 1] || `Team ${i}`;
+      const username = `team${i}`;
+      const password = `trade${i}00`;
+      const members = `Trader ${i}A, Trader ${i}B`;
+
+      const tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid var(--subtle-border)';
+      tr.innerHTML = `
+      <td style="padding: 6px; font-weight: 700; color: var(--champagne-accent);">${i}</td>
+      <td style="padding: 6px;"><input type="text" value="${escapeHtml(name)}" class="form-input wizard-team-name" style="padding: 4px 8px; font-size: 12px;" /></td>
+      <td style="padding: 6px;"><input type="text" value="${username}" class="form-input wizard-team-username" style="padding: 4px 8px; font-size: 12px; font-family: var(--font-mono);" /></td>
+      <td style="padding: 6px;"><input type="text" value="${password}" class="form-input wizard-team-password" style="padding: 4px 8px; font-size: 12px; font-family: var(--font-mono);" /></td>
+      <td style="padding: 6px;"><input type="text" value="${escapeHtml(members)}" class="form-input wizard-team-members" style="padding: 4px 8px; font-size: 12px;" /></td>
+      <td style="padding: 6px; text-align: center;"><button type="button" onclick="removeWizardTeamRow(this)" class="btn btn-outline" style="padding: 2px 6px; font-size: 11px; color: var(--error-red);">✕</button></td>
+    `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function addWizardTeamRow() {
+    const tbody = document.getElementById('wizardTeamsTbody');
+    if (!tbody) return;
+    const i = tbody.children.length + 1;
     const name = WIZARD_PRESET_NAMES[i - 1] || `Team ${i}`;
     const username = `team${i}`;
     const password = `trade${i}00`;
@@ -14457,29 +14538,6 @@ function setWizardTeamCount(count) {
     const tr = document.createElement('tr');
     tr.style.borderBottom = '1px solid var(--subtle-border)';
     tr.innerHTML = `
-      <td style="padding: 6px; font-weight: 700; color: var(--champagne-accent);">${i}</td>
-      <td style="padding: 6px;"><input type="text" value="${escapeHtml(name)}" class="form-input wizard-team-name" style="padding: 4px 8px; font-size: 12px;" /></td>
-      <td style="padding: 6px;"><input type="text" value="${username}" class="form-input wizard-team-username" style="padding: 4px 8px; font-size: 12px; font-family: var(--font-mono);" /></td>
-      <td style="padding: 6px;"><input type="text" value="${password}" class="form-input wizard-team-password" style="padding: 4px 8px; font-size: 12px; font-family: var(--font-mono);" /></td>
-      <td style="padding: 6px;"><input type="text" value="${escapeHtml(members)}" class="form-input wizard-team-members" style="padding: 4px 8px; font-size: 12px;" /></td>
-      <td style="padding: 6px; text-align: center;"><button type="button" onclick="removeWizardTeamRow(this)" class="btn btn-outline" style="padding: 2px 6px; font-size: 11px; color: var(--error-red);">✕</button></td>
-    `;
-    tbody.appendChild(tr);
-  }
-}
-
-function addWizardTeamRow() {
-  const tbody = document.getElementById('wizardTeamsTbody');
-  if (!tbody) return;
-  const i = tbody.children.length + 1;
-  const name = WIZARD_PRESET_NAMES[i - 1] || `Team ${i}`;
-  const username = `team${i}`;
-  const password = `trade${i}00`;
-  const members = `Trader ${i}A, Trader ${i}B`;
-
-  const tr = document.createElement('tr');
-  tr.style.borderBottom = '1px solid var(--subtle-border)';
-  tr.innerHTML = `
     <td style="padding: 6px; font-weight: 700; color: var(--champagne-accent);">${i}</td>
     <td style="padding: 6px;"><input type="text" value="${escapeHtml(name)}" class="form-input wizard-team-name" style="padding: 4px 8px; font-size: 12px;" /></td>
     <td style="padding: 6px;"><input type="text" value="${username}" class="form-input wizard-team-username" style="padding: 4px 8px; font-size: 12px; font-family: var(--font-mono);" /></td>
@@ -14487,25 +14545,25 @@ function addWizardTeamRow() {
     <td style="padding: 6px;"><input type="text" value="${escapeHtml(members)}" class="form-input wizard-team-members" style="padding: 4px 8px; font-size: 12px;" /></td>
     <td style="padding: 6px; text-align: center;"><button type="button" onclick="removeWizardTeamRow(this)" class="btn btn-outline" style="padding: 2px 6px; font-size: 11px; color: var(--error-red);">✕</button></td>
   `;
-  tbody.appendChild(tr);
-}
+    tbody.appendChild(tr);
+  }
 
-function removeWizardTeamRow(btn) {
-  const row = btn.closest('tr');
-  if (row) row.remove();
-}
+  function removeWizardTeamRow(btn) {
+    const row = btn.closest('tr');
+    if (row) row.remove();
+  }
 
-function renderWizardUniverseCheckboxes() {
-  const container = document.getElementById('wizardUniverseContainer');
-  if (!container) return;
-  container.innerHTML = '';
+  function renderWizardUniverseCheckboxes() {
+    const container = document.getElementById('wizardUniverseContainer');
+    if (!container) return;
+    container.innerHTML = '';
 
-  const universe = (latestState && (latestState.allCompaniesUniverse || latestState.companies)) || [];
-  universe.forEach((c) => {
-    const card = document.createElement('label');
-    card.className = 'cream-panel';
-    card.style.cssText = 'padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border: 1px solid var(--subtle-border); border-radius: var(--radius-sm);';
-    card.innerHTML = `
+    const universe = (latestState && (latestState.allCompaniesUniverse || latestState.companies)) || [];
+    universe.forEach((c) => {
+      const card = document.createElement('label');
+      card.className = 'cream-panel';
+      card.style.cssText = 'padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border: 1px solid var(--subtle-border); border-radius: var(--radius-sm);';
+      card.innerHTML = `
       <div style="display: flex; align-items: center; gap: 8px;">
         <input type="checkbox" value="${c.ticker}" class="wizard-universe-checkbox" ${c.isEnabled !== false ? 'checked' : ''} style="width: 16px; height: 16px; accent-color: var(--price-up);" />
         <div>
@@ -14517,138 +14575,138 @@ function renderWizardUniverseCheckboxes() {
         <span style="font-weight: 700; color: var(--text-forest);">${formatINR(c.base_price || c.currentPrice)}</span>
       </div>
     `;
-    container.appendChild(card);
-  });
-}
+      container.appendChild(card);
+    });
+  }
 
-function toggleAllWizardUniverse(enabled) {
-  document.querySelectorAll('.wizard-universe-checkbox').forEach((cb) => {
-    cb.checked = !!enabled;
-  });
-}
+  function toggleAllWizardUniverse(enabled) {
+    document.querySelectorAll('.wizard-universe-checkbox').forEach((cb) => {
+      cb.checked = !!enabled;
+    });
+  }
 
-function selectWizardUniversePreset(preset) {
-  const checkboxes = document.querySelectorAll('.wizard-universe-checkbox');
-  checkboxes.forEach((cb) => {
-    if (preset === 'top6') {
-      const top6 = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'TATAMOTORS', 'ITC'];
-      cb.checked = top6.includes(cb.value);
-    } else if (preset === 'balanced') {
-      const balanced = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'TATAMOTORS', 'SUNPHARMA', 'HINDUNILVR', 'LICI'];
-      cb.checked = balanced.includes(cb.value);
+  function selectWizardUniversePreset(preset) {
+    const checkboxes = document.querySelectorAll('.wizard-universe-checkbox');
+    checkboxes.forEach((cb) => {
+      if (preset === 'top6') {
+        const top6 = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'TATAMOTORS', 'ITC'];
+        cb.checked = top6.includes(cb.value);
+      } else if (preset === 'balanced') {
+        const balanced = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'TATAMOTORS', 'SUNPHARMA', 'HINDUNILVR', 'LICI'];
+        cb.checked = balanced.includes(cb.value);
+      }
+    });
+  }
+
+  function submitChampionshipWizard() {
+    const title = (document.getElementById('wizardEventTitle').value || '').trim();
+    const startingCash = parseFloat(document.getElementById('wizardStartingCash').value) || 500000;
+    const totalDays = parseInt(document.getElementById('wizardTotalDays').value, 10) || 3;
+    const dayDurationSeconds = parseInt(document.getElementById('wizardDayDuration').value, 10) || 1800;
+    const transactionFeeBps = parseInt(document.getElementById('wizardTransactionFee').value, 10) || 0;
+    const circuitBreakerPercent = parseFloat(document.getElementById('wizardCircuitBreaker').value) || 20;
+
+    // Gather Teams
+    const teamRows = document.querySelectorAll('#wizardTeamsTbody tr');
+    const teams = [];
+    teamRows.forEach((tr, idx) => {
+      const name = tr.querySelector('.wizard-team-name').value.trim() || `Team ${idx + 1}`;
+      const username = tr.querySelector('.wizard-team-username').value.trim() || `team${idx + 1}`;
+      const password = tr.querySelector('.wizard-team-password').value.trim() || `trade${idx + 1}00`;
+      const members = tr.querySelector('.wizard-team-members').value.trim() || `Trader ${idx + 1}A, Trader ${idx + 1}B`;
+      teams.push({ name, username, password, members, startingCash });
+    });
+
+    if (teams.length < 2) {
+      alert('At least 2 teams are required to launch a championship.');
+      return;
     }
-  });
-}
 
-function submitChampionshipWizard() {
-  const title = (document.getElementById('wizardEventTitle').value || '').trim();
-  const startingCash = parseFloat(document.getElementById('wizardStartingCash').value) || 500000;
-  const totalDays = parseInt(document.getElementById('wizardTotalDays').value, 10) || 3;
-  const dayDurationSeconds = parseInt(document.getElementById('wizardDayDuration').value, 10) || 1800;
-  const transactionFeeBps = parseInt(document.getElementById('wizardTransactionFee').value, 10) || 0;
-  const circuitBreakerPercent = parseFloat(document.getElementById('wizardCircuitBreaker').value) || 20;
+    // Gather Selected Tickers
+    const selectedTickers = [];
+    document.querySelectorAll('.wizard-universe-checkbox:checked').forEach((cb) => {
+      selectedTickers.push(cb.value);
+    });
 
-  // Gather Teams
-  const teamRows = document.querySelectorAll('#wizardTeamsTbody tr');
-  const teams = [];
-  teamRows.forEach((tr, idx) => {
-    const name = tr.querySelector('.wizard-team-name').value.trim() || `Team ${idx + 1}`;
-    const username = tr.querySelector('.wizard-team-username').value.trim() || `team${idx + 1}`;
-    const password = tr.querySelector('.wizard-team-password').value.trim() || `trade${idx + 1}00`;
-    const members = tr.querySelector('.wizard-team-members').value.trim() || `Trader ${idx + 1}A, Trader ${idx + 1}B`;
-    teams.push({ name, username, password, members, startingCash });
-  });
+    if (selectedTickers.length < 2) {
+      alert('Please select at least 2 companies for the tradeable market universe.');
+      return;
+    }
 
-  if (teams.length < 2) {
-    alert('At least 2 teams are required to launch a championship.');
-    return;
+    const config = {
+      title,
+      startingCash,
+      totalDays,
+      dayDurationSeconds,
+      transactionFeeBps,
+      circuitBreakerPercent,
+      teams,
+      selectedTickers
+    };
+
+    if (ws && sessionToken && currentRole === 'HOST') {
+      ws.send(JSON.stringify({
+        action: 'HOST_INITIALIZE_NEW_CHAMPIONSHIP',
+        config,
+        session_token: sessionToken
+      }));
+    }
   }
 
-  // Gather Selected Tickers
-  const selectedTickers = [];
-  document.querySelectorAll('.wizard-universe-checkbox:checked').forEach((cb) => {
-    selectedTickers.push(cb.value);
-  });
-
-  if (selectedTickers.length < 2) {
-    alert('Please select at least 2 companies for the tradeable market universe.');
-    return;
-  }
-
-  const config = {
-    title,
-    startingCash,
-    totalDays,
-    dayDurationSeconds,
-    transactionFeeBps,
-    circuitBreakerPercent,
-    teams,
-    selectedTickers
-  };
-
-  if (ws && sessionToken && currentRole === 'HOST') {
+  // -----------------------------------------------------------------------------
+  // Disaster Recovery & Checkpoints Client Engine
+  // -----------------------------------------------------------------------------
+  function hostCreateCheckpoint(label = 'manual') {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      showOrderToast('WebSocket not connected. Cannot save checkpoint.', false);
+      return;
+    }
+    const btn = document.getElementById('btnHostCreateCheckpoint');
+    if (btn && btn.disabled) return;
+    if (btn) applyActionContractLock(btn, 'Saving Checkpoint...');
+    showOrderToast('💾 Saving disaster recovery checkpoint...', true);
     ws.send(JSON.stringify({
-      action: 'HOST_INITIALIZE_NEW_CHAMPIONSHIP',
-      config,
+      action: 'HOST_CREATE_CHECKPOINT',
+      label,
       session_token: sessionToken
     }));
   }
-}
 
-// -----------------------------------------------------------------------------
-// Disaster Recovery & Checkpoints Client Engine
-// -----------------------------------------------------------------------------
-function hostCreateCheckpoint(label = 'manual') {
-  if (!ws || ws.readyState !== WebSocket.OPEN) {
-    showOrderToast('WebSocket not connected. Cannot save checkpoint.', false);
-    return;
+  function hostRefreshCheckpoints() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({
+      action: 'HOST_LIST_CHECKPOINTS',
+      session_token: sessionToken
+    }));
   }
-  const btn = document.getElementById('btnHostCreateCheckpoint');
-  if (btn && btn.disabled) return;
-  if (btn) applyActionContractLock(btn, 'Saving Checkpoint...');
-  showOrderToast('💾 Saving disaster recovery checkpoint...', true);
-  ws.send(JSON.stringify({
-    action: 'HOST_CREATE_CHECKPOINT',
-    label,
-    session_token: sessionToken
-  }));
-}
 
-function hostRefreshCheckpoints() {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  ws.send(JSON.stringify({
-    action: 'HOST_LIST_CHECKPOINTS',
-    session_token: sessionToken
-  }));
-}
+  function renderHostCheckpointsTable(checkpoints) {
+    const tbody = document.getElementById('hostCheckpointsTableBody');
+    if (!tbody) return;
 
-function renderHostCheckpointsTable(checkpoints) {
-  const tbody = document.getElementById('hostCheckpointsTableBody');
-  if (!tbody) return;
-
-  if (!Array.isArray(checkpoints) || checkpoints.length === 0) {
-    tbody.innerHTML = `
+    if (!Array.isArray(checkpoints) || checkpoints.length === 0) {
+      tbody.innerHTML = `
       <tr>
         <td colspan="6" style="padding: 16px; text-align: center; color: var(--text-muted);">
           No saved checkpoints yet. Click <strong>"Save Instant Checkpoint Now"</strong> to create a recovery point.
         </td>
       </tr>
     `;
-    return;
-  }
+      return;
+    }
 
-  let html = '';
-  checkpoints.forEach((cp) => {
-    const min = Math.floor(cp.elapsedSeconds / 60);
-    const sec = cp.elapsedSeconds % 60;
-    const timeFormatted = `${min}m ${sec < 10 ? '0' : ''}${sec}s (${cp.elapsedSeconds}s)`;
-    const dateFormatted = formatClock12H(cp.mtime, true);
-    const isAuto = cp.label === 'auto';
-    const typeBadge = isAuto 
-      ? `<span class="badge" style="background: #E0E7FF; color: #3730A3; font-size: 10px; font-weight: 700;">AUTO (120s)</span>`
-      : `<span class="badge badge-champagne" style="font-size: 10px; font-weight: 700;">${escapeHtml(cp.label.toUpperCase())}</span>`;
+    let html = '';
+    checkpoints.forEach((cp) => {
+      const min = Math.floor(cp.elapsedSeconds / 60);
+      const sec = cp.elapsedSeconds % 60;
+      const timeFormatted = `${min}m ${sec < 10 ? '0' : ''}${sec}s (${cp.elapsedSeconds}s)`;
+      const dateFormatted = formatClock12H(cp.mtime, true);
+      const isAuto = cp.label === 'auto';
+      const typeBadge = isAuto
+        ? `<span class="badge" style="background: #E0E7FF; color: #3730A3; font-size: 10px; font-weight: 700;">AUTO (120s)</span>`
+        : `<span class="badge badge-champagne" style="font-size: 10px; font-weight: 700;">${escapeHtml(cp.label.toUpperCase())}</span>`;
 
-    html += `
+      html += `
       <tr style="border-bottom: 1px solid #F1F5F9;">
         <td style="padding: 10px 14px; font-family: var(--font-mono); font-weight: 700; color: #1E3A8A;">
           ${escapeHtml(cp.filename)}
@@ -14677,213 +14735,213 @@ function renderHostCheckpointsTable(checkpoints) {
         </td>
       </tr>
     `;
-  });
-  tbody.innerHTML = html;
-}
-
-function hostRestoreCheckpoint(filename) {
-  if (!filename) return;
-  const confirmed = confirm(
-    `⚠️ DISASTER RECOVERY & GAME RESTORE CONFIRMATION\n\n` +
-    `Are you sure you want to restore the championship to checkpoint:\n"${filename}"?\n\n` +
-    `• All 16 team cash balances, stock holdings, and trades will revert to this snapshot.\n` +
-    `• Stock prices will revert to this exact point.\n` +
-    `• The market will be loaded in a safe PAUSED state.\n` +
-    `• You can then click "▶ Resume 3-2-1" when ready to continue the tournament.\n\n` +
-    `Proceed with Restore?`
-  );
-  if (!confirmed) return;
-
-  if (!ws || ws.readyState !== WebSocket.OPEN) {
-    showOrderToast('WebSocket not connected. Cannot restore checkpoint.', false);
-    return;
+    });
+    tbody.innerHTML = html;
   }
 
-  showOrderToast('🔄 Restoring championship state from checkpoint...', true);
-  ws.send(JSON.stringify({
-    action: 'HOST_RESTORE_CHECKPOINT',
-    filename,
-    session_token: sessionToken
-  }));
-}
+  function hostRestoreCheckpoint(filename) {
+    if (!filename) return;
+    const confirmed = confirm(
+      `⚠️ DISASTER RECOVERY & GAME RESTORE CONFIRMATION\n\n` +
+      `Are you sure you want to restore the championship to checkpoint:\n"${filename}"?\n\n` +
+      `• All 16 team cash balances, stock holdings, and trades will revert to this snapshot.\n` +
+      `• Stock prices will revert to this exact point.\n` +
+      `• The market will be loaded in a safe PAUSED state.\n` +
+      `• You can then click "▶ Resume 3-2-1" when ready to continue the tournament.\n\n` +
+      `Proceed with Restore?`
+    );
+    if (!confirmed) return;
 
-function hostUploadBackupFile(event) {
-  const file = event && event.target && event.target.files && event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (!data || !data.gameState || !Array.isArray(data.companies) || !data.teams) {
-        alert('Invalid backup file. The uploaded JSON does not contain valid championship data (missing gameState, companies, or teams).');
-        return;
-      }
-
-      const confirmed = confirm(
-        `⚠️ RESTORE FROM UPLOADED BACKUP FILE\n\n` +
-        `File: "${file.name}"\n` +
-        `Title: ${data.gameState.title || 'The Trading Floor'}\n` +
-        `Day: ${data.gameState.currentDay || 1} (${data.gameState.elapsedSeconds || 0}s elapsed)\n` +
-        `Teams: ${Object.keys(data.teams).length}\n\n` +
-        `Restore this backup? The market will be restored in a safe PAUSED state ready for Host Resume.`
-      );
-      if (!confirmed) return;
-
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        showOrderToast('WebSocket not connected.', false);
-        return;
-      }
-
-      showOrderToast('🔄 Uploading and restoring backup...', true);
-      ws.send(JSON.stringify({
-        action: 'HOST_RESTORE_CHECKPOINT',
-        checkpointData: data,
-        session_token: sessionToken
-      }));
-    } catch (err) {
-      alert(`Error reading backup file: ${err.message}`);
-    } finally {
-      if (event.target) event.target.value = '';
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      showOrderToast('WebSocket not connected. Cannot restore checkpoint.', false);
+      return;
     }
-  };
-  reader.readAsText(file);
-}
 
-// Export Guided Setup Controller to window for inline HTML event attributes
-window.initOrRestoreEventSetup = initOrRestoreEventSetup;
-window.saveSetupDraft = saveSetupDraft;
-window.switchSetupSection = switchSetupSection;
-window.generateRandomTeamPins = generateRandomTeamPins;
-window.resetDefaultTeamCredentials = resetDefaultTeamCredentials;
-window.copySetupCredentialsToClipboard = copySetupCredentialsToClipboard;
-window.downloadSetupCredentialsCsv = downloadSetupCredentialsCsv;
-window.renderStockCatalogueGrid = renderStockCatalogueGrid;
-window.filterStockCatalogue = filterStockCatalogue;
-window.filterCatalogueBySector = filterCatalogueBySector;
-window.toggleStockSelection = toggleStockSelection;
-window.selectStockPreset = selectStockPreset;
-window.updateNewsPreviewFromSelection = updateNewsPreviewFromSelection;
-window.regenerateNewsTimeline = regenerateNewsTimeline;
-window.openLockSetupConfirmModal = openLockSetupConfirmModal;
-window.closeLockSetupConfirmModal = closeLockSetupConfirmModal;
-window.submitLockEventSetup = submitLockEventSetup;
-window.submitLockEventSetupValidated = submitLockEventSetupValidated;
-window.openLockSetupConfirmModal = submitLockEventSetupValidated;
-window.playDrumrollCue = typeof playDrumrollCue === 'function' ? playDrumrollCue : null;
-
-window.updateLoginEventStatusBanner = updateLoginEventStatusBanner;
-window.applyTeamCountPreset = applyTeamCountPreset;
-window.addSetupTeamRow = addSetupTeamRow;
-window.removeSetupTeamRow = removeSetupTeamRow;
-window.openPostLockDay1Modal = openPostLockDay1Modal;
-window.closePostLockDay1Modal = closePostLockDay1Modal;
-window.executePostLockStartNow = executePostLockStartNow;
-window.togglePostLockScheduleSection = togglePostLockScheduleSection;
-window.confirmPostLockSchedule = confirmPostLockSchedule;
-window.executePostLockStartLater = executePostLockStartLater;
-window.playDramaticWinnerReveal = playDramaticWinnerReveal;
-window.triggerDramaticDrumroll = triggerDramaticDrumroll;
-window.syncRoleOverlays = syncRoleOverlays;
-window.dismissTraderDayCompleted = dismissTraderDayCompleted;
-window.showTraderDayCompleted = showTraderDayCompleted;
-window.reopenTraderDayCompleted = reopenTraderDayCompleted;
-window.switchHostMarketSubTab = switchHostMarketSubTab;
-window.switchHostStageSubTab = switchHostStageSubTab;
-window.unlockAudioSystem = unlockAudioSystem;
-
-// Global Spacebar listener for Hall PA Audio unlock (DEF-032)
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', function(e) {
-    if (currentRole === 'SOUND_CONSOLE' && (e.code === 'Space' || e.key === ' ')) {
-      const overlay = document.getElementById('soundAutoplayUnlockOverlay');
-      if (overlay && !overlay.classList.contains('hidden')) {
-        e.preventDefault();
-        unlockAudioSystem();
-      }
-    }
-  });
-}
-
-// Probe authoritative event readiness status for login screen immediately
-try {
-  fetch('/api/event-status')
-    .then((res) => res.json())
-    .then((data) => {
-      if (window.StateGuard && !window.StateGuard.shouldAcceptIncomingState(data)) {
-        return;
-      }
-      if (data && data.configLocked !== undefined) {
-        updateLoginEventStatusBanner({ gameState: data });
-      }
-    })
-    .catch(() => {});
-} catch (e) {}
-
-// Initialize connection on load
-connectWebSocket();
-
-// ==========================================
-// P1/P2: ENHANCED KEYBOARD SHORTCUTS & HELP MODAL
-// Institutional Trading Floor Keyboard Shortcuts
-// ==========================================
-
-// Show keyboard shortcuts help modal
-function showKeyboardShortcutsHelp() {
-  const existingModal = document.getElementById('keyboardHelpModal');
-  if (existingModal) {
-    existingModal.classList.remove('hidden');
-    return;
+    showOrderToast('🔄 Restoring championship state from checkpoint...', true);
+    ws.send(JSON.stringify({
+      action: 'HOST_RESTORE_CHECKPOINT',
+      filename,
+      session_token: sessionToken
+    }));
   }
 
-  const modal = document.createElement('div');
-  modal.id = 'keyboardHelpModal';
-  modal.className = 'modal-overlay';
-  modal.style.zIndex = '100000';
-  
-  const shortcuts = {
-    'All Terminals': [
-      { keys: ['?'], description: 'Show this keyboard shortcuts help' },
-      { keys: ['Esc'], description: 'Close modal / Exit projector' }
-    ],
-    'Trader Terminal': [
-      { keys: ['Enter'], description: 'Execute trade (when modal open)' },
-      { keys: ['↑'], description: 'Increase quantity' },
-      { keys: ['↓'], description: 'Decrease quantity' },
-      { keys: ['Esc'], description: 'Close trade modal' }
-    ],
-    'Host Panel': [
-      { keys: ['Ctrl', 'Space'], description: 'Pause/Resume market' },
-      { keys: ['Ctrl', 'S'], description: 'Save checkpoint' },
-      { keys: ['Ctrl', 'D'], description: 'Advance to next day' }
-    ],
-    'Projector View': [
-      { keys: ['F'], description: 'Toggle fullscreen' },
-      { keys: ['Space'], description: 'Pause/Resume board auto-flip' },
-      { keys: ['Esc'], description: 'Exit projector terminal' }
-    ]
-  };
+  function hostUploadBackupFile(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
 
-  let shortcutsHtml = '';
-  for (const [section, items] of Object.entries(shortcuts)) {
-    shortcutsHtml += `<div style="margin-bottom: 1.5em;">
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!data || !data.gameState || !Array.isArray(data.companies) || !data.teams) {
+          alert('Invalid backup file. The uploaded JSON does not contain valid championship data (missing gameState, companies, or teams).');
+          return;
+        }
+
+        const confirmed = confirm(
+          `⚠️ RESTORE FROM UPLOADED BACKUP FILE\n\n` +
+          `File: "${file.name}"\n` +
+          `Title: ${data.gameState.title || 'The Trading Floor'}\n` +
+          `Day: ${data.gameState.currentDay || 1} (${data.gameState.elapsedSeconds || 0}s elapsed)\n` +
+          `Teams: ${Object.keys(data.teams).length}\n\n` +
+          `Restore this backup? The market will be restored in a safe PAUSED state ready for Host Resume.`
+        );
+        if (!confirmed) return;
+
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          showOrderToast('WebSocket not connected.', false);
+          return;
+        }
+
+        showOrderToast('🔄 Uploading and restoring backup...', true);
+        ws.send(JSON.stringify({
+          action: 'HOST_RESTORE_CHECKPOINT',
+          checkpointData: data,
+          session_token: sessionToken
+        }));
+      } catch (err) {
+        alert(`Error reading backup file: ${err.message}`);
+      } finally {
+        if (event.target) event.target.value = '';
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Export Guided Setup Controller to window for inline HTML event attributes
+  window.initOrRestoreEventSetup = initOrRestoreEventSetup;
+  window.saveSetupDraft = saveSetupDraft;
+  window.switchSetupSection = switchSetupSection;
+  window.generateRandomTeamPins = generateRandomTeamPins;
+  window.resetDefaultTeamCredentials = resetDefaultTeamCredentials;
+  window.copySetupCredentialsToClipboard = copySetupCredentialsToClipboard;
+  window.downloadSetupCredentialsCsv = downloadSetupCredentialsCsv;
+  window.renderStockCatalogueGrid = renderStockCatalogueGrid;
+  window.filterStockCatalogue = filterStockCatalogue;
+  window.filterCatalogueBySector = filterCatalogueBySector;
+  window.toggleStockSelection = toggleStockSelection;
+  window.selectStockPreset = selectStockPreset;
+  window.updateNewsPreviewFromSelection = updateNewsPreviewFromSelection;
+  window.regenerateNewsTimeline = regenerateNewsTimeline;
+  window.openLockSetupConfirmModal = openLockSetupConfirmModal;
+  window.closeLockSetupConfirmModal = closeLockSetupConfirmModal;
+  window.submitLockEventSetup = submitLockEventSetup;
+  window.submitLockEventSetupValidated = submitLockEventSetupValidated;
+  window.openLockSetupConfirmModal = submitLockEventSetupValidated;
+  window.playDrumrollCue = typeof playDrumrollCue === 'function' ? playDrumrollCue : null;
+
+  window.updateLoginEventStatusBanner = updateLoginEventStatusBanner;
+  window.applyTeamCountPreset = applyTeamCountPreset;
+  window.addSetupTeamRow = addSetupTeamRow;
+  window.removeSetupTeamRow = removeSetupTeamRow;
+  window.openPostLockDay1Modal = openPostLockDay1Modal;
+  window.closePostLockDay1Modal = closePostLockDay1Modal;
+  window.executePostLockStartNow = executePostLockStartNow;
+  window.togglePostLockScheduleSection = togglePostLockScheduleSection;
+  window.confirmPostLockSchedule = confirmPostLockSchedule;
+  window.executePostLockStartLater = executePostLockStartLater;
+  window.playDramaticWinnerReveal = playDramaticWinnerReveal;
+  window.triggerDramaticDrumroll = triggerDramaticDrumroll;
+  window.syncRoleOverlays = syncRoleOverlays;
+  window.dismissTraderDayCompleted = dismissTraderDayCompleted;
+  window.showTraderDayCompleted = showTraderDayCompleted;
+  window.reopenTraderDayCompleted = reopenTraderDayCompleted;
+  window.switchHostMarketSubTab = switchHostMarketSubTab;
+  window.switchHostStageSubTab = switchHostStageSubTab;
+  window.unlockAudioSystem = unlockAudioSystem;
+
+  // Global Spacebar listener for Hall PA Audio unlock (DEF-032)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', function (e) {
+      if (currentRole === 'SOUND_CONSOLE' && (e.code === 'Space' || e.key === ' ')) {
+        const overlay = document.getElementById('soundAutoplayUnlockOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) {
+          e.preventDefault();
+          unlockAudioSystem();
+        }
+      }
+    });
+  }
+
+  // Probe authoritative event readiness status for login screen immediately
+  try {
+    fetch('/api/event-status')
+      .then((res) => res.json())
+      .then((data) => {
+        if (window.StateGuard && !window.StateGuard.shouldAcceptIncomingState(data)) {
+          return;
+        }
+        if (data && data.configLocked !== undefined) {
+          updateLoginEventStatusBanner({ gameState: data });
+        }
+      })
+      .catch(() => { });
+  } catch (e) { }
+
+  // Initialize connection on load
+  connectWebSocket();
+
+  // ==========================================
+  // P1/P2: ENHANCED KEYBOARD SHORTCUTS & HELP MODAL
+  // Institutional Trading Floor Keyboard Shortcuts
+  // ==========================================
+
+  // Show keyboard shortcuts help modal
+  function showKeyboardShortcutsHelp() {
+    const existingModal = document.getElementById('keyboardHelpModal');
+    if (existingModal) {
+      existingModal.classList.remove('hidden');
+      return;
+    }
+
+    const modal = document.createElement('div');
+    modal.id = 'keyboardHelpModal';
+    modal.className = 'modal-overlay';
+    modal.style.zIndex = '100000';
+
+    const shortcuts = {
+      'All Terminals': [
+        { keys: ['?'], description: 'Show this keyboard shortcuts help' },
+        { keys: ['Esc'], description: 'Close modal / Exit projector' }
+      ],
+      'Trader Terminal': [
+        { keys: ['Enter'], description: 'Execute trade (when modal open)' },
+        { keys: ['↑'], description: 'Increase quantity' },
+        { keys: ['↓'], description: 'Decrease quantity' },
+        { keys: ['Esc'], description: 'Close trade modal' }
+      ],
+      'Host Panel': [
+        { keys: ['Ctrl', 'Space'], description: 'Pause/Resume market' },
+        { keys: ['Ctrl', 'S'], description: 'Save checkpoint' },
+        { keys: ['Ctrl', 'D'], description: 'Advance to next day' }
+      ],
+      'Projector View': [
+        { keys: ['F'], description: 'Toggle fullscreen' },
+        { keys: ['Space'], description: 'Pause/Resume board auto-flip' },
+        { keys: ['Esc'], description: 'Exit projector terminal' }
+      ]
+    };
+
+    let shortcutsHtml = '';
+    for (const [section, items] of Object.entries(shortcuts)) {
+      shortcutsHtml += `<div style="margin-bottom: 1.5em;">
       <h4 style="color: var(--champagne-accent); font-size: 0.9em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.8em;">${section}</h4>
       <div class="keyboard-shortcuts-grid">`;
-    
-    for (const item of items) {
-      shortcutsHtml += `<div class="shortcut-item">
+
+      for (const item of items) {
+        shortcutsHtml += `<div class="shortcut-item">
         <span class="shortcut-description">${item.description}</span>
         <div class="shortcut-keys">`;
-      for (const key of item.keys) {
-        shortcutsHtml += `<kbd class="key-badge">${key}</kbd>`;
+        for (const key of item.keys) {
+          shortcutsHtml += `<kbd class="key-badge">${key}</kbd>`;
+        }
+        shortcutsHtml += `</div></div>`;
       }
+
       shortcutsHtml += `</div></div>`;
     }
-    
-    shortcutsHtml += `</div></div>`;
-  }
 
-  modal.innerHTML = `
+    modal.innerHTML = `
     <div class="modal-content" style="max-width: 720px; width: 92%;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5em; padding-bottom: 1em; border-bottom: 1px solid var(--subtle-border);">
         <div>
@@ -14901,817 +14959,817 @@ function showKeyboardShortcutsHelp() {
     </div>
   `;
 
-  document.body.appendChild(modal);
-  
-  // Close on background click
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeKeyboardHelp();
-  });
-}
+    document.body.appendChild(modal);
 
-function closeKeyboardHelp() {
-  const modal = document.getElementById('keyboardHelpModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-// Projector Fullscreen helper
-function toggleProjectorFullscreen() {
-  if (!document.fullscreenElement) {
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else if (document.documentElement.webkitRequestFullscreen) {
-      document.documentElement.webkitRequestFullscreen();
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-    }
-  }
-}
-
-// Enhanced keyboard shortcuts handler (extends existing one at line 1965)
-document.addEventListener('keydown', (e) => {
-  // ESC closes keyboard help modal if open
-  if (e.key === 'Escape') {
-    const helpModal = document.getElementById('keyboardHelpModal');
-    if (helpModal && !helpModal.classList.contains('hidden')) {
-      e.preventDefault();
-      closeKeyboardHelp();
-      return;
-    }
+    // Close on background click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeKeyboardHelp();
+    });
   }
 
-  // Show help modal with ? key (Shift + /)
-  if (e.key === '?' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-    // Don't trigger if user is typing in an input field
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    e.preventDefault();
-    showKeyboardShortcutsHelp();
-    return;
+  function closeKeyboardHelp() {
+    const modal = document.getElementById('keyboardHelpModal');
+    if (modal) modal.classList.add('hidden');
   }
 
-  // HOST-specific shortcuts
-  if (typeof currentRole !== 'undefined' && currentRole === 'HOST') {
-    // Ctrl+Space: Pause/Resume market
-    if (e.ctrlKey && e.code === 'Space') {
-      e.preventDefault();
-      const resumeBtn = document.getElementById('btnMarketResume') || document.getElementById('btnResumeMarket');
-      const pauseBtn = document.getElementById('btnMarketPauseSoft') || document.getElementById('btnPauseMarket');
-      if (resumeBtn && !resumeBtn.disabled && resumeBtn.offsetParent !== null) {
-        resumeBtn.click();
-      } else if (pauseBtn && !pauseBtn.disabled && pauseBtn.offsetParent !== null) {
-        pauseBtn.click();
+  // Projector Fullscreen helper
+  function toggleProjectorFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => { });
+      } else if (document.documentElement.webkitRequestFullscreen) {
+        document.documentElement.webkitRequestFullscreen();
       }
-      return;
-    }
-
-    // Ctrl+S: Save checkpoint
-    if (e.ctrlKey && e.key === 's') {
-      e.preventDefault();
-      const saveBtn = document.getElementById('btnSaveCheckpoint');
-      if (saveBtn && !saveBtn.disabled) saveBtn.click();
-      return;
-    }
-
-    // Ctrl+D: Advance day (if day completed)
-    if (e.ctrlKey && e.key === 'd') {
-      e.preventDefault();
-      const advanceBtn = document.getElementById('btnAdvanceDay');
-      if (advanceBtn && !advanceBtn.disabled && advanceBtn.offsetParent !== null) {
-        advanceBtn.click();
-      }
-      return;
-    }
-  }
-
-  // PROJECTOR-specific shortcuts
-  if (typeof currentRole !== 'undefined' && currentRole === 'PROJECTOR') {
-    // F: Toggle fullscreen
-    if (e.key === 'f' || e.key === 'F') {
-      if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        toggleProjectorFullscreen();
-      }
-      return;
-    }
-
-    // Space: Toggle board auto-flip
-    if (e.code === 'Space' || e.key === ' ') {
-      if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        if (typeof projectorToggleBoardPause === 'function') {
-          projectorToggleBoardPause();
-        } else {
-          const pauseFlipBtn = document.getElementById('btnProjToggleBoardPause');
-          if (pauseFlipBtn) pauseFlipBtn.click();
-        }
-      }
-      return;
-    }
-  }
-});
-
-// Add utility functions for button loading states
-function setButtonLoading(buttonElement, isLoading) {
-  if (!buttonElement) return;
-  
-  if (isLoading) {
-    buttonElement.classList.add('btn-loading');
-    buttonElement.disabled = true;
-    buttonElement.dataset.originalText = buttonElement.textContent;
-  } else {
-    buttonElement.classList.remove('btn-loading');
-    buttonElement.disabled = false;
-    if (buttonElement.dataset.originalText) {
-      buttonElement.textContent = buttonElement.dataset.originalText;
-    }
-  }
-}
-
-// Enhanced toast with action button support
-function showEnhancedToast(message, isSuccess, actionText, actionCallback) {
-  const existingToast = document.getElementById('orderToast');
-  if (existingToast) existingToast.remove();
-
-  const toast = document.createElement('div');
-  toast.id = 'orderToast';
-  toast.className = 'order-toast ' + (isSuccess ? 'success' : 'error');
-  
-  if (actionText && actionCallback) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'toast-with-action';
-    
-    const msg = document.createElement('span');
-    msg.textContent = message;
-    wrapper.appendChild(msg);
-    
-    const btn = document.createElement('button');
-    btn.className = 'toast-action-btn';
-    btn.textContent = actionText;
-    btn.onclick = () => {
-      actionCallback();
-      toast.remove();
-    };
-    wrapper.appendChild(btn);
-    
-    toast.appendChild(wrapper);
-  } else {
-    toast.textContent = message;
-  }
-
-  document.body.appendChild(toast);
-  setTimeout(() => toast.classList.add('show'), 10);
-  setTimeout(() => {
-    toast.classList.remove('show');
-    setTimeout(() => toast.remove(), 300);
-  }, 4000);
-}
-
-// ==========================================
-// UNIVERSAL ACTION CONTRACT PATTERN (BTN-000)
-// ==========================================
-const inFlightActionButtons = new Map();
-
-function applyActionContractLock(button, processingText = 'Processing...') {
-  if (!button) return false;
-  if (button.disabled) return false;
-
-  button.disabled = true;
-  if (!button.dataset.originalHtml && button.innerHTML) {
-    button.dataset.originalHtml = button.innerHTML;
-  }
-  if (!button.dataset.originalText) {
-    button.dataset.originalText = button.textContent;
-  }
-  button.textContent = processingText;
-
-  if (inFlightActionButtons.has(button)) {
-    clearTimeout(inFlightActionButtons.get(button));
-  }
-
-  const timer = setTimeout(() => {
-    releaseActionContractLock(button);
-    if (typeof showOrderToast === 'function') {
-      showOrderToast('Request timed out. Please retry.', false);
-    }
-  }, 5000);
-
-  inFlightActionButtons.set(button, timer);
-  return true;
-}
-
-function releaseActionContractLock(button) {
-  if (!button) return;
-  if (inFlightActionButtons.has(button)) {
-    clearTimeout(inFlightActionButtons.get(button));
-    inFlightActionButtons.delete(button);
-  }
-  button.disabled = false;
-  if (button.dataset.originalHtml) {
-    button.innerHTML = button.dataset.originalHtml;
-  } else if (button.dataset.originalText) {
-    button.textContent = button.dataset.originalText;
-  }
-}
-
-function releaseActionLockById(btnId) {
-  const btn = document.getElementById(btnId);
-  if (btn) releaseActionContractLock(btn);
-}
-
-function releaseAllActionLocks() {
-  for (const [btn, timer] of inFlightActionButtons.entries()) {
-    clearTimeout(timer);
-    btn.disabled = false;
-    if (btn.dataset.originalHtml) {
-      btn.innerHTML = btn.dataset.originalHtml;
-    } else if (btn.dataset.originalText) {
-      btn.textContent = btn.dataset.originalText;
-    }
-  }
-  inFlightActionButtons.clear();
-}
-
-if (typeof window !== 'undefined') {
-  window.applyActionContractLock = applyActionContractLock;
-  window.releaseActionContractLock = releaseActionContractLock;
-  window.releaseActionLockById = releaseActionLockById;
-  window.releaseAllActionLocks = releaseAllActionLocks;
-  window.hostSelectOrSwitchPauseMode = hostSelectOrSwitchPauseMode;
-  window.hostExecuteSingularPause = hostExecuteSingularPause;
-  window.syncHostSingularActionBar = syncHostSingularActionBar;
-  window.syncHostProgressiveDisclosure = syncHostProgressiveDisclosure;
-  window.openBigBreakingNewsModal = openBigBreakingNewsModal;
-  window.dismissNewsFlash = dismissNewsFlash;
-  window.onManualTradeQuantityInput = onManualTradeQuantityInput;
-  window.setTradeBudgetPreset = setTradeBudgetPreset;
-  window.setTradeHoldingPreset = setTradeHoldingPreset;
-}
-
-// -----------------------------------------------------------------------------
-// Interactive Institutional News Reader Modal (#fullNewsModal)
-// -----------------------------------------------------------------------------
-function openFullNewsModal(target) {
-  let news = null;
-  const history = (latestState && latestState.gameState && Array.isArray(latestState.gameState.newsHistory))
-    ? latestState.gameState.newsHistory : [];
-
-  if (target && typeof target === 'object') {
-    news = target;
-  } else if (typeof target === 'number') {
-    news = history[target];
-  } else if (typeof target === 'string') {
-    news = history.find(n => (n.event_id === target || n.id === target));
-    if (!news && latestState && Array.isArray(latestState.allScheduledNews)) {
-      news = latestState.allScheduledNews.find(n => (n.event_id === target || n.id === target));
-    }
-    if (!news && latestState && Array.isArray(latestState.newsEvents)) {
-      news = latestState.newsEvents.find(n => (n.event_id === target || n.id === target));
-    }
-    if (!news && /^\d+$/.test(target)) {
-      news = history[parseInt(target, 10)];
-    }
-  }
-
-  if (!news) news = lastActiveBannerNews || currentBreakingNewsObj;
-  if (!news && history.length > 0) news = history[0];
-  if (!news) {
-    if (typeof showOrderToast === 'function') {
-      showOrderToast('No news announcement available to display.', false);
-    }
-    return;
-  }
-
-  const modal = document.getElementById('fullNewsModal');
-  if (!modal) return;
-
-  const headlineEl = document.getElementById('fullNewsHeadline');
-  if (headlineEl) headlineEl.textContent = news.headline || 'Market Announcement';
-
-  const expEl = document.getElementById('fullNewsExplanation');
-  const fullText = news.simple_explanation || news.explanation || news.summary || 'Market conditions are developing in response to macroeconomic shifts.';
-  if (expEl) expEl.textContent = fullText;
-
-  const catEl = document.getElementById('fullNewsCategory');
-  if (catEl) catEl.textContent = (news.type || news.category || 'SECTOR NEWS').toUpperCase();
-
-  const timeEl = document.getElementById('fullNewsTime');
-  if (timeEl) timeEl.textContent = `DAY ${news.day || 1} • ${getNewsWireTime(news)}`;
-
-  const badgeEl = document.getElementById('fullNewsBadge');
-  if (badgeEl) {
-    const isBull = news.deltaPct > 0 || (news.sentiment === 'POSITIVE');
-    const isBear = news.deltaPct < 0 || (news.sentiment === 'NEGATIVE');
-    badgeEl.textContent = isBull ? 'BULLISH CATALYST' : (isBear ? 'MARKET RISK DISPATCH' : 'SPECIAL DISPATCH');
-    badgeEl.className = isBull ? 'badge badge-news-good' : (isBear ? 'badge badge-news-bad' : 'badge badge-champagne');
-  }
-
-  const sourceEl = document.getElementById('fullNewsSource');
-  if (sourceEl) {
-    if (news.source) {
-      sourceEl.innerHTML = `<span>Source: <strong>${escapeHtml(news.source)}</strong></span>` +
-        (news.url ? ` • <a href="${escapeHtml(news.url)}" target="_blank" rel="noopener" style="color:var(--bull-sage); font-weight:700; text-decoration:underline;">Original Wire Report ↗</a>` : '');
-      sourceEl.style.display = 'block';
     } else {
-      sourceEl.innerHTML = '<span>Source: <strong>Official Market Surveillance &amp; Exchange News Wire</strong></span>';
-      sourceEl.style.display = 'block';
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => { });
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
     }
   }
 
-  const affTextEl = document.getElementById('fullNewsAffectedText');
-  const impactListEl = document.getElementById('fullNewsImpactList');
-  let affectedList = [];
-  if (news.impacts && typeof news.impacts === 'object') {
-    affectedList = Object.keys(news.impacts).filter(k => k !== 'GLOBAL_WEIGHTED');
-  } else if (Array.isArray(news.affectedTickers)) {
-    affectedList = news.affectedTickers;
-  } else if (news.ticker) {
-    affectedList = [news.ticker];
+  // Enhanced keyboard shortcuts handler (extends existing one at line 1965)
+  document.addEventListener('keydown', (e) => {
+    // ESC closes keyboard help modal if open
+    if (e.key === 'Escape') {
+      const helpModal = document.getElementById('keyboardHelpModal');
+      if (helpModal && !helpModal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeKeyboardHelp();
+        return;
+      }
+    }
+
+    // Show help modal with ? key (Shift + /)
+    if (e.key === '?' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      // Don't trigger if user is typing in an input field
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      e.preventDefault();
+      showKeyboardShortcutsHelp();
+      return;
+    }
+
+    // HOST-specific shortcuts
+    if (typeof currentRole !== 'undefined' && currentRole === 'HOST') {
+      // Ctrl+Space: Pause/Resume market
+      if (e.ctrlKey && e.code === 'Space') {
+        e.preventDefault();
+        const resumeBtn = document.getElementById('btnMarketResume') || document.getElementById('btnResumeMarket');
+        const pauseBtn = document.getElementById('btnMarketPauseSoft') || document.getElementById('btnPauseMarket');
+        if (resumeBtn && !resumeBtn.disabled && resumeBtn.offsetParent !== null) {
+          resumeBtn.click();
+        } else if (pauseBtn && !pauseBtn.disabled && pauseBtn.offsetParent !== null) {
+          pauseBtn.click();
+        }
+        return;
+      }
+
+      // Ctrl+S: Save checkpoint
+      if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        const saveBtn = document.getElementById('btnSaveCheckpoint');
+        if (saveBtn && !saveBtn.disabled) saveBtn.click();
+        return;
+      }
+
+      // Ctrl+D: Advance day (if day completed)
+      if (e.ctrlKey && e.key === 'd') {
+        e.preventDefault();
+        const advanceBtn = document.getElementById('btnAdvanceDay');
+        if (advanceBtn && !advanceBtn.disabled && advanceBtn.offsetParent !== null) {
+          advanceBtn.click();
+        }
+        return;
+      }
+    }
+
+    // PROJECTOR-specific shortcuts
+    if (typeof currentRole !== 'undefined' && currentRole === 'PROJECTOR') {
+      // F: Toggle fullscreen
+      if (e.key === 'f' || e.key === 'F') {
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          toggleProjectorFullscreen();
+        }
+        return;
+      }
+
+      // Space: Toggle board auto-flip
+      if (e.code === 'Space' || e.key === ' ') {
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          if (typeof projectorToggleBoardPause === 'function') {
+            projectorToggleBoardPause();
+          } else {
+            const pauseFlipBtn = document.getElementById('btnProjToggleBoardPause');
+            if (pauseFlipBtn) pauseFlipBtn.click();
+          }
+        }
+        return;
+      }
+    }
+  });
+
+  // Add utility functions for button loading states
+  function setButtonLoading(buttonElement, isLoading) {
+    if (!buttonElement) return;
+
+    if (isLoading) {
+      buttonElement.classList.add('btn-loading');
+      buttonElement.disabled = true;
+      buttonElement.dataset.originalText = buttonElement.textContent;
+    } else {
+      buttonElement.classList.remove('btn-loading');
+      buttonElement.disabled = false;
+      if (buttonElement.dataset.originalText) {
+        buttonElement.textContent = buttonElement.dataset.originalText;
+      }
+    }
   }
 
-  if (affTextEl) {
-    affTextEl.textContent = affectedList.length > 0 ? affectedList.join(', ') : (news.sector || 'Broad Market Equities');
+  // Enhanced toast with action button support
+  function showEnhancedToast(message, isSuccess, actionText, actionCallback) {
+    const existingToast = document.getElementById('orderToast');
+    if (existingToast) existingToast.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'orderToast';
+    toast.className = 'order-toast ' + (isSuccess ? 'success' : 'error');
+
+    if (actionText && actionCallback) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'toast-with-action';
+
+      const msg = document.createElement('span');
+      msg.textContent = message;
+      wrapper.appendChild(msg);
+
+      const btn = document.createElement('button');
+      btn.className = 'toast-action-btn';
+      btn.textContent = actionText;
+      btn.onclick = () => {
+        actionCallback();
+        toast.remove();
+      };
+      wrapper.appendChild(btn);
+
+      toast.appendChild(wrapper);
+    } else {
+      toast.textContent = message;
+    }
+
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 4000);
   }
 
-  if (impactListEl) {
-    if (news.impacts && typeof news.impacts === 'object' && Object.keys(news.impacts).length > 0) {
-      impactListEl.innerHTML = Object.entries(news.impacts).map(([ticker, val]) => {
-        const delta = typeof val === 'object' && val !== null ? (val.delta_pct || 0) : (Number(val) || 0);
-        const isUp = delta >= 0;
-        return `<span class="badge ${isUp ? 'badge-news-good' : 'badge-news-bad'}" style="font-family:var(--font-mono); font-size:11px; font-weight:800; padding:3px 8px;">
+  // ==========================================
+  // UNIVERSAL ACTION CONTRACT PATTERN (BTN-000)
+  // ==========================================
+  const inFlightActionButtons = new Map();
+
+  function applyActionContractLock(button, processingText = 'Processing...') {
+    if (!button) return false;
+    if (button.disabled) return false;
+
+    button.disabled = true;
+    if (!button.dataset.originalHtml && button.innerHTML) {
+      button.dataset.originalHtml = button.innerHTML;
+    }
+    if (!button.dataset.originalText) {
+      button.dataset.originalText = button.textContent;
+    }
+    button.textContent = processingText;
+
+    if (inFlightActionButtons.has(button)) {
+      clearTimeout(inFlightActionButtons.get(button));
+    }
+
+    const timer = setTimeout(() => {
+      releaseActionContractLock(button);
+      if (typeof showOrderToast === 'function') {
+        showOrderToast('Request timed out. Please retry.', false);
+      }
+    }, 5000);
+
+    inFlightActionButtons.set(button, timer);
+    return true;
+  }
+
+  function releaseActionContractLock(button) {
+    if (!button) return;
+    if (inFlightActionButtons.has(button)) {
+      clearTimeout(inFlightActionButtons.get(button));
+      inFlightActionButtons.delete(button);
+    }
+    button.disabled = false;
+    if (button.dataset.originalHtml) {
+      button.innerHTML = button.dataset.originalHtml;
+    } else if (button.dataset.originalText) {
+      button.textContent = button.dataset.originalText;
+    }
+  }
+
+  function releaseActionLockById(btnId) {
+    const btn = document.getElementById(btnId);
+    if (btn) releaseActionContractLock(btn);
+  }
+
+  function releaseAllActionLocks() {
+    for (const [btn, timer] of inFlightActionButtons.entries()) {
+      clearTimeout(timer);
+      btn.disabled = false;
+      if (btn.dataset.originalHtml) {
+        btn.innerHTML = btn.dataset.originalHtml;
+      } else if (btn.dataset.originalText) {
+        btn.textContent = btn.dataset.originalText;
+      }
+    }
+    inFlightActionButtons.clear();
+  }
+
+  if (typeof window !== 'undefined') {
+    window.applyActionContractLock = applyActionContractLock;
+    window.releaseActionContractLock = releaseActionContractLock;
+    window.releaseActionLockById = releaseActionLockById;
+    window.releaseAllActionLocks = releaseAllActionLocks;
+    window.hostSelectOrSwitchPauseMode = hostSelectOrSwitchPauseMode;
+    window.hostExecuteSingularPause = hostExecuteSingularPause;
+    window.syncHostSingularActionBar = syncHostSingularActionBar;
+    window.syncHostProgressiveDisclosure = syncHostProgressiveDisclosure;
+    window.openBigBreakingNewsModal = openBigBreakingNewsModal;
+    window.dismissNewsFlash = dismissNewsFlash;
+    window.onManualTradeQuantityInput = onManualTradeQuantityInput;
+    window.setTradeBudgetPreset = setTradeBudgetPreset;
+    window.setTradeHoldingPreset = setTradeHoldingPreset;
+  }
+
+  // -----------------------------------------------------------------------------
+  // Interactive Institutional News Reader Modal (#fullNewsModal)
+  // -----------------------------------------------------------------------------
+  function openFullNewsModal(target) {
+    let news = null;
+    const history = (latestState && latestState.gameState && Array.isArray(latestState.gameState.newsHistory))
+      ? latestState.gameState.newsHistory : [];
+
+    if (target && typeof target === 'object') {
+      news = target;
+    } else if (typeof target === 'number') {
+      news = history[target];
+    } else if (typeof target === 'string') {
+      news = history.find(n => (n.event_id === target || n.id === target));
+      if (!news && latestState && Array.isArray(latestState.allScheduledNews)) {
+        news = latestState.allScheduledNews.find(n => (n.event_id === target || n.id === target));
+      }
+      if (!news && latestState && Array.isArray(latestState.newsEvents)) {
+        news = latestState.newsEvents.find(n => (n.event_id === target || n.id === target));
+      }
+      if (!news && /^\d+$/.test(target)) {
+        news = history[parseInt(target, 10)];
+      }
+    }
+
+    if (!news) news = lastActiveBannerNews || currentBreakingNewsObj;
+    if (!news && history.length > 0) news = history[0];
+    if (!news) {
+      if (typeof showOrderToast === 'function') {
+        showOrderToast('No news announcement available to display.', false);
+      }
+      return;
+    }
+
+    const modal = document.getElementById('fullNewsModal');
+    if (!modal) return;
+
+    const headlineEl = document.getElementById('fullNewsHeadline');
+    if (headlineEl) headlineEl.textContent = news.headline || 'Market Announcement';
+
+    const expEl = document.getElementById('fullNewsExplanation');
+    const fullText = news.simple_explanation || news.explanation || news.summary || 'Market conditions are developing in response to macroeconomic shifts.';
+    if (expEl) expEl.textContent = fullText;
+
+    const catEl = document.getElementById('fullNewsCategory');
+    if (catEl) catEl.textContent = (news.type || news.category || 'SECTOR NEWS').toUpperCase();
+
+    const timeEl = document.getElementById('fullNewsTime');
+    if (timeEl) timeEl.textContent = `DAY ${news.day || 1} • ${getNewsWireTime(news)}`;
+
+    const badgeEl = document.getElementById('fullNewsBadge');
+    if (badgeEl) {
+      const isBull = news.deltaPct > 0 || (news.sentiment === 'POSITIVE');
+      const isBear = news.deltaPct < 0 || (news.sentiment === 'NEGATIVE');
+      badgeEl.textContent = isBull ? 'BULLISH CATALYST' : (isBear ? 'MARKET RISK DISPATCH' : 'SPECIAL DISPATCH');
+      badgeEl.className = isBull ? 'badge badge-news-good' : (isBear ? 'badge badge-news-bad' : 'badge badge-champagne');
+    }
+
+    const sourceEl = document.getElementById('fullNewsSource');
+    if (sourceEl) {
+      if (news.source) {
+        sourceEl.innerHTML = `<span>Source: <strong>${escapeHtml(news.source)}</strong></span>` +
+          (news.url ? ` • <a href="${escapeHtml(news.url)}" target="_blank" rel="noopener" style="color:var(--bull-sage); font-weight:700; text-decoration:underline;">Original Wire Report ↗</a>` : '');
+        sourceEl.style.display = 'block';
+      } else {
+        sourceEl.innerHTML = '<span>Source: <strong>Official Market Surveillance &amp; Exchange News Wire</strong></span>';
+        sourceEl.style.display = 'block';
+      }
+    }
+
+    const affTextEl = document.getElementById('fullNewsAffectedText');
+    const impactListEl = document.getElementById('fullNewsImpactList');
+    let affectedList = [];
+    if (news.impacts && typeof news.impacts === 'object') {
+      affectedList = Object.keys(news.impacts).filter(k => k !== 'GLOBAL_WEIGHTED');
+    } else if (Array.isArray(news.affectedTickers)) {
+      affectedList = news.affectedTickers;
+    } else if (news.ticker) {
+      affectedList = [news.ticker];
+    }
+
+    if (affTextEl) {
+      affTextEl.textContent = affectedList.length > 0 ? affectedList.join(', ') : (news.sector || 'Broad Market Equities');
+    }
+
+    if (impactListEl) {
+      if (news.impacts && typeof news.impacts === 'object' && Object.keys(news.impacts).length > 0) {
+        impactListEl.innerHTML = Object.entries(news.impacts).map(([ticker, val]) => {
+          const delta = typeof val === 'object' && val !== null ? (val.delta_pct || 0) : (Number(val) || 0);
+          const isUp = delta >= 0;
+          return `<span class="badge ${isUp ? 'badge-news-good' : 'badge-news-bad'}" style="font-family:var(--font-mono); font-size:11px; font-weight:800; padding:3px 8px;">
           ${escapeHtml(ticker)} ${isUp ? '+' : ''}${delta.toFixed(1)}%
         </span>`;
-      }).join(' ');
-      impactListEl.style.display = 'flex';
-    } else {
-      impactListEl.innerHTML = '';
-      impactListEl.style.display = 'none';
+        }).join(' ');
+        impactListEl.style.display = 'flex';
+      } else {
+        impactListEl.innerHTML = '';
+        impactListEl.style.display = 'none';
+      }
     }
+
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    if (typeof playInstitutionalSound === 'function') playInstitutionalSound('news_open');
   }
 
-  modal.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  if (typeof playInstitutionalSound === 'function') playInstitutionalSound('news_open');
-}
-
-function openFullNewsStory(newsIdx) {
-  openFullNewsModal(newsIdx);
-}
-
-function closeFullNewsModal() {
-  const modal = document.getElementById('fullNewsModal');
-  if (modal) modal.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-}
-
-window.openFullNewsModal = openFullNewsModal;
-window.openFullNewsStory = openFullNewsModal;
-window.closeFullNewsModal = closeFullNewsModal;
-window.openFullNewsModalFromBanner = openFullNewsModalFromBanner;
-window.openFullNewsModalFromWire = openFullNewsModalFromWire;
-
-
-// ==========================================================================
-// V4 CARD-STOCK FOIL SEAL CLIP-PATH, PARTICLE FLECKS & TACTILE HOVER ENGINE
-// ==========================================================================
-(function initV4CardStockSystem() {
-  if (typeof document === 'undefined') return;
-
-  // 1. Compute 64-Point Scalloped Star Polygon Clip-Path once at boot
-  const pts = Array.from({ length: 64 }, (_, i) => {
-    const a = (i / 64) * Math.PI * 2;
-    const r = i % 2 ? 46.5 : 50;
-    return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`;
-  });
-  const sealClip = `polygon(${pts.join(',')})`;
-  if (document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
-    document.documentElement.style.setProperty('--seal-clip', sealClip);
+  function openFullNewsStory(newsIdx) {
+    openFullNewsModal(newsIdx);
   }
 
-  // 2. Foil Flecks Particle Burst on Seal Click
-  function triggerCardFoilFlecks(sealBtn) {
-    try {
-      if (!sealBtn || typeof window === 'undefined') return;
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const card = sealBtn.closest('.luxury-card-stock');
-      const cv = card ? card.querySelector('.fx-canvas') : null;
-      if (!cv || !cv.getContext) return;
-      const cx = cv.getContext('2d');
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const W = card.offsetWidth || 500;
-      const H = card.offsetHeight || 400;
-      cv.width = W * dpr;
-      cv.height = H * dpr;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function closeFullNewsModal() {
+    const modal = document.getElementById('fullNewsModal');
+    if (modal) modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+  }
 
-      const a = sealBtn.getBoundingClientRect();
-      const b = card.getBoundingClientRect();
-      const ox = a.left - b.left + a.width / 2;
-      const oy = a.top - b.top + a.height / 2;
-      const cols = ['#B88728', '#E6C56F', '#F5E3A6', '#78530D', '#FFF6D6'];
+  window.openFullNewsModal = openFullNewsModal;
+  window.openFullNewsStory = openFullNewsModal;
+  window.closeFullNewsModal = closeFullNewsModal;
+  window.openFullNewsModalFromBanner = openFullNewsModalFromBanner;
+  window.openFullNewsModalFromWire = openFullNewsModalFromWire;
 
-      const particles = Array.from({ length: 48 }, () => {
-        const ang = Math.random() * Math.PI * 2;
-        const sp = 2 + Math.random() * 5.5;
-        return {
-          x: ox + Math.cos(ang) * 28,
-          y: oy + Math.sin(ang) * 28,
-          vx: Math.cos(ang) * sp,
-          vy: Math.sin(ang) * sp - 1,
-          s: 1.4 + Math.random() * 2.0,
-          c: cols[(Math.random() * cols.length) | 0],
-          l: 1
-        };
-      });
 
-      (function stepFlecks() {
-        cx.clearRect(0, 0, W, H);
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.vx *= 0.95;
-          p.vy = p.vy * 0.95 + 0.05;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.l -= 0.022;
-          cx.globalAlpha = Math.max(p.l, 0);
-          cx.fillStyle = p.c;
-          cx.beginPath();
-          cx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
-          cx.fill();
-        }
-        if (particles.some((p) => p.l > 0)) {
-          requestAnimationFrame(stepFlecks);
-        } else {
+  // ==========================================================================
+  // V4 CARD-STOCK FOIL SEAL CLIP-PATH, PARTICLE FLECKS & TACTILE HOVER ENGINE
+  // ==========================================================================
+  (function initV4CardStockSystem() {
+    if (typeof document === 'undefined') return;
+
+    // 1. Compute 64-Point Scalloped Star Polygon Clip-Path once at boot
+    const pts = Array.from({ length: 64 }, (_, i) => {
+      const a = (i / 64) * Math.PI * 2;
+      const r = i % 2 ? 46.5 : 50;
+      return `${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`;
+    });
+    const sealClip = `polygon(${pts.join(',')})`;
+    if (document.documentElement && document.documentElement.style && typeof document.documentElement.style.setProperty === 'function') {
+      document.documentElement.style.setProperty('--seal-clip', sealClip);
+    }
+
+    // 2. Foil Flecks Particle Burst on Seal Click
+    function triggerCardFoilFlecks(sealBtn) {
+      try {
+        if (!sealBtn || typeof window === 'undefined') return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const card = sealBtn.closest('.luxury-card-stock');
+        const cv = card ? card.querySelector('.fx-canvas') : null;
+        if (!cv || !cv.getContext) return;
+        const cx = cv.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = card.offsetWidth || 500;
+        const H = card.offsetHeight || 400;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const a = sealBtn.getBoundingClientRect();
+        const b = card.getBoundingClientRect();
+        const ox = a.left - b.left + a.width / 2;
+        const oy = a.top - b.top + a.height / 2;
+        const cols = ['#B88728', '#E6C56F', '#F5E3A6', '#78530D', '#FFF6D6'];
+
+        const particles = Array.from({ length: 48 }, () => {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = 2 + Math.random() * 5.5;
+          return {
+            x: ox + Math.cos(ang) * 28,
+            y: oy + Math.sin(ang) * 28,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp - 1,
+            s: 1.4 + Math.random() * 2.0,
+            c: cols[(Math.random() * cols.length) | 0],
+            l: 1
+          };
+        });
+
+        (function stepFlecks() {
           cx.clearRect(0, 0, W, H);
-        }
-      })();
-    } catch (e) {}
-  }
-
-  window.triggerCardFoilFlecks = triggerCardFoilFlecks;
-
-  // 3. Subtle Damped Spring Tilt on Interactive Overlay Cards (Disabled on Projector)
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('pointermove', (e) => {
-      if (typeof currentRole !== 'undefined' && currentRole === 'PROJECTOR') return;
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      const activeCard = e.target && typeof e.target.closest === 'function'
-        ? e.target.closest('.luxury-card-stock')
-        : null;
-      if (!activeCard || !activeCard.getBoundingClientRect) return;
-      const rect = activeCard.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const normX = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)));
-      const normY = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)));
-
-      activeCard.style.setProperty('--rx', (-normY * 1.6).toFixed(2));
-      activeCard.style.setProperty('--ry', (normX * 1.8).toFixed(2));
-      activeCard.style.setProperty('--mx', (50 + normX * 25).toFixed(1) + '%');
-      activeCard.style.setProperty('--my', (30 + normY * 20).toFixed(1) + '%');
-    }, { passive: true });
-  }
-})();
-
-// ==========================================================================
-// TIMELESS REAL-TIME WALL CLOCK & DYNAMIC YEAR ENGINE (MULTI-DECADE COMPATIBLE)
-// ==========================================================================
-(function initTimelessRealtimeEngine() {
-  function tickRealtimeClocks() {
-    try {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-      const yearStr = String(now.getFullYear());
-
-      // Update all real-time wall clocks
-      const traderRtc = document.getElementById('traderRealTimeClock');
-      if (traderRtc) traderRtc.textContent = timeStr;
-
-      const projRtc = document.getElementById('projRealTimeClock');
-      if (projRtc) projRtc.textContent = '🕒 ' + timeStr;
-
-      const loginRtc = document.getElementById('loginRealTimeClock');
-      if (loginRtc) loginRtc.textContent = timeStr;
-
-      // Update all dynamic year elements across footers and certificates
-      if (typeof document !== 'undefined') {
-        const yearEls = document.querySelectorAll('.ttf-current-year');
-        for (let i = 0; i < yearEls.length; i++) {
-          if (yearEls[i].textContent !== yearStr) {
-            yearEls[i].textContent = yearStr;
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.vx *= 0.95;
+            p.vy = p.vy * 0.95 + 0.05;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.l -= 0.022;
+            cx.globalAlpha = Math.max(p.l, 0);
+            cx.fillStyle = p.c;
+            cx.beginPath();
+            cx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+            cx.fill();
           }
-        }
-      }
-    } catch (e) {}
-  }
-
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    tickRealtimeClocks();
-    setInterval(tickRealtimeClocks, 1000);
-  }
-})();
-
-
-// ==========================================================================
-// VINTAGE FINANCIAL BROADSHEET & ARCHIVAL BRAND SYSTEM ENGINE (v3.0)
-// Themes: Aged Linen (#f6f1e5), FT Salmon (#fbf0e4), NYT Ivory (#faf8f3)
-// Typewriter Audio Feedback • Font Scaler • Reading Track • Print Support
-// ==========================================================================
-(function initBroadsheetBrandEngine() {
-  // 1. Web Audio API Mechanical Typewriter & Telegraph Synthesizer
-  const BroadsheetSound = {
-    ctx: null,
-    soundEnabled: false,
-
-    init() {
-      try {
-        const saved = localStorage.getItem('ttf_typewriter_sound');
-        this.soundEnabled = saved === 'true';
-      } catch (e) {
-        this.soundEnabled = false;
-      }
-
-      this.updateUI();
-
-      const toggleBtn = document.getElementById('soundToggleBtn');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-          this.toggleSound();
-        });
-      }
-
-      // Intercept button and interactive clicks for physical typewriter tick
-      if (typeof document !== 'undefined') {
-        document.addEventListener('click', (e) => {
-          const t = e.target;
-          if (!t) return;
-          if (t.closest('button') || t.closest('.font-btn') || t.closest('.vintage-tab-button') || t.closest('.lot-pill')) {
-            this.playClick();
+          if (particles.some((p) => p.l > 0)) {
+            requestAnimationFrame(stepFlecks);
+          } else {
+            cx.clearRect(0, 0, W, H);
           }
-        }, true);
-
-        document.addEventListener('keydown', (e) => {
-          const t = e.target;
-          if (!t) return;
-          if (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA') {
-            this.playClick();
-          }
-        }, true);
-      }
-    },
-
-    getContext() {
-      if (!this.ctx) {
-        try {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) this.ctx = new AudioContextClass();
-        } catch (e) {}
-      }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      return this.ctx;
-    },
-
-    toggleSound() {
-      this.soundEnabled = !this.soundEnabled;
-      try {
-        localStorage.setItem('ttf_typewriter_sound', String(this.soundEnabled));
-      } catch (e) {}
-      this.updateUI();
-      if (this.soundEnabled) {
-        this.playChime();
-      }
-    },
-
-    updateUI() {
-      const btn = document.getElementById('soundToggleBtn');
-      if (btn) {
-        if (this.soundEnabled) {
-          btn.classList.remove('muted');
-          btn.innerHTML = '<span>🔊</span> SOUND ON';
-        } else {
-          btn.classList.add('muted');
-          btn.innerHTML = '<span>🔈</span> MUTED';
-        }
-      }
-    },
-
-    playClick() {
-      if (!this.soundEnabled) return;
-      const ctx = this.getContext();
-      if (!ctx) return;
-      try {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(600, now);
-        osc.frequency.exponentialRampToValueAtTime(120, now + 0.035);
-
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.035);
-      } catch (e) {}
-    },
-
-    playChime() {
-      if (!this.soundEnabled) return;
-      const ctx = this.getContext();
-      if (!ctx) return;
-      try {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(440, now + 0.15);
-
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.15);
-      } catch (e) {}
+        })();
+      } catch (e) { }
     }
-  };
 
-  // 2. 100% Light Pastel Theme Cycler (Aged Linen -> FT Salmon -> NYT Ivory)
-  const BroadsheetTheme = {
-    themes: ['theme-aged', 'theme-salmon', 'theme-ivory'],
-    labels: {
-      'theme-aged': 'AGED PARCHMENT',
-      'theme-salmon': 'FT SALMON PEACH',
-      'theme-ivory': 'NYT HERITAGE IVORY'
-    },
-    icons: {
-      'theme-aged': '📜',
-      'theme-salmon': '📰',
-      'theme-ivory': '🏛️'
-    },
-    currentTheme: 'theme-aged',
+    window.triggerCardFoilFlecks = triggerCardFoilFlecks;
 
-    init() {
-      let saved = 'theme-aged';
-      try {
-        saved = localStorage.getItem('ttf_broadsheet_theme') || 'theme-aged';
-      } catch (e) {}
+    // 3. Subtle Damped Spring Tilt on Interactive Overlay Cards (Disabled on Projector)
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pointermove', (e) => {
+        if (typeof currentRole !== 'undefined' && currentRole === 'PROJECTOR') return;
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        const activeCard = e.target && typeof e.target.closest === 'function'
+          ? e.target.closest('.luxury-card-stock')
+          : null;
+        if (!activeCard || !activeCard.getBoundingClientRect) return;
+        const rect = activeCard.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
 
-      if (this.themes.includes(saved)) {
-        this.currentTheme = saved;
-      }
-      this.apply(this.currentTheme);
+        const normX = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)));
+        const normY = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)));
 
-      const btn = document.getElementById('themeToggleBtn');
-      if (btn) {
-        btn.addEventListener('click', () => {
-          this.cycle();
-        });
-      }
-    },
-
-    apply(theme) {
-      this.currentTheme = theme;
-      if (typeof document !== 'undefined' && document.body) {
-        this.themes.forEach(t => document.body.classList.remove(t));
-        document.body.classList.add(theme);
-      }
-
-      const labelEl = document.getElementById('themeLabel');
-      const iconEl = document.getElementById('themeIcon');
-      if (labelEl) labelEl.textContent = this.labels[theme] || 'AGED PARCHMENT';
-      if (iconEl) iconEl.textContent = this.icons[theme] || '📜';
-
-      try {
-        localStorage.setItem('ttf_broadsheet_theme', theme);
-      } catch (e) {}
-    },
-
-    cycle() {
-      const nextIdx = (this.themes.indexOf(this.currentTheme) + 1) % this.themes.length;
-      this.apply(this.themes[nextIdx]);
-      BroadsheetSound.playClick();
+        activeCard.style.setProperty('--rx', (-normY * 1.6).toFixed(2));
+        activeCard.style.setProperty('--ry', (normX * 1.8).toFixed(2));
+        activeCard.style.setProperty('--mx', (50 + normX * 25).toFixed(1) + '%');
+        activeCard.style.setProperty('--my', (30 + normY * 20).toFixed(1) + '%');
+      }, { passive: true });
     }
-  };
+  })();
 
-  // 3. Typographic Font Scale Adjuster (sm / md / lg)
-  const BroadsheetTypeScale = {
-    sizes: ['font-size-sm', 'font-size-md', 'font-size-lg'],
-    currentSize: 'font-size-md',
-
-    init() {
-      let saved = 'font-size-md';
+  // ==========================================================================
+  // TIMELESS REAL-TIME WALL CLOCK & DYNAMIC YEAR ENGINE (MULTI-DECADE COMPATIBLE)
+  // ==========================================================================
+  (function initTimelessRealtimeEngine() {
+    function tickRealtimeClocks() {
       try {
-        saved = localStorage.getItem('ttf_broadsheet_fontsize') || 'font-size-md';
-      } catch (e) {}
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        const yearStr = String(now.getFullYear());
 
-      if (this.sizes.includes(saved)) {
-        this.currentSize = saved;
-      }
-      this.apply(this.currentSize);
+        // Update all real-time wall clocks
+        const traderRtc = document.getElementById('traderRealTimeClock');
+        if (traderRtc) traderRtc.textContent = timeStr;
 
-      if (typeof document !== 'undefined') {
-        const buttons = document.querySelectorAll('.font-btn');
-        buttons.forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sz = btn.getAttribute('data-size');
-            const targetClass = 'font-size-' + sz;
-            if (this.sizes.includes(targetClass)) {
-              this.apply(targetClass);
-              BroadsheetSound.playClick();
+        const projRtc = document.getElementById('projRealTimeClock');
+        if (projRtc) projRtc.textContent = '🕒 ' + timeStr;
+
+        const loginRtc = document.getElementById('loginRealTimeClock');
+        if (loginRtc) loginRtc.textContent = timeStr;
+
+        // Update all dynamic year elements across footers and certificates
+        if (typeof document !== 'undefined') {
+          const yearEls = document.querySelectorAll('.ttf-current-year');
+          for (let i = 0; i < yearEls.length; i++) {
+            if (yearEls[i].textContent !== yearStr) {
+              yearEls[i].textContent = yearStr;
             }
+          }
+        }
+      } catch (e) { }
+    }
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      tickRealtimeClocks();
+      setInterval(tickRealtimeClocks, 1000);
+    }
+  })();
+
+
+  // ==========================================================================
+  // VINTAGE FINANCIAL BROADSHEET & ARCHIVAL BRAND SYSTEM ENGINE (v3.0)
+  // Themes: Aged Linen (#f6f1e5), FT Salmon (#fbf0e4), NYT Ivory (#faf8f3)
+  // Typewriter Audio Feedback • Font Scaler • Reading Track • Print Support
+  // ==========================================================================
+  (function initBroadsheetBrandEngine() {
+    // 1. Web Audio API Mechanical Typewriter & Telegraph Synthesizer
+    const BroadsheetSound = {
+      ctx: null,
+      soundEnabled: false,
+
+      init() {
+        try {
+          const saved = localStorage.getItem('ttf_typewriter_sound');
+          this.soundEnabled = saved === 'true';
+        } catch (e) {
+          this.soundEnabled = false;
+        }
+
+        this.updateUI();
+
+        const toggleBtn = document.getElementById('soundToggleBtn');
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', () => {
+            this.toggleSound();
           });
+        }
+
+        // Intercept button and interactive clicks for physical typewriter tick
+        if (typeof document !== 'undefined') {
+          document.addEventListener('click', (e) => {
+            const t = e.target;
+            if (!t) return;
+            if (t.closest('button') || t.closest('.font-btn') || t.closest('.vintage-tab-button') || t.closest('.lot-pill')) {
+              this.playClick();
+            }
+          }, true);
+
+          document.addEventListener('keydown', (e) => {
+            const t = e.target;
+            if (!t) return;
+            if (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA') {
+              this.playClick();
+            }
+          }, true);
+        }
+      },
+
+      getContext() {
+        if (!this.ctx) {
+          try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) this.ctx = new AudioContextClass();
+          } catch (e) { }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => { });
+        }
+        return this.ctx;
+      },
+
+      toggleSound() {
+        this.soundEnabled = !this.soundEnabled;
+        try {
+          localStorage.setItem('ttf_typewriter_sound', String(this.soundEnabled));
+        } catch (e) { }
+        this.updateUI();
+        if (this.soundEnabled) {
+          this.playChime();
+        }
+      },
+
+      updateUI() {
+        const btn = document.getElementById('soundToggleBtn');
+        if (btn) {
+          if (this.soundEnabled) {
+            btn.classList.remove('muted');
+            btn.innerHTML = '<span>🔊</span> SOUND ON';
+          } else {
+            btn.classList.add('muted');
+            btn.innerHTML = '<span>🔈</span> MUTED';
+          }
+        }
+      },
+
+      playClick() {
+        if (!this.soundEnabled) return;
+        const ctx = this.getContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.035);
+
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.035);
+        } catch (e) { }
+      },
+
+      playChime() {
+        if (!this.soundEnabled) return;
+        const ctx = this.getContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(440, now + 0.15);
+
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } catch (e) { }
+      }
+    };
+
+    // 2. 100% Light Pastel Theme Cycler (Aged Linen -> FT Salmon -> NYT Ivory)
+    const BroadsheetTheme = {
+      themes: ['theme-aged', 'theme-salmon', 'theme-ivory'],
+      labels: {
+        'theme-aged': 'AGED PARCHMENT',
+        'theme-salmon': 'FT SALMON PEACH',
+        'theme-ivory': 'NYT HERITAGE IVORY'
+      },
+      icons: {
+        'theme-aged': '📜',
+        'theme-salmon': '📰',
+        'theme-ivory': '🏛️'
+      },
+      currentTheme: 'theme-aged',
+
+      init() {
+        let saved = 'theme-aged';
+        try {
+          saved = localStorage.getItem('ttf_broadsheet_theme') || 'theme-aged';
+        } catch (e) { }
+
+        if (this.themes.includes(saved)) {
+          this.currentTheme = saved;
+        }
+        this.apply(this.currentTheme);
+
+        const btn = document.getElementById('themeToggleBtn');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            this.cycle();
+          });
+        }
+      },
+
+      apply(theme) {
+        this.currentTheme = theme;
+        if (typeof document !== 'undefined' && document.body) {
+          this.themes.forEach(t => document.body.classList.remove(t));
+          document.body.classList.add(theme);
+        }
+
+        const labelEl = document.getElementById('themeLabel');
+        const iconEl = document.getElementById('themeIcon');
+        if (labelEl) labelEl.textContent = this.labels[theme] || 'AGED PARCHMENT';
+        if (iconEl) iconEl.textContent = this.icons[theme] || '📜';
+
+        try {
+          localStorage.setItem('ttf_broadsheet_theme', theme);
+        } catch (e) { }
+      },
+
+      cycle() {
+        const nextIdx = (this.themes.indexOf(this.currentTheme) + 1) % this.themes.length;
+        this.apply(this.themes[nextIdx]);
+        BroadsheetSound.playClick();
+      }
+    };
+
+    // 3. Typographic Font Scale Adjuster (sm / md / lg)
+    const BroadsheetTypeScale = {
+      sizes: ['font-size-sm', 'font-size-md', 'font-size-lg'],
+      currentSize: 'font-size-md',
+
+      init() {
+        let saved = 'font-size-md';
+        try {
+          saved = localStorage.getItem('ttf_broadsheet_fontsize') || 'font-size-md';
+        } catch (e) { }
+
+        if (this.sizes.includes(saved)) {
+          this.currentSize = saved;
+        }
+        this.apply(this.currentSize);
+
+        if (typeof document !== 'undefined') {
+          const buttons = document.querySelectorAll('.font-btn');
+          buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+              const sz = btn.getAttribute('data-size');
+              const targetClass = 'font-size-' + sz;
+              if (this.sizes.includes(targetClass)) {
+                this.apply(targetClass);
+                BroadsheetSound.playClick();
+              }
+            });
+          });
+        }
+      },
+
+      apply(sizeClass) {
+        this.currentSize = sizeClass;
+        if (typeof document !== 'undefined' && document.body) {
+          this.sizes.forEach(s => document.body.classList.remove(s));
+          document.body.classList.add(sizeClass);
+
+          const buttons = document.querySelectorAll('.font-btn');
+          buttons.forEach(btn => {
+            const sz = btn.getAttribute('data-size');
+            btn.classList.toggle('active', 'font-size-' + sz === sizeClass);
+          });
+        }
+
+        try {
+          localStorage.setItem('ttf_broadsheet_fontsize', sizeClass);
+        } catch (e) { }
+      }
+    };
+
+    // 4. Broadsheet Reading Progress & Print Edition
+    const BroadsheetReadingTrack = {
+      init() {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+        const track = document.getElementById('readingProgressBar');
+        if (track) {
+          window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+            track.style.width = scrolled.toFixed(1) + '%';
+          }, { passive: true });
+        }
+
+        const printBtn = document.getElementById('printEditionBtn');
+        if (printBtn) {
+          printBtn.addEventListener('click', () => {
+            BroadsheetSound.playClick();
+            window.print();
+          });
+        }
+      }
+    };
+
+    // Expose global helpers
+    if (typeof window !== 'undefined') {
+      window.SoundEngine = BroadsheetSound;
+      window.BroadsheetTheme = BroadsheetTheme;
+      window.BroadsheetTypeScale = BroadsheetTypeScale;
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          BroadsheetSound.init();
+          BroadsheetTheme.init();
+          BroadsheetTypeScale.init();
+          BroadsheetReadingTrack.init();
         });
-      }
-    },
-
-    apply(sizeClass) {
-      this.currentSize = sizeClass;
-      if (typeof document !== 'undefined' && document.body) {
-        this.sizes.forEach(s => document.body.classList.remove(s));
-        document.body.classList.add(sizeClass);
-
-        const buttons = document.querySelectorAll('.font-btn');
-        buttons.forEach(btn => {
-          const sz = btn.getAttribute('data-size');
-          btn.classList.toggle('active', 'font-size-' + sz === sizeClass);
-        });
-      }
-
-      try {
-        localStorage.setItem('ttf_broadsheet_fontsize', sizeClass);
-      } catch (e) {}
-    }
-  };
-
-  // 4. Broadsheet Reading Progress & Print Edition
-  const BroadsheetReadingTrack = {
-    init() {
-      if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-      const track = document.getElementById('readingProgressBar');
-      if (track) {
-        window.addEventListener('scroll', () => {
-          const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-          const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-          const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
-          track.style.width = scrolled.toFixed(1) + '%';
-        }, { passive: true });
-      }
-
-      const printBtn = document.getElementById('printEditionBtn');
-      if (printBtn) {
-        printBtn.addEventListener('click', () => {
-          BroadsheetSound.playClick();
-          window.print();
-        });
-      }
-    }
-  };
-
-  // Expose global helpers
-  if (typeof window !== 'undefined') {
-    window.SoundEngine = BroadsheetSound;
-    window.BroadsheetTheme = BroadsheetTheme;
-    window.BroadsheetTypeScale = BroadsheetTypeScale;
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
+      } else {
         BroadsheetSound.init();
         BroadsheetTheme.init();
         BroadsheetTypeScale.init();
         BroadsheetReadingTrack.init();
-      });
-    } else {
-      BroadsheetSound.init();
-      BroadsheetTheme.init();
-      BroadsheetTypeScale.init();
-      BroadsheetReadingTrack.init();
+      }
     }
-  }
-})();
+  })();
 
-document.addEventListener('DOMContentLoaded', () => {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const r = (params.get('role') || '').toUpperCase();
-    const uEl = document.getElementById('loginUsername');
-    if (uEl && !uEl.value) {
-      if (r === 'PROJECTOR') uEl.value = 'projector';
-      else if (r === 'SOUND_CONSOLE') uEl.value = 'sound';
-      else if (r === 'HOST') uEl.value = 'host';
-    }
-  } catch (e) {}
-});
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const r = (params.get('role') || '').toUpperCase();
+      const uEl = document.getElementById('loginUsername');
+      if (uEl && !uEl.value) {
+        if (r === 'PROJECTOR') uEl.value = 'projector';
+        else if (r === 'SOUND_CONSOLE') uEl.value = 'sound';
+        else if (r === 'HOST') uEl.value = 'host';
+      }
+    } catch (e) { }
+  });
