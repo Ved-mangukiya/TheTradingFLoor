@@ -1256,6 +1256,17 @@ function playInstitutionalSound(cueName) {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.06);
+    } else if (cueName === 'btn_step') {
+      playNote(980, now, 0.025, 'triangle', 0.14);
+    } else if (cueName === 'btn_primary_action') {
+      playNote(523.25, now, 0.06, 'triangle', 0.18);
+      playNote(659.25, now + 0.04, 0.08, 'triangle', 0.18);
+    } else if (cueName === 'btn_danger_action') {
+      playNote(246.94, now, 0.09, 'sawtooth', 0.14);
+      playNote(196.00, now + 0.06, 0.12, 'sawtooth', 0.14);
+    } else if (cueName === 'btn_done') {
+      playNote(587.33, now, 0.06, 'sine', 0.16);
+      playNote(880.00, now + 0.05, 0.10, 'sine', 0.18);
     } else if (cueName === 'ui_click' || cueName === 'lot_click' || cueName === 'button_click') {
       // Snappy physical mechanical micro-tick for buttons and lots
       const osc = ctx.createOscillator();
@@ -2607,16 +2618,35 @@ function attachWebSocketEvents(onOpenHook) {
       if (msg.serverTimeMs) {
         serverClockOffsetMs = Date.now() - msg.serverTimeMs;
       }
-      if (latestState && latestState.gameState) {
-        if (msg.scheduledStartTime) latestState.gameState.scheduledStartTime = msg.scheduledStartTime;
-        if (msg.scheduledDurationSeconds) latestState.gameState.scheduledDurationSeconds = msg.scheduledDurationSeconds;
-        latestState.gameState.scheduledStartRemainingMs = msg.remainingMs;
+      if (!latestState) latestState = {};
+      if (!latestState.gameState) latestState.gameState = {};
+      latestState.gameState.status = 'SCHEDULED';
+      if (msg.scheduledStartTime) latestState.gameState.scheduledStartTime = msg.scheduledStartTime;
+      if (msg.scheduledDurationSeconds) latestState.gameState.scheduledDurationSeconds = msg.scheduledDurationSeconds;
+      latestState.gameState.scheduledStartRemainingMs = msg.remainingMs;
+
+      const remSec = Math.max(0, Math.floor((msg.remainingMs || 0) / 1000));
+      const hostClockEl = document.getElementById('hostScheduledCountdownClock');
+      if (hostClockEl) hostClockEl.textContent = formatMMSS(remSec);
+      const hostBannerEl = document.getElementById('hostScheduledCountdownBanner');
+      if (hostBannerEl && currentRole === 'HOST') hostBannerEl.classList.remove('hidden');
+
+      const traderWaitEl = document.getElementById('traderWaitingRoomCountdown');
+      if (traderWaitEl) traderWaitEl.textContent = formatMMSS(remSec);
+
+      if (!isLoggedIn) {
+        updateLoginEventStatusBanner(latestState);
       }
       return;
     }
 
     if (msg.type === 'EVENT_SCHEDULE_CANCELLED') {
-      if (typeof releaseActionLockById === 'function') releaseActionLockById('btnFlowCancelSchedule');
+      if (typeof releaseActionLockById === 'function') {
+        releaseActionLockById('btnFlowCancelSchedule');
+        releaseActionLockById('btnHostCancelAndEditSetup');
+      }
+      const hostBannerEl = document.getElementById('hostScheduledCountdownBanner');
+      if (hostBannerEl) hostBannerEl.classList.add('hidden');
       if (latestState && latestState.gameState) {
         latestState.gameState.status = 'STANDBY';
         latestState.gameState.scheduledStartTime = null;
@@ -11675,6 +11705,30 @@ function syncHostProgressiveDisclosure(gs) {
     );
   }
 
+  function hostCancelScheduleAndEditSetup() {
+    if (!ws || ws.readyState !== WebSocket.OPEN || !sessionToken || currentRole !== 'HOST') return;
+    const btn = document.getElementById('btnHostCancelAndEditSetup');
+    if (btn && typeof applyActionContractLock === 'function') {
+      applyActionContractLock(btn, 'Cancelling...');
+    }
+    playInstitutionalSound('btn_danger_action');
+    ws.send(JSON.stringify({ action: 'HOST_CANCEL_SCHEDULE', session_token: sessionToken }));
+    const gs = latestState && latestState.gameState;
+    if (!gs || ((gs.currentDay || 1) === 1 && (gs.elapsedSeconds || 0) === 0)) {
+      setTimeout(() => {
+        if (ws && ws.readyState === WebSocket.OPEN && sessionToken) {
+          ws.send(JSON.stringify({ action: 'HOST_UNLOCK_EVENT_CONFIG', session_token: sessionToken }));
+        }
+        switchHostTab('setup');
+        showOrderToast('Timer cancelled & setup unlocked. You can now edit event settings.', true);
+      }, 150);
+    } else {
+      switchHostTab('setup');
+      showOrderToast('Scheduled timer cancelled. Returned to Standby.', true);
+    }
+  }
+  window.hostCancelScheduleAndEditSetup = hostCancelScheduleAndEditSetup;
+
   function hostNextDay() {
     if (!ws || !sessionToken) return;
     // Used for direct calls; handleFlowPrimaryAction uses hostConcludeAndAdvanceDay
@@ -15286,6 +15340,9 @@ function syncHostProgressiveDisclosure(gs) {
       inFlightActionButtons.delete(button);
     }
     button.disabled = false;
+    button.classList.remove('btn-loading');
+    button.classList.add('btn-done');
+    setTimeout(() => { if (button) button.classList.remove('btn-done'); }, 850);
     if (button.dataset.originalHtml) {
       button.innerHTML = button.dataset.originalHtml;
     } else if (button.dataset.originalText) {

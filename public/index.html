@@ -1693,6 +1693,15 @@
             style="padding: 8px 14px; font-size: 12px; font-weight: 700; border-color: var(--error-red); color: var(--error-red); display: inline-flex; align-items: center; gap: 5px;">
             <svg class="tf-icon tf-icon-stroke" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Cancel Schedule
           </button>
+          <div id="hostScheduledCountdownBanner" class="hidden"
+            style="display: inline-flex; align-items: center; gap: 10px; background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 8px; padding: 6px 12px;">
+            <span style="font-size: 11px; font-weight: 800; color: #1E40AF; text-transform: uppercase; letter-spacing: 0.04em;">Opens In</span>
+            <span id="hostScheduledCountdownClock" style="font-family: var(--font-mono); font-size: 16px; font-weight: 900; color: #1E3A8A;">05:00</span>
+            <button id="btnHostCancelAndEditSetup" type="button" onclick="hostCancelScheduleAndEditSetup()" class="btn btn-outline"
+              style="padding: 4px 10px; font-size: 11px; font-weight: 800; border-color: #DC2626; color: #DC2626; background: #FFFFFF;">
+              Cancel &amp; Edit Setup
+            </button>
+          </div>
           <button id="btnMarketCloseSession" type="button" onclick="handleFlowPrimaryAction()"
             class="hidden btn btn-outline"
             style="padding: 8px 14px; font-size: 12px; font-weight: 800; border-color: #14352B; color: #14352B; display: inline-flex; align-items: center; gap: 5px;">

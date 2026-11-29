@@ -8520,3 +8520,30 @@ canvas {
   box-shadow: 0 0 0 3px rgba(184, 135, 40, 0.2);
   outline: none;
 }
+
+/* Button Interactive Faces: Loading, Done, Disabled */
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.48 !important;
+  filter: grayscale(0.55);
+  cursor: not-allowed !important;
+  pointer-events: none;
+  box-shadow: none !important;
+}
+
+.btn-loading {
+  position: relative;
+  opacity: 0.78 !important;
+  cursor: wait !important;
+  animation: tfBtnPulse 1.1s ease-in-out infinite;
+}
+
+.btn-done {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35) !important;
+  transition: box-shadow 0.25s ease;
+}
+
+@keyframes tfBtnPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 0.92; }
+}
