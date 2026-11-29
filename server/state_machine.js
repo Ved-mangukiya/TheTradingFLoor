@@ -157,6 +157,7 @@ function validateEventConfigPayload(payload, currentCompanies = [], currentTeams
     if (payload.teams.length < 1) {
       errors.push('At least 1 participating team is required.');
     }
+    const RESERVED_USERNAMES = new Set(['host', 'projector', 'sound', 'winner']);
     const seenUsernames = new Set();
     payload.teams.forEach((t, idx) => {
       const n = String(t.name || '').trim();
@@ -164,6 +165,7 @@ function validateEventConfigPayload(payload, currentCompanies = [], currentTeams
       const u = String(t.username || `team${idx + 1}`).trim().toLowerCase();
       if (!n) errors.push(`Team ${idx + 1} display name is required.`);
       if (!p) errors.push(`Team ${idx + 1} password is required.`);
+      if (RESERVED_USERNAMES.has(u)) errors.push(`Username "${u}" is reserved for system control terminals.`);
       if (seenUsernames.has(u)) errors.push(`Duplicate username "${u}" on Team ${idx + 1}.`);
       seenUsernames.add(u);
     });

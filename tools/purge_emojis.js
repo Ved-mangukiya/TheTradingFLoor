@@ -27,12 +27,30 @@ const MORE_ICONS = {
 };
 
 let count = 0;
-for (const [em, svg] of Object.entries(MORE_ICONS)) {
-  const parts = html.split(em);
-  if (parts.length > 1) {
-    count += (parts.length - 1);
-    html = parts.join(svg);
+// Replace emojis only in text nodes (outside of <...> HTML tags and attributes)
+html = html.replace(/(<[^>]*>)|([^<]+)/g, (match, tag, text) => {
+  if (tag) {
+    // Strip emojis from double-quoted attributes without injecting HTML/SVG
+    return tag.replace(/(placeholder|title|alt|aria-label)="([^"]*)"/g, (attrMatch, attr, val) => {
+      let cleaned = val;
+      for (const em of Object.keys(MORE_ICONS)) {
+        if (cleaned.includes(em)) {
+          cleaned = cleaned.split(em).join('');
+          count++;
+        }
+      }
+      return `${attr}="${cleaned.trim()}"`;
+    });
   }
-}
+  let out = text;
+  for (const [em, svg] of Object.entries(MORE_ICONS)) {
+    const parts = out.split(em);
+    if (parts.length > 1) {
+      count += (parts.length - 1);
+      out = parts.join(svg);
+    }
+  }
+  return out;
+});
 fs.writeFileSync(htmlPath, html, 'utf8');
 console.log(`Replaced ${count} additional emojis.`);

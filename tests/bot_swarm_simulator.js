@@ -160,8 +160,8 @@ async function runBotSwarmSimulator() {
           action: 'ORDER',
           session_token: bot.token,
           ticker,
-          orderSide: side,
-          orderQuantity: qty
+          type: side,
+          quantity: qty
         }));
         totalOrdersDispatched++;
       }));
@@ -209,6 +209,10 @@ async function runBotSwarmSimulator() {
     // Assert leaderboard / team balances
     const leaderboard = finalState.leaderboard || [];
     assert(leaderboard.length > 0, 'Leaderboard must contain ranked teams');
+
+    const totalFilledTrades = leaderboard.reduce((sum, t) => sum + (t.tradeCount || 0), 0);
+    assert(totalFilledTrades > 0, 'Bot swarm must actually execute trades');
+    console.log(`  ✓ PASS: Bot swarm executed ${totalFilledTrades} real filled trades`);
 
     leaderboard.forEach((team) => {
       assert(!isNaN(team.cash), `Team ${team.name} cash must NOT be NaN`);

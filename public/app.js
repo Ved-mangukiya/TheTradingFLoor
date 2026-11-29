@@ -1323,7 +1323,7 @@ function playInstitutionalSound(cueName) {
         osc.start(now + idx * 0.05);
         osc.stop(now + idx * 0.05 + 1.65);
       });
-    } else if (cueName === 'circuit_recovery') {
+    } else if (cueName === 'circuit_recovery' || cueName === 'circuit_release') {
       // Bright ascending glissando harp cascade (stock circuit limit unhalted)
       [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
@@ -1569,7 +1569,15 @@ function playInstitutionalSound(cueName) {
       subGain.connect(ctx.destination);
       subOsc.start(boomTime);
       subOsc.stop(boomTime + 1.85);
-    } else if (cueName === 'champion_fanfare_epic') {
+    } else if (cueName === 'presentation_bronze') {
+    playNote(392.00, now, 0.25, 'triangle', 0.28);
+    playNote(493.88, now + 0.14, 0.35, 'triangle', 0.30);
+    playNote(587.33, now + 0.28, 0.55, 'triangle', 0.32);
+  } else if (cueName === 'presentation_silver') {
+    playNote(440.00, now, 0.25, 'triangle', 0.30);
+    playNote(554.37, now + 0.14, 0.35, 'triangle', 0.32);
+    playNote(659.25, now + 0.28, 0.60, 'triangle', 0.35);
+  } else if (cueName === 'champion_fanfare_epic' || cueName === 'winner_trumpet') {
       // Grand D-Major multi-octave victory fanfare (D4, F#4, A4, D5, F#5, A5, D6)
       const brassNotes = [
         { freq: 293.66, time: 0.0, dur: 0.35, vol: 0.35 }, // D4
@@ -2515,6 +2523,13 @@ function attachWebSocketEvents(onOpenHook) {
       case 'CHECKPOINT_CREATED_ACK':
         releaseActionLockById('btnHostCreateCheckpoint');
         break;
+      case 'EVENT_SCHEDULED':
+        releaseActionLockById('btnConfirmPostLockSchedule');
+        releaseActionLockById('btnFlowScheduleAction');
+        break;
+      case 'EVENT_SCHEDULE_CANCELLED':
+        releaseActionLockById('btnFlowCancelSchedule');
+        break;
       case 'CHECKPOINT_RESTORED_ACK':
       case 'MARKET_RESTORED':
       case 'ACTION_REJECTED':
@@ -2565,6 +2580,15 @@ function attachWebSocketEvents(onOpenHook) {
       if (!latestState.gameState) latestState.gameState = {};
       latestState.gameState.configLocked = !!msg.configLocked;
       latestState.gameState.status = msg.status;
+      latestState.gameState.startMode = msg.startMode || latestState.gameState.startMode;
+      latestState.gameState.scheduledStartTime = msg.scheduledStartTime || null;
+      latestState.gameState.scheduledDurationSeconds = msg.scheduledDurationSeconds || null;
+      latestState.gameState.scheduledStartRemainingMs = msg.scheduledStartRemainingMs || null;
+      latestState.gameState.pauseMode = msg.pauseMode || 'NONE';
+      latestState.gameState.activeCountdown = msg.activeCountdown || null;
+      if (msg.serverTimeMs) {
+        serverClockOffsetMs = Date.now() - msg.serverTimeMs;
+      }
       latestState.gameState.title = msg.title;
       latestState.gameState.subtitle = msg.subtitle;
       latestState.gameState.institution = msg.institution;
@@ -2576,6 +2600,64 @@ function attachWebSocketEvents(onOpenHook) {
       latestState.gameState.isPaused = msg.isPaused !== undefined ? msg.isPaused : true;
       latestState.gameState.isConcluded = !!msg.isConcluded;
       updateLoginEventStatusBanner(latestState);
+      return;
+    }
+
+    if (msg.type === 'SCHEDULE_TICK') {
+      if (msg.serverTimeMs) {
+        serverClockOffsetMs = Date.now() - msg.serverTimeMs;
+      }
+      if (latestState && latestState.gameState) {
+        if (msg.scheduledStartTime) latestState.gameState.scheduledStartTime = msg.scheduledStartTime;
+        if (msg.scheduledDurationSeconds) latestState.gameState.scheduledDurationSeconds = msg.scheduledDurationSeconds;
+        latestState.gameState.scheduledStartRemainingMs = msg.remainingMs;
+      }
+      return;
+    }
+
+    if (msg.type === 'EVENT_SCHEDULE_CANCELLED') {
+      if (typeof releaseActionLockById === 'function') releaseActionLockById('btnFlowCancelSchedule');
+      if (latestState && latestState.gameState) {
+        latestState.gameState.status = 'STANDBY';
+        latestState.gameState.scheduledStartTime = null;
+        latestState.gameState.scheduledDurationSeconds = null;
+        latestState.gameState.scheduledStartRemainingMs = null;
+        handleStateUpdate(latestState);
+      }
+      if (isLoggedIn) {
+        showOrderToast('Scheduled countdown cancelled. Market returned to Standby.', true);
+      }
+      return;
+    }
+
+    if (msg.type === 'COUNTDOWN_TICK') {
+      const cdNum = document.getElementById('countdownNumber');
+      if (cdNum && msg.second !== undefined) {
+        cdNum.textContent = String(msg.second);
+      }
+      return;
+    }
+
+    if (msg.type === 'AUDIO_SETTINGS_UPDATED') {
+      if (latestState && latestState.gameState && msg.audioSettings) {
+        latestState.gameState.audioSettings = msg.audioSettings;
+        if (typeof renderHostSoundTab === 'function' && currentRole === 'HOST') {
+          renderHostSoundTab(latestState);
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'SECURITY_TAMPER_ALERT') {
+      if (currentRole === 'HOST') {
+        showOrderToast(`Security Alert: ${msg.teamName || msg.teamId || 'Terminal'} — ${msg.reason || 'Tamper detected'}`, false);
+      }
+      return;
+    }
+
+    if (msg.type === 'RATE_LIMITED') {
+      if (typeof releaseAllActionLocks === 'function') releaseAllActionLocks();
+      showOrderToast(msg.reason || 'Too many requests. Please slow down.', false);
       return;
     }
 
@@ -2761,19 +2843,23 @@ function attachWebSocketEvents(onOpenHook) {
     }
 
     if (msg.type === 'EVENT_SCHEDULED') {
+      closePostLockDay1Modal();
+      const schModal = document.getElementById('scheduleEventModal');
+      if (schModal) schModal.classList.add('hidden');
       if (latestState && latestState.gameState) {
         latestState.gameState.status = 'SCHEDULED';
         latestState.gameState.startMode = 'SCHEDULED';
         latestState.gameState.scheduledStartTime = msg.scheduledStartTime;
+        if (msg.scheduledDurationSeconds) latestState.gameState.scheduledDurationSeconds = msg.scheduledDurationSeconds;
         latestState.gameState.pausePolicy = msg.pausePolicy || latestState.gameState.pausePolicy;
         if (msg.gameState) latestState.gameState = { ...latestState.gameState, ...msg.gameState };
         handleStateUpdate(latestState);
       }
       if (isLoggedIn) {
-        playInstitutionalSound('order_placed');
+        playInstitutionalSound('ui_click');
         playInstitutionalSound('competition_ready');
         const timeStr = formatClock12H(msg.scheduledStartTime);
-        showOrderToast(`📅 Event scheduled for ${timeStr}. Waiting room countdown armed.`, true);
+        showOrderToast(`Event scheduled for ${timeStr}. Waiting room countdown armed.`, true);
       }
       return;
     }
@@ -2916,7 +3002,7 @@ function attachWebSocketEvents(onOpenHook) {
       playInstitutionalSound('bell_close');
       cancelAuthoritativeCountdown();
       // Safely close all active dialogs & modals across desks
-      ['tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'softPauseOverlay', 'blackoutOverlay'].forEach((id) => {
+      ['tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'softPauseOverlay', 'blackoutOverlay', 'postLockDay1Modal'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -3254,7 +3340,7 @@ function logoutTerminal() {
   currentRole = null;
   isLoggedIn = false;
   teamEquityHistory = [];
-  ['softPauseOverlay', 'blackoutOverlay', 'countdownOverlay', 'traderDayCompletedOverlay', 'traderWaitingRoomOverlay', 'waitingRoomOverlay', 'tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'circuitBreakerAlertBanner'].forEach((id) => {
+  ['softPauseOverlay', 'blackoutOverlay', 'countdownOverlay', 'traderDayCompletedOverlay', 'traderWaitingRoomOverlay', 'waitingRoomOverlay', 'tradeModal', 'detailsModal', 'fullChartModal', 'liquidateModal', 'newsFlashModal', 'winnerPodiumModal', 'circuitBreakerAlertBanner', 'postLockDay1Modal'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
@@ -3287,6 +3373,11 @@ document.getElementById('loginForm').addEventListener('submit', (e) => {
 window.addEventListener('keydown', (e) => {
   // ESC key handler: Closes any active modal
   if (e.key === 'Escape') {
+    const postLockModal = document.getElementById('postLockDay1Modal');
+    if (postLockModal && !postLockModal.classList.contains('hidden')) {
+      closePostLockDay1Modal();
+      return;
+    }
     const emergModal = document.getElementById('modalEmergencyStop');
     if (emergModal && !emergModal.classList.contains('hidden')) {
       closeEmergencyStopModal();
@@ -3323,7 +3414,7 @@ window.addEventListener('keydown', (e) => {
 
   // '/' Shortcut to jump to search bar
   if (e.key === '/' && !isTyping) {
-    const sInput = document.getElementById('traderSearchInput');
+    const sInput = document.getElementById('traderStockSearch');
     if (sInput && sInput.offsetParent !== null) {
       e.preventDefault();
       sInput.focus();
@@ -3435,6 +3526,13 @@ function autoCloseLifecycleModalsOnStateTransition(newState) {
     // Auto-close only once emergency halt is successfully active, or if event is concluded/reset
     if ((gs.isPaused && gs.pauseMode === 'EMERGENCY_HALT') || gs.isConcluded || status === 'RESET') {
       closeEmergencyStopModal();
+    }
+  }
+
+  const postLockModal = document.getElementById('postLockDay1Modal');
+  if (postLockModal && !postLockModal.classList.contains('hidden')) {
+    if (['SCHEDULED', 'COUNTDOWN', 'LIVE', 'DAY_COMPLETED', 'CHAMPIONSHIP_CONCLUDED', 'RESET', 'SETUP'].includes(status)) {
+      closePostLockDay1Modal();
     }
   }
 }
@@ -3598,7 +3696,7 @@ function handleStateUpdate(state) {
       currentProjectorBoardPage = 1;
       cleanupProjectorPaginationTimers();
       const projBoard = document.getElementById('projSceneMarketBoard');
-      if (projBoard) { for (let i = 0; i < 8; i++) { const sl = document.getElementById('projCardSlot_' + i); if (sl) sl.classList.add('hidden'); } }
+      if (projBoard) { for (let i = 0; i < 12; i++) { const sl = document.getElementById('projCardSlot_' + i); if (sl) sl.classList.add('hidden'); } }
     } else if (currentEventId === null) {
       currentEventId = incomingEventId;
       currentEventStateVersion = incomingVersion;
@@ -3908,7 +4006,7 @@ function ensureTraderWaitingRoomTicker() {
     if (!gs.scheduledStartTime) return;
     const targetMs = new Date(gs.scheduledStartTime).getTime();
     if (isNaN(targetMs)) return;
-    const remainingMs = Math.max(0, targetMs - Date.now());
+    const remainingMs = Math.max(0, targetMs - (Date.now() - (serverClockOffsetMs || 0)));
     const remSec = Math.floor(remainingMs / 1000);
     const hrs = Math.floor(remSec / 3600);
     const mins = Math.floor((remSec % 3600) / 60);
@@ -4786,8 +4884,8 @@ function renderTraderNewsHistory(state) {
     return;
   }
 
-  // Display reverse chronological (newest first)
-  const displayItems = [...filtered].reverse();
+  // Server unshifts newest first; keep order as-is
+  const displayItems = filtered;
   newsList.innerHTML = displayItems.map(({ item: n, origIndex }) => {
     const targetArg = n.event_id || n.id || origIndex;
     const isBull = n.deltaPct > 0 || (n.sentiment === 'POSITIVE');
@@ -4866,7 +4964,7 @@ function openTradeModal(ticker, explicitSide = null, preferredQty = null) {
   } else if (currentHeld === 0) {
     side = 'BUY';
   } else {
-    const avgBuy = (p && p.avgBuyPrices && p.avgBuyPrices[ticker]) || stock.base_price;
+    const avgBuy = (p && p.avgBuyPrice && p.avgBuyPrice[ticker]) || stock.base_price;
     const isProfitable = stock.currentPrice > avgBuy * 1.05;
     const isNearHigh = stock.week52High && stock.currentPrice >= stock.week52High * 0.98;
     if (isProfitable || isNearHigh) {
@@ -5607,7 +5705,7 @@ function showOrderToast(message, isSuccess) {
 
   toast.innerHTML = `
     <span style="font-size: 16px; margin-right: 6px;">${isSuccess ? '✓' : '⚠️'}</span>
-    <span style="flex: 1; word-break: break-word;">${message}</span>
+    <span style="flex: 1; word-break: break-word;">${escapeHtml(message)}</span>
     <button onclick="document.getElementById('orderToast').classList.add('hidden')" style="background: none; border: none; color: inherit; cursor: pointer; padding: 0 4px; font-weight: 700; font-size: 14px; opacity: 0.7;">✕</button>
   `;
   toast.className = `toast-notice ${isSuccess ? 'toast-success' : 'toast-error'}`;
@@ -6412,7 +6510,8 @@ function ensureProjectorHeroTicker() {
     if (statusEl) statusEl.textContent = `⏳ OPENS IN ${formatted}`;
     const fillEl = document.getElementById('projHeroProgressBarFill');
     if (fillEl) {
-      const pct = Math.min(100, Math.max(5, (remSec / 300) * 100));
+      const maxSec = Math.max(1, (latestState && latestState.gameState && latestState.gameState.scheduledDurationSeconds) || 300);
+      const pct = Math.min(100, Math.max(5, (remSec / maxSec) * 100));
       fillEl.style.width = `${pct}%`;
     }
   }, 1000);
@@ -8972,7 +9071,7 @@ function showInlineConfirmToast(message, onConfirm, confirmLabel = 'Confirm', ca
   if (orderToastTimeout) clearTimeout(orderToastTimeout);
 
   toast.innerHTML = `
-    <span style="flex: 1; word-break: break-word;">${message}</span>
+    <span style="flex: 1; word-break: break-word;">${escapeHtml(message)}</span>
     <button onclick="_resolveInlineConfirm(true)" style="background: var(--price-up); border: none; color: white; cursor: pointer; padding: 4px 12px; border-radius: 4px; font-weight: 800; font-size: 12px; margin-left: 8px; flex-shrink: 0;">${confirmLabel}</button>
     <button onclick="_resolveInlineConfirm(false)" style="background: none; border: 1px solid rgba(255,255,255,0.4); color: inherit; cursor: pointer; padding: 4px 10px; border-radius: 4px; font-size: 12px; margin-left: 6px; flex-shrink: 0;">${cancelLabel}</button>
   `;
@@ -10242,11 +10341,45 @@ function submitLockEventSetup() {
 }
 
 // Post-Lock Day 1 Launch Modal Controllers
+let postLockCountdownMinutes = 5;
+
+function syncPostLockCountdownUI() {
+  postLockCountdownMinutes = Math.max(1, Math.min(60, parseInt(postLockCountdownMinutes, 10) || 5));
+  const disp = document.getElementById('postLockCountdownMinutesDisplay');
+  if (disp) {
+    disp.textContent = `${postLockCountdownMinutes} ${postLockCountdownMinutes === 1 ? 'Min' : 'Mins'}`;
+  }
+  const btn = document.getElementById('btnConfirmPostLockSchedule');
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Start ${postLockCountdownMinutes}-Minute Countdown <svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
+  }
+
+  document.querySelectorAll('#postLockScheduleSection [data-mins]').forEach(b => {
+    const m = parseInt(b.getAttribute('data-mins'), 10);
+    if (m === postLockCountdownMinutes) {
+      b.className = 'btn btn-sage';
+      b.style.fontWeight = '800';
+    } else {
+      b.className = 'btn btn-outline';
+      b.style.fontWeight = '700';
+    }
+  });
+
+  const dtInput = document.getElementById('postLockScheduledTimeInput');
+  if (dtInput) {
+    dtInput.value = new Date(Date.now() + postLockCountdownMinutes * 60000).toISOString();
+  }
+}
+
 function openPostLockDay1Modal(teamsCount) {
   const modal = document.getElementById('postLockDay1Modal');
   if (!modal) return;
   const span = document.getElementById('postLockTeamsCountSpan');
   if (span) span.textContent = `${teamsCount || 'configured'}`;
+  postLockCountdownMinutes = 5;
+  syncPostLockCountdownUI();
+  modal.querySelectorAll('button').forEach(b => { b.disabled = false; });
   modal.classList.remove('hidden');
   syncBodyModalScrollLock();
   playInstitutionalSound('modal_open');
@@ -10255,91 +10388,67 @@ function openPostLockDay1Modal(teamsCount) {
 function closePostLockDay1Modal() {
   const modal = document.getElementById('postLockDay1Modal');
   if (modal) modal.classList.add('hidden');
+  if (typeof releaseActionLockById === 'function') {
+    releaseActionLockById('btnConfirmPostLockSchedule');
+  }
   syncBodyModalScrollLock();
-  playInstitutionalSound('modal_close');
 }
 
 function executePostLockStartNow() {
   closePostLockDay1Modal();
-  if (!ws || !sessionToken) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN || !sessionToken) return;
   ws.send(JSON.stringify({
-    action: 'HOST_START_DAY1_NOW',
-    session_token: sessionToken
+    action: 'HOST_RESUME_COUNTDOWN',
+    session_token: sessionToken,
+    seconds: 3
   }));
   switchSpaView('HOST');
   switchHostTab('market');
   if (latestState) renderHostView(latestState);
-  showOrderToast('🚀 Launching Day 1! 3-2-1 Synchronized Countdown initiated.', true);
-}
-
-let postLockCountdownMinutes = 5;
-
-function updatePostLockCountdownUI() {
-  const disp = document.getElementById('postLockCountdownMinutesDisplay');
-  if (disp) disp.textContent = `${postLockCountdownMinutes} Mins`;
-  const btn = document.getElementById('btnConfirmPostLockSchedule');
-  if (btn) btn.innerHTML = `⏱️ Start ${postLockCountdownMinutes}-Minute Countdown ➔`;
-
-  const presetMins = [2, 5, 10, 15];
-  document.querySelectorAll('#postLockScheduleSection .btn').forEach(b => {
-    const txt = b.textContent.trim();
-    presetMins.forEach(m => {
-      if (txt.startsWith(`${m} Mins`)) {
-        if (postLockCountdownMinutes === m) {
-          b.className = 'btn btn-sage';
-          b.style.fontWeight = '800';
-        } else {
-          b.className = 'btn btn-outline';
-          b.style.fontWeight = '700';
-        }
-      }
-    });
-  });
+  showOrderToast('Launching Day 1! 3-2-1 Synchronized Countdown initiated.', true);
 }
 
 function setPostLockQuickScheduleMinutes(mins) {
   postLockCountdownMinutes = Math.max(1, Math.min(60, parseInt(mins, 10) || 5));
-  updatePostLockCountdownUI();
-  playInstitutionalSound('button_click');
-  const dtInput = document.getElementById('postLockScheduledTimeInput');
-  if (dtInput) {
-    const target = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000);
-    dtInput.value = target.toISOString();
-  }
+  syncPostLockCountdownUI();
+  playInstitutionalSound('ui_click');
 }
-window.setPostLockQuickScheduleMinutes = setPostLockQuickScheduleMinutes;
 
 function stepPostLockCountdown(delta) {
-  setPostLockQuickScheduleMinutes(postLockCountdownMinutes + delta);
+  postLockCountdownMinutes = Math.max(1, Math.min(60, postLockCountdownMinutes + Number(delta || 0)));
+  syncPostLockCountdownUI();
+  playInstitutionalSound('ui_click');
 }
-window.stepPostLockCountdown = stepPostLockCountdown;
 
 function togglePostLockScheduleSection() {
   const sec = document.getElementById('postLockScheduleSection');
   if (!sec) return;
-  sec.classList.toggle('hidden');
-  updatePostLockCountdownUI();
-  playInstitutionalSound('button_click');
+  const isNowHidden = sec.classList.toggle('hidden');
+  const toggleBtn = document.getElementById('btnTogglePostLockSchedule');
+  if (toggleBtn) {
+    toggleBtn.textContent = isNowHidden ? 'Configure ▾' : 'Hide ▴';
+  }
+  syncPostLockCountdownUI();
+  playInstitutionalSound('ui_click');
 }
-window.togglePostLockScheduleSection = togglePostLockScheduleSection;
 
 function confirmPostLockCountdown() {
-  const targetTime = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000).toISOString();
-  closePostLockDay1Modal();
-  playInstitutionalSound('button_click');
-  if (!ws || !sessionToken) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN || !sessionToken) {
+    showOrderToast('Connection unavailable. Please wait for reconnection.', false);
+    return;
+  }
+  const btn = document.getElementById('btnConfirmPostLockSchedule');
+  if (btn && typeof applyActionContractLock === 'function') {
+    if (!applyActionContractLock(btn, 'Arming Countdown...')) return;
+  }
+  playInstitutionalSound('ui_click');
   ws.send(JSON.stringify({
     action: 'HOST_SCHEDULE_EVENT',
     session_token: sessionToken,
     delaySeconds: postLockCountdownMinutes * 60,
-    scheduledStartTime: targetTime
+    pausePolicy: (document.querySelector('input[name="setupPausePolicy"]:checked') || {}).value || 'TRADING_TIME'
   }));
-  switchSpaView('HOST');
-  switchHostTab('market');
-  if (latestState) renderHostView(latestState);
-  showOrderToast(`⏱️ Day 1 scheduled to open in ${postLockCountdownMinutes} minutes! Synchronized countdown active.`, true);
 }
-window.confirmPostLockCountdown = confirmPostLockCountdown;
 
 function confirmPostLockSchedule() {
   confirmPostLockCountdown();
@@ -10350,8 +10459,18 @@ function executePostLockStartLater() {
   switchSpaView('HOST');
   switchHostTab('market');
   if (latestState) renderHostView(latestState);
-  showOrderToast('🏛️ Event ready on Standby. You can launch Day 1 anytime from the Host Operations bar.', true);
+  showOrderToast('Market is on Standby. Launch anytime from the Operations Bar.', true);
 }
+
+window.openPostLockDay1Modal = openPostLockDay1Modal;
+window.closePostLockDay1Modal = closePostLockDay1Modal;
+window.togglePostLockScheduleSection = togglePostLockScheduleSection;
+window.stepPostLockCountdown = stepPostLockCountdown;
+window.setPostLockQuickScheduleMinutes = setPostLockQuickScheduleMinutes;
+window.confirmPostLockCountdown = confirmPostLockCountdown;
+window.confirmPostLockSchedule = confirmPostLockSchedule;
+window.executePostLockStartNow = executePostLockStartNow;
+window.executePostLockStartLater = executePostLockStartLater;
 
 function saveEventDetailsFromSetup() {
   if (!ws || !sessionToken || currentRole !== 'HOST') return;

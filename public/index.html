@@ -799,9 +799,11 @@
   <div id="eventSetupView" class="hidden" style="display: none;"></div>
 
   <!-- Post-Lock Day 1 Launch Modal -->
-  <div id="postLockDay1Modal" class="hidden modal-overlay" style="z-index: 10035;">
+  <div id="postLockDay1Modal" class="hidden modal-overlay" style="z-index: 10035;" onclick="if(event.target===this) closePostLockDay1Modal()">
     <div class="modal-content"
-      style="max-width: 580px; padding: 32px 28px; text-align: center; border: 2px solid var(--champagne-accent); box-shadow: 0 20px 50px rgba(0,0,0,0.3);">
+      style="max-width: 580px; padding: 32px 28px; text-align: center; border: 2px solid var(--champagne-accent); box-shadow: 0 20px 50px rgba(0,0,0,0.3); position: relative;">
+      <button type="button" onclick="closePostLockDay1Modal()" aria-label="Close modal" title="Close"
+        style="position: absolute; top: 14px; right: 14px; background: transparent; border: 1px solid var(--subtle-border); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-weight: 800;">✕</button>
       <div
         style="width: 56px; height: 56px; border-radius: 50%; background: #ECFDF5; color: #059669; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; border: 2px solid #A7F3D0;">
         <svg class="tf-icon" style="width: 28px; height: 28px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -863,7 +865,7 @@
                 </div>
               </div>
             </div>
-            <button type="button" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
+            <button type="button" id="btnTogglePostLockSchedule" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
               Configure ▾
             </button>
           </div>
@@ -881,13 +883,13 @@
               </div>
             </div>
             <div style="display: flex; gap: 6px; margin: 6px 0 12px 0; flex-wrap: wrap;">
-              <button type="button" onclick="setPostLockQuickScheduleMinutes(2)" class="btn btn-outline"
+              <button type="button" data-mins="2" onclick="setPostLockQuickScheduleMinutes(2)" class="btn btn-outline"
                 style="padding: 5px 12px; font-size: 11px; font-weight: 700;">2 Mins</button>
-              <button type="button" onclick="setPostLockQuickScheduleMinutes(5)" class="btn btn-sage"
+              <button type="button" data-mins="5" onclick="setPostLockQuickScheduleMinutes(5)" class="btn btn-sage"
                 style="padding: 5px 12px; font-size: 11px; font-weight: 800;">5 Mins (Recommended)</button>
-              <button type="button" onclick="setPostLockQuickScheduleMinutes(10)" class="btn btn-outline"
+              <button type="button" data-mins="10" onclick="setPostLockQuickScheduleMinutes(10)" class="btn btn-outline"
                 style="padding: 5px 12px; font-size: 11px; font-weight: 700;">10 Mins</button>
-              <button type="button" onclick="setPostLockQuickScheduleMinutes(15)" class="btn btn-outline"
+              <button type="button" data-mins="15" onclick="setPostLockQuickScheduleMinutes(15)" class="btn btn-outline"
                 style="padding: 5px 12px; font-size: 11px; font-weight: 700;">15 Mins</button>
             </div>
             <div style="display: flex; gap: 10px; align-items: center;">
@@ -896,7 +898,7 @@
                 <svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Start 5-Minute Countdown <svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
             </div>
-            <input type="hidden" id="postLockScheduledTimeInput" />
+            <input type="hidden" id="postLockScheduledTimeInput" value="" />
             <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 8px; font-weight: 600;">
               *Desks will display the countdown in the waiting room and automatically unlock when the timer hits zero.
             </div>
@@ -2324,7 +2326,7 @@
               style="padding: 14px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
               <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 280px; max-width: 420px;">
                 <input type="text" id="stockCatalogueSearch" oninput="filterStockCatalogue()"
-                  placeholder="<svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Search by symbol, name, or sector..." class="form-input"
+                  placeholder="Search by symbol, name, or sector..." class="form-input"
                   style="padding: 8px 12px; font-size: 13px;" />
               </div>
 
@@ -2864,7 +2866,7 @@
                 style="padding: 6px 12px; font-size: 12px;">Export Analysis JSON</button>
               <button id="btnLaunchPresentationAnalysis" onclick="hostStartWinnerPresentation()"
                 class="btn btn-champagne" style="padding: 6px 12px; font-size: 12px; font-weight: 800;" disabled
-                title="<svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Available after Final Day Conclusion"><svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"></path></svg> Launch Stage Presentation</button>
+                title="Available after Final Day Conclusion"><svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"></path></svg> Launch Stage Presentation</button>
             </div>
           </div>
 
@@ -2872,7 +2874,7 @@
           <div class="cream-panel"
             style="padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-radius: 10px;">
             <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 260px;">
-              <input type="text" id="hostInvestSearch" placeholder="<svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Search team name, username, or members..."
+              <input type="text" id="hostInvestSearch" placeholder="Search team name, username, or members..."
                 oninput="renderHostAnalysis(latestState)" class="form-input"
                 style="font-size: 13px; padding: 8px 12px;" />
             </div>
@@ -3350,7 +3352,7 @@
                 <button id="btnLaunchPresentationProjector" onclick="hostStartWinnerPresentation()"
                   class="btn btn-champagne"
                   style="padding: 12px; font-size: 14px; font-weight: 800; justify-content: center;" disabled
-                  title="<svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Available after Final Day Conclusion"><svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"></path></svg> Announce Winners on Projector Screen</button>
+                  title="Available after Final Day Conclusion"><svg class="tf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14v2H5v-2z"></path></svg> Announce Winners on Projector Screen</button>
                 <button id="hostDismissPodium" onclick="hostExitWinnerPresentation()" class="btn btn-outline"
                   style="padding: 8px; font-size: 12px; justify-content: center; color: var(--text-muted);">
                   ⏹️ Exit Winner Mode &amp; Return to Market Cycle

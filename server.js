@@ -590,10 +590,7 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
     }
     
     // Clear active countdown timer if any to prevent stale countdown from previous session
-    if (activeCountdownTimer) {
-      clearTimeout(activeCountdownTimer);
-      activeCountdownTimer = null;
-    }
+    clearActiveCountdownTimers();
     gameState.activeCountdown = null;
     
     // Preserve legitimate lifecycle states like DAY_COMPLETED, SETUP, STANDBY, CHAMPIONSHIP_CONCLUDED, RESET, SCHEDULED, WINNER_ANNOUNCEMENT
@@ -636,6 +633,10 @@ function restoreFromCheckpointData(data, sourceLabel = 'manual') {
       executedTrades.length = 0;
       data.executedTrades.forEach((t) => executedTrades.push(t));
       tradeSeqCounter = data.tradeSeqCounter || executedTrades.length;
+    }
+    if (Array.isArray(data.auditLog)) {
+      auditLog.length = 0;
+      data.auditLog.forEach((entry) => auditLog.push(entry));
     }
     if (Array.isArray(data.newsEvents)) {
       newsEvents = data.newsEvents;
@@ -1715,7 +1716,10 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
   eventObj.publishedEpochMs = nowTime.getTime();
 
   const readSec = Math.max(0, Number(eventObj.readingDurationSec) || 0);
-  const transitionSec = readSec === 0 ? Math.max(10, Number(eventObj.transitionDurationSec) || 45) : 10;
+  const maxImpactDur = Array.isArray(eventObj.impacts) && eventObj.impacts.length > 0
+    ? Math.max(...eventObj.impacts.map((imp) => Number(imp.duration_sec) || 0))
+    : 0;
+  const transitionSec = Math.max(10, Number(eventObj.transitionDurationSec) || maxImpactDur || 45);
   const newsRecord = {
     id: eventObj.event_id,
     event_id: eventObj.event_id,
@@ -1766,9 +1770,10 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
       }
     }
   });
+  return true;
 }
 
-function triggerCircuitBreaker(stock, direction) {
+function triggerCircuitBreaker(stock, direction, suppressBroadcast = false) {
   const isTest = (activeScenarioMode === 'test' || process.env.NODE_ENV === 'test');
   stock.isHalted = true;
   stock.haltDirection = direction;
@@ -1806,7 +1811,7 @@ function triggerCircuitBreaker(stock, direction) {
     circuitMinLockUntilEpoch: stock.circuitMinLockUntilEpoch
   });
   recordStockHistoryPoint(stock);
-  broadcastTick();
+  if (!suppressBroadcast) broadcastTick();
 }
 
 function releaseCircuitBreaker(stock) {
@@ -2020,6 +2025,7 @@ setInterval(() => {
         broadcastAll({
           type: 'SCHEDULE_TICK',
           scheduledStartTime: gameState.scheduledStartTime,
+    scheduledDurationSeconds: gameState.scheduledDurationSeconds || null,
           scheduledStartRemainingMs: snapshot.scheduledStartRemainingMs,
           serverTimeMs: nowMs
         });
@@ -2047,6 +2053,11 @@ setInterval(() => {
       // 5-Phase News Flow: Transition from READING to REACTING when decision deadline expires
       if (ev.triggered && !ev.cancelled && ev.phase === 'READING' && gameState.elapsedSeconds >= (ev.reactionStartSecond || (ev.trigger_second + 25))) {
         ev.phase = 'REACTING';
+        if (gameState.activeNewsFlash && gameState.activeNewsFlash.event_id === ev.event_id) {
+          gameState.activeNewsFlash.phase = 'REACTING';
+        }
+        const histItem = Array.isArray(gameState.newsHistory) && gameState.newsHistory.find((h) => h.event_id === ev.event_id || h.id === ev.event_id);
+        if (histItem) histItem.phase = 'REACTING';
         applyNewsImpactsToStocks(ev);
         broadcastAudioCue('reaction_start_chime', 'news', { event_id: ev.event_id, headline: ev.headline });
         broadcastAll({
@@ -2483,6 +2494,7 @@ function getSanitizedPublicState(role, teamId) {
       configLocked: !!gameState.configLocked,
       startMode: gameState.startMode || 'IMMEDIATE',
       scheduledStartTime: gameState.scheduledStartTime,
+    scheduledDurationSeconds: gameState.scheduledDurationSeconds || null,
       pausePolicy: gameState.pausePolicy || 'TRADING_TIME',
       currentDay: gameState.currentDay,
       totalDays: gameState.totalDays,
@@ -2860,7 +2872,10 @@ function startResumeCountdown(triggeredBy = 'HOST', requestedSeconds = 3) {
     }
 
     gameState.activeCountdown = null;
+    gameState.scheduledStartTime = null;
+    gameState.scheduledDurationSeconds = null;
     gameState.status = 'LIVE';
+    lastClockTickMs = Date.now();
     gameState.pauseMode = 'NONE';
     gameState.pauseStartedAt = null;
     syncDerivedStateFlags(gameState);
@@ -3023,10 +3038,10 @@ function broadcastPublicNotice(publicObj) {
   });
 }
 
-function broadcastPublicEventStatus() {
+function buildPublicEventStatusPayload() {
   const publicLocked = !!gameState.configLocked;
   const snapshot = getCountdownSnapshot();
-  const payload = JSON.stringify({
+  return JSON.stringify({
     type: 'PUBLIC_EVENT_STATUS',
     eventId: gameState.eventId,
     stateVersion: gameState.stateVersion,
@@ -3036,6 +3051,7 @@ function broadcastPublicEventStatus() {
     configLocked: publicLocked,
     startMode: gameState.startMode || 'IMMEDIATE',
     scheduledStartTime: gameState.scheduledStartTime || null,
+    scheduledDurationSeconds: gameState.scheduledDurationSeconds || null,
     pauseMode: gameState.pauseMode || 'NONE',
     serverTimeMs: snapshot.serverTimeMs,
     scheduledStartRemainingMs: snapshot.scheduledStartRemainingMs,
@@ -3049,6 +3065,10 @@ function broadcastPublicEventStatus() {
     isPaused: !!gameState.isPaused,
     isConcluded: !!gameState.isConcluded
   });
+}
+
+function broadcastPublicEventStatus() {
+  const payload = buildPublicEventStatusPayload();
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
       try { client.send(payload); } catch (e) {}
@@ -3068,25 +3088,8 @@ wss.on('connection', (ws) => {
   });
 
   // Push authoritative public event access status immediately upon socket connection
-  const publicLocked = !!gameState.configLocked;
   try {
-    ws.send(JSON.stringify({
-      type: 'PUBLIC_EVENT_STATUS',
-      eventId: gameState.eventId,
-      stateVersion: gameState.stateVersion,
-      isReset: !!gameState.isReset,
-      resetMessage: gameState.resetMessage || null,
-      status: gameState.status,
-      configLocked: publicLocked,
-      title: gameState.title,
-      subtitle: gameState.subtitle,
-      institution: gameState.institution,
-      currentDay: gameState.currentDay,
-      totalDays: gameState.totalDays,
-      elapsedSeconds: gameState.elapsedSeconds,
-      isPaused: !!gameState.isPaused,
-      isConcluded: !!gameState.isConcluded
-    }));
+    ws.send(buildPublicEventStatusPayload());
   } catch (e) {}
 
   ws.on('message', async (rawMessage) => {
@@ -3279,8 +3282,9 @@ wss.on('connection', (ws) => {
     const session = sessions.get(data.session_token);
     if (!session) {
       ws.send(JSON.stringify({
-        type: 'ORDER_REJECTED',
-        reason: '🔒 Unauthorized or expired session: Your trading session has expired. Please log in again.'
+        type: 'SESSION_EXPIRED',
+        action: data.action,
+        reason: 'Unauthorized or expired session: Your trading session has expired. Please log in again.'
       }));
       return;
     }
@@ -3548,7 +3552,7 @@ wss.on('connection', (ws) => {
           } else {
             stock.currentPrice = lowerLimit;
             if (!stock.isHalted) {
-              triggerCircuitBreaker(stock, 'LOWER');
+              triggerCircuitBreaker(stock, 'LOWER', true);
             }
           }
         } else {
@@ -3667,8 +3671,6 @@ wss.on('connection', (ws) => {
         }));
         return;
       }
-      session.lastOrderAt = nowMs;
-      team.lastOrderAt = nowMs;
 
       // Identify all held shares with qty > 0
       const activeHoldings = Object.entries(team.holdings || {}).filter(([ticker, q]) => q > 0);
@@ -3743,7 +3745,7 @@ wss.on('connection', (ws) => {
           } else {
             stock.currentPrice = lowerLimit;
             if (!stock.isHalted) {
-              triggerCircuitBreaker(stock, 'LOWER');
+              triggerCircuitBreaker(stock, 'LOWER', true);
             }
           }
         } else {
@@ -3809,6 +3811,11 @@ wss.on('connection', (ws) => {
         });
 
         recordAuditEvent('ORDER_EXECUTE', { team_id: team.id, trade_record: tradeRecord });
+      }
+
+      if (liquidatedTrades.length > 0) {
+        session.lastOrderAt = nowMs;
+        team.lastOrderAt = nowMs;
       }
 
       totalNetCredit = +totalNetCredit.toFixed(2);
@@ -4190,10 +4197,7 @@ wss.on('connection', (ws) => {
           return;
         }
         const mode = requestedMode;
-        if (activeCountdownTimer) {
-          clearTimeout(activeCountdownTimer);
-          activeCountdownTimer = null;
-        }
+          clearActiveCountdownTimers();
         const cancelledCountdownId = gameState.activeCountdown ? gameState.activeCountdown.id : null;
         gameState.activeCountdown = null;
         gameState.isPaused = true;
@@ -4226,26 +4230,33 @@ wss.on('connection', (ws) => {
       if (data.action === 'HOST_SCHEDULE_EVENT') {
         const elig = validateActionEligibility(gameState, data.action);
         if (!elig.allowed) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: elig.reason }));
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: elig.reason }));
           return;
         }
 
+        const rawDelaySec = data.delaySeconds ?? data.seconds ?? data.durationSeconds ?? data.countdownSeconds
+          ?? (Number.isFinite(Number(data.delayMinutes ?? data.minutes)) ? Number(data.delayMinutes ?? data.minutes) * 60 : NaN);
         let scheduledTargetMs = NaN;
-        if (Number.isFinite(Number(data.delaySeconds)) && Number(data.delaySeconds) > 0) {
-          scheduledTargetMs = Date.now() + Math.round(Number(data.delaySeconds) * 1000);
-          data.scheduledStartTime = new Date(scheduledTargetMs).toISOString();
+        let scheduledDurationSec = null;
+        if (Number.isFinite(Number(rawDelaySec)) && Number(rawDelaySec) > 0) {
+          scheduledDurationSec = Math.min(86400, Math.round(Number(rawDelaySec)));
+          scheduledTargetMs = Date.now() + scheduledDurationSec * 1000;
         } else if (data.scheduledStartTime) {
           scheduledTargetMs = Date.parse(data.scheduledStartTime);
+          if (Number.isFinite(scheduledTargetMs)) {
+            scheduledDurationSec = Math.max(1, Math.round((scheduledTargetMs - Date.now()) / 1000));
+          }
         }
 
-        if (isNaN(scheduledTargetMs)) {
-          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', reason: 'Invalid scheduled start time or delay seconds.' }));
+        if (!Number.isFinite(scheduledTargetMs) || scheduledTargetMs <= Date.now() + 1000) {
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: 'Invalid scheduled start time or delay. Please choose a future duration.' }));
           return;
         }
 
         clearActiveCountdownTimers();
         gameState.startMode = 'SCHEDULED';
         gameState.scheduledStartTime = new Date(scheduledTargetMs).toISOString();
+        gameState.scheduledDurationSeconds = scheduledDurationSec;
         gameState.pausePolicy = data.pausePolicy === 'ELAPSED_TIME' ? 'ELAPSED_TIME' : 'TRADING_TIME';
         gameState.status = 'SCHEDULED';
         gameState.configLocked = true;
@@ -4269,7 +4280,7 @@ wss.on('connection', (ws) => {
         syncDerivedStateFlags(gameState);
         saveLiveGameState(true);
         recordAuditEvent('EVENT_SCHEDULED', { scheduledStartTime: gameState.scheduledStartTime, pausePolicy: gameState.pausePolicy, title: gameState.title });
-        broadcastAll({ type: 'EVENT_SCHEDULED', scheduledStartTime: gameState.scheduledStartTime, pausePolicy: gameState.pausePolicy, gameState });
+        broadcastAll({ type: 'EVENT_SCHEDULED', scheduledStartTime: gameState.scheduledStartTime, scheduledDurationSeconds: gameState.scheduledDurationSeconds, pausePolicy: gameState.pausePolicy, gameState });
         broadcastTick();
         broadcastPublicEventStatus();
         return;
@@ -4331,7 +4342,9 @@ wss.on('connection', (ws) => {
 
         gameState.startMode = 'IMMEDIATE';
         gameState.status = 'LIVE';
+        lastClockTickMs = Date.now();
         gameState.scheduledStartTime = null;
+        gameState.scheduledDurationSeconds = null;
         gameState.pauseMode = 'NONE';
         gameState.pauseStartedAt = null;
         if (data.durationSec || data.dayDurationSeconds) {
@@ -4883,10 +4896,7 @@ wss.on('connection', (ws) => {
         }
         const hadCountdown = !!activeCountdownTimer || !!gameState.activeCountdown;
         const cancelledCountdownId = gameState.activeCountdown ? gameState.activeCountdown.id : null;
-        if (activeCountdownTimer) {
-          clearTimeout(activeCountdownTimer);
-          activeCountdownTimer = null;
-        }
+          clearActiveCountdownTimers();
         gameState.activeCountdown = null;
         gameState.status = 'PAUSED';
         gameState.pauseMode = 'EMERGENCY_HALT';
@@ -5051,6 +5061,14 @@ wss.on('connection', (ws) => {
 
       // 5.7 Switch Scenario / Reset Universe
       if (data.action === 'HOST_SWITCH_SCENARIO') {
+        if ((gameState.configLocked || gameState.status === 'LIVE') && !data.force && activeScenarioMode !== 'test' && process.env.NODE_ENV !== 'test') {
+          ws.send(JSON.stringify({
+            type: 'ACTION_REJECTED',
+            action: data.action,
+            reason: 'Cannot switch scenario while championship configuration is locked or market is LIVE.'
+          }));
+          return;
+        }
         const targetMode = data.mode === 'test' ? 'test' : 'live';
         loadScenario(targetMode, data.resetToBaseline || false);
         broadcastTick();
@@ -5063,6 +5081,10 @@ wss.on('connection', (ws) => {
       // 5.8 Add Brand New Share
       if (data.action === 'HOST_ADD_SHARE') {
         const ticker = (data.ticker || '').toUpperCase().trim();
+        if (!/^[A-Z0-9&._-]{1,15}$/.test(ticker)) {
+          ws.send(JSON.stringify({ type: 'ACTION_REJECTED', action: data.action, reason: 'Invalid ticker format. Use 1-15 alphanumeric characters (A-Z, 0-9, &, ., _, -).' }));
+          return;
+        }
         const name = (data.name || ticker).trim();
         const sector = (data.sector || 'General').trim();
         const base_price = parseFloat(data.base_price);
@@ -5562,10 +5584,7 @@ wss.on('connection', (ws) => {
         }
 
         // 1. Cancel any active countdown timers or scheduled timers
-        if (activeCountdownTimer) {
-          clearTimeout(activeCountdownTimer);
-          activeCountdownTimer = null;
-        }
+          clearActiveCountdownTimers();
 
         // 2. Delete persistent live game state so a reboot won't resurrect old game
         if (activeScenarioMode !== 'test' && process.env.NODE_ENV !== 'test' && fs.existsSync(LIVE_STATE_FILE)) {
@@ -5625,6 +5644,7 @@ wss.on('connection', (ws) => {
         gameState.elapsedSeconds = 0;
         gameState.currentDay = 1;
         gameState.isConcluded = false;
+        gameState.podiumDismissed = false;
         gameState.winnerData = null;
         gameState.activeNewsFlash = null;
         gameState.newsHistory = [];
@@ -5815,7 +5835,7 @@ wss.on('connection', (ws) => {
 
         const title = (config.title || 'The Trading Floor Championship').trim();
         const totalDays = Math.max(1, Math.min(10, parseInt(config.totalDays, 10) || 3));
-        const dayDurationSeconds = Math.max(60, Math.min(7200, parseInt(config.dayDurationSeconds, 10) || 1800));
+        const dayDurationSeconds = Math.max(60, Math.min(14400, parseInt(config.dayDurationSeconds, 10) || 1800));
         const startingCash = Math.max(1000, parseFloat(config.startingCash) || 500000);
         const transactionFeeBps = Math.max(0, Math.min(200, parseInt(config.transactionFeeBps, 10) || 0));
         const circuitBreakerPercent = Math.max(5, Math.min(50, parseFloat(config.circuitBreakerPercent) || 20));
@@ -5835,6 +5855,7 @@ wss.on('connection', (ws) => {
         gameState.pauseStartedAt = Date.now();
         gameState.totalShiftOffsetSeconds = 0;
         gameState.isConcluded = false;
+        gameState.podiumDismissed = false;
         gameState.winnerData = null;
         gameState.activeNewsFlash = null;
         gameState.newsHistory = [];
@@ -5967,6 +5988,14 @@ wss.on('connection', (ws) => {
         broadcastPublicEventStatus();
         return;
       }
+    }
+
+    if (data && data.action) {
+      ws.send(JSON.stringify({
+        type: 'ACTION_REJECTED',
+        action: data.action,
+        reason: 'Unsupported or unauthorized action.'
+      }));
     }
   });
 
@@ -6318,6 +6347,8 @@ app.get('/api/backup', requireHostAuth, (req, res) => {
     newsEvents,
     teams,
     executedTrades,
+    traderUsers: Object.fromEntries(Object.entries(USERS).filter(([, u]) => u.role === 'TRADER')),
+    activeSessions: Array.from(activeSessions.entries()),
     auditLog
   };
   res.setHeader('Content-Disposition', `attachment; filename="COMPETITION_BACKUP_${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}.json"`);
