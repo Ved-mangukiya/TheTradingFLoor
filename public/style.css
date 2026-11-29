@@ -21,8 +21,8 @@
   --ink-dark:    #2b2216;
   --ink-brown:   #493926;
   --ink-light:   #735f47;
-  --ink-muted:   #938069;
-  --ink-faint:   #b8a892;
+  --ink-muted:   #4A3B2C;
+  --ink-faint:   #5C4A38;
 
   /* Pastoral & Archival Financial Accents (Soft & Authoritative) */
   --bull-sage:      #2e4d25;
@@ -180,8 +180,8 @@ body.theme-aged {
   --ink-dark:    #2b2216;
   --ink-brown:   #493926;
   --ink-light:   #735f47;
-  --ink-muted:   #938069;
-  --ink-faint:   #b8a892;
+  --ink-muted:   #4A3B2C;
+  --ink-faint:   #5C4A38;
 
   --border-dark:  #2b2216;
   --border-mid:   #78644e;
@@ -225,8 +225,8 @@ body.theme-salmon {
   --ink-dark:    #2e1f14;
   --ink-brown:   #503624;
   --ink-light:   #78563e;
-  --ink-muted:   #9b765b;
-  --ink-faint:   #bf9f86;
+  --ink-muted:   #4A3B2C;
+  --ink-faint:   #5C4A38;
 
   --border-dark:  #2e1f14;
   --border-mid:   #825d43;
@@ -259,8 +259,8 @@ body.theme-ivory {
   --ink-dark:    #221c16;
   --ink-brown:   #3e342a;
   --ink-light:   #68594b;
-  --ink-muted:   #887768;
-  --ink-faint:   #b0a090;
+  --ink-muted:   #4A3B2C;
+  --ink-faint:   #5C4A38;
 
   --border-dark:  #221c16;
   --border-mid:   #6e5f50;
@@ -300,10 +300,10 @@ html {
 html, body {
   min-height: 100vh;
   background-color: var(--paper-base);
-  color: var(--ink-dark);
+  color: var(--ink-black);
   font-family: var(--font-sans);
   font-size: 14.5px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -4238,48 +4238,39 @@ th.th-wrap {
 /* ==========================================================================
    CIRCUIT BREAKER DIRECTIONAL PRESSURE & HALT STYLING
    ========================================================================== */
+/* ==========================================================================
+   DIRECTIONAL CIRCUIT BREAKER VAULT-LOCK STYLING (v4.0 UI-02, UI-07)
+   ========================================================================== */
 .stock-card.halted-upper {
   border: 2px solid #D97706 !important;
+  border-left: 6px solid #D97706 !important;
   background: linear-gradient(135deg, #FFFFFF 0%, #FFFBEB 100%) !important;
   box-shadow: 0 0 18px rgba(217, 119, 6, 0.22) !important;
   position: relative;
 }
 
-.stock-card.halted-upper::after {
-  content: '⚡ UPPER CIRCUIT HALT';
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #B45309;
-  background: #FEF3C7;
-  border: 1px solid #F59E0B;
-  padding: 2px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.05em;
-}
-
 .stock-card.halted-lower {
   border: 2px solid #DC2626 !important;
+  border-left: 6px solid #DC2626 !important;
   background: linear-gradient(135deg, #FFFFFF 0%, #FEF2F2 100%) !important;
   box-shadow: 0 0 18px rgba(220, 38, 38, 0.22) !important;
   position: relative;
 }
 
+/* Remove floating pseudo-element that overlapped [📈] and [ℹ] action buttons (UI-02) */
+.stock-card.halted-upper::after,
 .stock-card.halted-lower::after {
-  content: '⚡ LOWER CIRCUIT HALT';
-  position: absolute;
-  top: 8px;
-  right: 12px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #991B1B;
-  background: #FEE2E2;
-  border: 1px solid #F87171;
-  padding: 2px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.05em;
+  display: none !important;
+}
+
+.stock-card.cb-breaking {
+  border-color: #F59E0B !important;
+  animation: pulse-breaking-border 1.5s infinite alternate;
+}
+
+@keyframes pulse-breaking-border {
+  0% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.3); }
+  100% { box-shadow: 0 0 16px rgba(245, 158, 11, 0.7); }
 }
 
 .cb-halt-banner-upper {
@@ -4293,6 +4284,7 @@ th.th-wrap {
   margin-bottom: 8px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -4307,6 +4299,7 @@ th.th-wrap {
   margin-bottom: 8px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -7446,13 +7439,13 @@ th.th-wrap {
 
 .proj-compact-row {
   display: grid;
-  grid-template-columns: 32px 1fr 90px 75px 55px;
+  grid-template-columns: 46px 1fr 130px 95px 65px;
   align-items: center;
-  gap: 6px;
-  padding: clamp(3px, 0.4vmin, 5px) 4px;
-  border-bottom: 1px dashed var(--border-light, #D8C9B2);
+  gap: 10px;
+  padding: clamp(8px, 1.2vmin, 14px) 8px;
+  border-bottom: 1.5px dashed var(--border-light, #D8C9B2);
   font-family: var(--font-mono, monospace);
-  font-size: clamp(10px, 0.95vmin, 12px);
+  font-size: clamp(13px, 1.4vmin, 17px);
   box-sizing: border-box;
 }
 
@@ -7498,7 +7491,7 @@ th.th-wrap {
   }
   .projector-grid {
     gap: 6px !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
   }
   .projector-card {
@@ -7574,6 +7567,23 @@ th.th-wrap {
   .projector-card canvas {
     height: 110px !important;
   }
+}
+
+@media (min-width: 3000px) {
+  .projector-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+}
+
+/* Zero-Scroll Enforcement Across All Projector Viewports */
+#projectorView,
+#projectorMainStage,
+.proj-scene-view,
+#projSceneMarketBoardWrapper,
+#projSceneMarketBoard {
+  overflow: hidden !important;
 }
 
 /* ==========================================================================
@@ -8132,5 +8142,41 @@ tbody tr {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   v4.0 AIRPLANE COCKPIT FIXED-VIEWPORT DASHBOARD (UI-08)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  body.role-trader,
+  body.role-host,
+  body.role-projector {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden !important;
+  }
+
+  body.role-trader #traderView,
+  body.role-host #hostView {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #traderTabContentMarket,
+  #traderTabContentPositions,
+  #traderTabContentTrades,
+  #traderTabContentNews,
+  #traderTabContentLeaderboard {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Large chart wrap responsive clamp (UI-03) */
+  #largeChartWrap {
+    height: clamp(220px, 36vh, 340px) !important;
   }
 }

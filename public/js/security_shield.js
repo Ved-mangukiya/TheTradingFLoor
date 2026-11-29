@@ -60,10 +60,11 @@
       });
     } catch (e) {}
 
-    // Mask header financial balances
+    // Mask header financial balances (v4.0 BUG-10)
     const maskIds = [
       'traderCash', 'traderEquity', 'traderNetWorth',
-      'heroCashInHand', 'heroStockHoldings', 'heroTotalNetWorth', 'heroTodayProfit'
+      'heroCashInHand', 'heroMoneyInvested', 'heroTotalTeamWorth', 'heroPerformancePill', 'heroPerformanceSubtext',
+      'heroStockHoldings', 'heroTotalNetWorth', 'heroTodayProfit'
     ];
     maskIds.forEach((id) => {
       const el = document.getElementById(id);

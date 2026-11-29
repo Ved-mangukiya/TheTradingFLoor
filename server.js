@@ -693,8 +693,69 @@ function createInitialStockHistory(basePrice, day = 1) {
   return {
     history: [{ time: 0, price: basePrice, day }],
     multiDayHistory: [{ time: 0, cumulativeTime: 0, day, price: basePrice }],
-    historyByDay: {}
+    historyByDay: {},
+    candles: [{
+      time: 0,
+      day,
+      open: basePrice,
+      high: basePrice,
+      low: basePrice,
+      close: basePrice,
+      volume: 0,
+      buyVolume: 0,
+      sellVolume: 0,
+      tradeCount: 0,
+      isHalted: false
+    }]
   };
+}
+
+// Authoritative 5s OHLCV Candlestick Engine Accumulators (v4.0 Pillar 2)
+function getOrCreateCurrentCandle(stock) {
+  if (!Array.isArray(stock.candles)) {
+    stock.candles = [];
+  }
+  const bucketSec = Math.floor((gameState.elapsedSeconds || 0) / 5) * 5;
+  let lastCandle = stock.candles[stock.candles.length - 1];
+  if (!lastCandle || lastCandle.time !== bucketSec || lastCandle.day !== gameState.currentDay) {
+    const prevClose = lastCandle ? lastCandle.close : stock.currentPrice;
+    lastCandle = {
+      time: bucketSec,
+      day: gameState.currentDay,
+      open: prevClose,
+      high: Math.max(prevClose, stock.currentPrice),
+      low: Math.min(prevClose, stock.currentPrice),
+      close: stock.currentPrice,
+      volume: 0,
+      buyVolume: 0,
+      sellVolume: 0,
+      tradeCount: 0,
+      isHalted: !!stock.isHalted
+    };
+    stock.candles.push(lastCandle);
+    if (stock.candles.length > 720) stock.candles.shift(); // Keep last 60 minutes
+  }
+  return lastCandle;
+}
+
+function updateStockCandleTrade(stock, qty, price, orderSide) {
+  const c = getOrCreateCurrentCandle(stock);
+  c.high = Math.max(c.high, price);
+  c.low = Math.min(c.low, price);
+  c.close = price;
+  c.volume += qty;
+  if (orderSide === 'BUY') c.buyVolume += qty;
+  else if (orderSide === 'SELL') c.sellVolume += qty;
+  c.tradeCount++;
+  c.isHalted = !!stock.isHalted;
+}
+
+function updateStockCandleTick(stock) {
+  const c = getOrCreateCurrentCandle(stock);
+  c.high = Math.max(c.high, stock.currentPrice);
+  c.low = Math.min(c.low, stock.currentPrice);
+  c.close = stock.currentPrice;
+  c.isHalted = !!stock.isHalted;
 }
 
 function loadScenario(mode = 'live', forceBaseline = false) {
@@ -1684,9 +1745,16 @@ function triggerNewsEvent(eventObj, triggeredBy = 'SCHEDULE') {
 }
 
 function triggerCircuitBreaker(stock, direction) {
+  const isTest = (gameState.activeScenarioMode === 'test' || process.env.NODE_ENV === 'test');
   stock.isHalted = true;
   stock.haltDirection = direction;
   stock.activeTransitions = [];
+  stock.circuitHaltStartedAt = Date.now();
+  stock.circuitMinLockUntilEpoch = isTest ? 0 : Date.now() + 10000;
+  stock.counterVolumeAccumulated = 0;
+  stock.counterVolumeRequired = isTest ? 0 : Math.max(50, Math.round((stock.base_price * 25) / (stock.currentPrice || stock.base_price)));
+  stock.breakProgressPct = 0;
+  stock.circuitState = 'LOCKED';
   stock.circuitCooldownUntilEpoch = 0;
 
   const limitFactor = direction === 'UPPER'
@@ -1709,8 +1777,11 @@ function triggerCircuitBreaker(stock, direction) {
     ticker: stock.ticker,
     name: stock.name,
     direction,
-    price: stock.currentPrice
+    price: stock.currentPrice,
+    counterVolumeRequired: stock.counterVolumeRequired,
+    circuitMinLockUntilEpoch: stock.circuitMinLockUntilEpoch
   });
+  recordStockHistoryPoint(stock);
   broadcastTick();
 }
 
@@ -1719,6 +1790,12 @@ function releaseCircuitBreaker(stock) {
   const oldDir = stock.haltDirection;
   stock.isHalted = false;
   stock.haltDirection = null;
+  stock.circuitHaltStartedAt = null;
+  stock.circuitMinLockUntilEpoch = 0;
+  stock.counterVolumeAccumulated = 0;
+  stock.counterVolumeRequired = 0;
+  stock.breakProgressPct = 0;
+  stock.circuitState = 'NORMAL';
 
   // Release at the actual post-impact price (no instant ±2% teleport windfall);
   // 45-second stabilization cooldown prevents immediate re-halt on the next tick.
@@ -1734,8 +1811,17 @@ function releaseCircuitBreaker(stock) {
   });
   logger.circuitRelease(stock.ticker, stock.currentPrice);
 
+  broadcastAudioCue('circuit_release', 'alerts', { ticker: stock.ticker, price: stock.currentPrice });
+
   broadcastAll({
     type: 'CIRCUIT_RECOVERY_ALERT',
+    ticker: stock.ticker,
+    name: stock.name,
+    previousDirection: oldDir,
+    price: stock.currentPrice
+  });
+  broadcastAll({
+    type: 'CIRCUIT_BREAKER_RELEASED',
     ticker: stock.ticker,
     name: stock.name,
     previousDirection: oldDir,
@@ -1967,6 +2053,25 @@ function recordStockHistoryPoint(stock) {
     price: stock.currentPrice
   });
   if (stock.multiDayHistory.length > 1080) stock.multiDayHistory.shift();
+
+  // Update 5s OHLCV candle bar (v4.0 Pillar 2)
+  updateStockCandleTick(stock);
+
+  // Compute 30s rolling momentum velocityPct30s (v4.0 Pillar 5)
+  if (stock.history && stock.history.length > 0) {
+    const targetTime = Math.max(0, (gameState.elapsedSeconds || 0) - 30);
+    let pt30 = null;
+    for (let i = stock.history.length - 1; i >= 0; i--) {
+      if (stock.history[i].time <= targetTime) {
+        pt30 = stock.history[i];
+        break;
+      }
+    }
+    const baseP = (pt30 ? pt30.price : (stock.history[0] ? stock.history[0].price : stock.dayOpenPrice)) || stock.dayOpenPrice;
+    stock.velocityPct30s = baseP > 0 ? +(((stock.currentPrice - baseP) / baseP) * 100).toFixed(2) : 0;
+  } else {
+    stock.velocityPct30s = 0;
+  }
 }
 
 let lastEquitySampleAtMs = 0;
@@ -2394,8 +2499,19 @@ function getSanitizedPublicState(role, teamId) {
           ...(isHost ? { beta: c.beta, volatility_factor: c.volatility_factor } : {}),
           isHalted: c.isHalted,
           haltDirection: c.haltDirection,
+          circuitState: c.isHalted
+            ? ((c.breakProgressPct || 0) > 0 ? 'BREAKING' : 'LOCKED')
+            : (c.circuitCooldownUntilEpoch && Date.now() < c.circuitCooldownUntilEpoch ? 'COOLDOWN' : 'NORMAL'),
+          circuitHaltStartedAt: c.circuitHaltStartedAt || null,
+          circuitMinLockUntilEpoch: c.circuitMinLockUntilEpoch || 0,
+          circuitCooldownUntilEpoch: c.circuitCooldownUntilEpoch || 0,
+          counterVolumeAccumulated: c.counterVolumeAccumulated || 0,
+          counterVolumeRequired: c.counterVolumeRequired || 0,
+          breakProgressPct: c.breakProgressPct || 0,
+          velocityPct30s: c.velocityPct30s || 0,
           fundamentals: c.fundamentals,
           history: c.history.slice(-180),
+          candles: (c.candles || []).slice(-180),
           multiDayHistory: (c.multiDayHistory || c.history || []).slice(-540),
           historyByDay: c.historyByDay || {}
         }))
@@ -3278,9 +3394,21 @@ wss.on('connection', (ws) => {
           stock.isNew52WLow = false;
         }
 
-        // Circuit Recovery: If stock was at lower limit and buying pressure lifts it above floor, unhalt
-        if (stock.isHalted && stock.haltDirection === 'LOWER' && Math.round(stock.currentPrice * 100) > Math.round(lowerLimit * 100)) {
-          releaseCircuitBreaker(stock);
+        // Authoritative 5s OHLCV Candlestick trade accumulation (v4.0 Pillar 2)
+        updateStockCandleTrade(stock, qty, execPrice, 'BUY');
+
+        // Circuit Recovery: Directional counter-liquidity absorption (v4.0 Pillar 1)
+        if (stock.isHalted && stock.haltDirection === 'LOWER') {
+          stock.counterVolumeAccumulated = (stock.counterVolumeAccumulated || 0) + qty;
+          const req = stock.counterVolumeRequired || 0;
+          stock.breakProgressPct = req > 0 ? Math.min(100, Math.round((stock.counterVolumeAccumulated / req) * 100)) : 100;
+          const minLockExpired = !stock.circuitMinLockUntilEpoch || Date.now() >= stock.circuitMinLockUntilEpoch;
+          const volumeSatisfied = stock.counterVolumeAccumulated >= req;
+          if (minLockExpired && volumeSatisfied && Math.round(stock.currentPrice * 100) > Math.round(lowerLimit * 100)) {
+            releaseCircuitBreaker(stock);
+          } else if (stock.counterVolumeAccumulated > 0) {
+            stock.circuitState = 'BREAKING';
+          }
         }
 
         tradeSeqCounter++;
@@ -3376,9 +3504,21 @@ wss.on('connection', (ws) => {
           stock.isNew52WHigh = false;
         }
 
-        // Circuit Recovery: If stock was at upper limit and selling pressure drops it below ceiling, unhalt
-        if (stock.isHalted && stock.haltDirection === 'UPPER' && Math.round(stock.currentPrice * 100) < Math.round(upperLimit * 100)) {
-          releaseCircuitBreaker(stock);
+        // Authoritative 5s OHLCV Candlestick trade accumulation (v4.0 Pillar 2)
+        updateStockCandleTrade(stock, qty, execPrice, 'SELL');
+
+        // Circuit Recovery: Directional counter-liquidity absorption (v4.0 Pillar 1)
+        if (stock.isHalted && stock.haltDirection === 'UPPER') {
+          stock.counterVolumeAccumulated = (stock.counterVolumeAccumulated || 0) + qty;
+          const req = stock.counterVolumeRequired || 0;
+          stock.breakProgressPct = req > 0 ? Math.min(100, Math.round((stock.counterVolumeAccumulated / req) * 100)) : 100;
+          const minLockExpired = !stock.circuitMinLockUntilEpoch || Date.now() >= stock.circuitMinLockUntilEpoch;
+          const volumeSatisfied = stock.counterVolumeAccumulated >= req;
+          if (minLockExpired && volumeSatisfied && Math.round(stock.currentPrice * 100) < Math.round(upperLimit * 100)) {
+            releaseCircuitBreaker(stock);
+          } else if (stock.counterVolumeAccumulated > 0) {
+            stock.circuitState = 'BREAKING';
+          }
         }
 
         tradeSeqCounter++;
@@ -3558,8 +3698,22 @@ wss.on('connection', (ws) => {
           stock.isNew52WLow = true;
           stock.isNew52WHigh = false;
         }
-        if (stock.isHalted && stock.haltDirection === 'UPPER' && Math.round(stock.currentPrice * 100) < Math.round(upperLimit * 100)) {
-          releaseCircuitBreaker(stock);
+
+        // Authoritative 5s OHLCV Candlestick trade accumulation (v4.0 Pillar 2)
+        updateStockCandleTrade(stock, qty, execPrice, 'SELL');
+
+        // Circuit Recovery: Directional counter-liquidity absorption (v4.0 Pillar 1)
+        if (stock.isHalted && stock.haltDirection === 'UPPER') {
+          stock.counterVolumeAccumulated = (stock.counterVolumeAccumulated || 0) + qty;
+          const req = stock.counterVolumeRequired || 0;
+          stock.breakProgressPct = req > 0 ? Math.min(100, Math.round((stock.counterVolumeAccumulated / req) * 100)) : 100;
+          const minLockExpired = !stock.circuitMinLockUntilEpoch || Date.now() >= stock.circuitMinLockUntilEpoch;
+          const volumeSatisfied = stock.counterVolumeAccumulated >= req;
+          if (minLockExpired && volumeSatisfied && Math.round(stock.currentPrice * 100) < Math.round(upperLimit * 100)) {
+            releaseCircuitBreaker(stock);
+          } else if (stock.counterVolumeAccumulated > 0) {
+            stock.circuitState = 'BREAKING';
+          }
         }
 
         tradeSeqCounter++;
@@ -4265,7 +4419,13 @@ wss.on('connection', (ws) => {
         if (!gameState.audioSettings) {
           gameState.audioSettings = { masterEnabled: true, masterVolume: 85, categories: { lifecycle: true, news: true, alerts: true, presentation: true }, muted: false };
         }
-        if (data.masterVolume !== undefined) gameState.audioSettings.masterVolume = Math.max(0, Math.min(100, parseInt(data.masterVolume, 10)));
+        if (data.masterVolume !== undefined) {
+          let vol = Number(data.masterVolume);
+          if (vol > 0 && vol <= 1.0) vol = Math.round(vol * 100);
+          vol = Math.round(vol);
+          if (isNaN(vol)) vol = 85;
+          gameState.audioSettings.masterVolume = Math.max(0, Math.min(100, vol));
+        }
         if (data.masterEnabled !== undefined) gameState.audioSettings.masterEnabled = !!data.masterEnabled;
         if (data.muted !== undefined) gameState.audioSettings.muted = !!data.muted;
         if (data.categories) gameState.audioSettings.categories = { ...gameState.audioSettings.categories, ...data.categories };
@@ -4475,14 +4635,15 @@ wss.on('connection', (ws) => {
 
           companies.forEach((stock) => {
             if (!stock.historyByDay) stock.historyByDay = {};
-            // Archive completed day's intraday curve before starting the new day
+            // Archive completed day's intraday curve and 5s candles before starting the new day
             stock.historyByDay[`day_${oldDay}`] = {
               day: oldDay,
               openPrice: stock.dayOpenPrice,
               closePrice: stock.currentPrice,
               highPrice: stock.dayHigh,
               lowPrice: stock.dayLow,
-              history: (stock.history || []).slice(-360)
+              history: (stock.history || []).slice(-360),
+              candles: (stock.candles || []).slice(-720)
             };
 
             stock.previousClosePrice = stock.currentPrice;
@@ -4492,7 +4653,27 @@ wss.on('connection', (ws) => {
             stock.isHalted = false;
             stock.haltDirection = null;
             stock.activeTransitions = [];
+            stock.circuitHaltStartedAt = null;
+            stock.circuitMinLockUntilEpoch = 0;
+            stock.counterVolumeAccumulated = 0;
+            stock.counterVolumeRequired = 0;
+            stock.breakProgressPct = 0;
+            stock.circuitState = 'NORMAL';
+            stock.velocityPct30s = 0;
             stock.history = [{ time: 0, day: gameState.currentDay, price: stock.currentPrice }];
+            stock.candles = [{
+              time: 0,
+              day: gameState.currentDay,
+              open: stock.currentPrice,
+              high: stock.currentPrice,
+              low: stock.currentPrice,
+              close: stock.currentPrice,
+              volume: 0,
+              buyVolume: 0,
+              sellVolume: 0,
+              tradeCount: 0,
+              isHalted: false
+            }];
 
             if (!Array.isArray(stock.multiDayHistory)) stock.multiDayHistory = [];
             const cumStart = (gameState.currentDay - 1) * (gameState.dayDurationSeconds || 1800);

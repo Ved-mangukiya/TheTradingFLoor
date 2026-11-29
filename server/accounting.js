@@ -19,7 +19,7 @@
  * Resolves DEF-004 (Tie-breaker consistency) and DEF-005 (Preserves disabled stock holdings value).
  */
 function calculateLeaderboard(teams, companies) {
-  return Object.values(teams || {}).map((t) => {
+  const sorted = Object.values(teams || {}).map((t) => {
     let holdingsValue = 0;
     let unrealizedPnl = 0;
     (companies || []).forEach((c) => {
@@ -49,7 +49,8 @@ function calculateLeaderboard(teams, companies) {
       unrealizedPnl: +unrealizedPnl.toFixed(2),
       totalFeesPaid: +(t.totalFeesPaid || 0).toFixed(2),
       tradeCount: t.tradeCount || 0,
-      holdings: t.holdings || {}
+      holdings: t.holdings || {},
+      badges: []
     };
   }).sort((a, b) => {
     if (b.netWorth !== a.netWorth) return b.netWorth - a.netWorth;
@@ -58,6 +59,46 @@ function calculateLeaderboard(teams, companies) {
     if (a.tradeCount !== b.tradeCount) return a.tradeCount - b.tradeCount;
     return (a.id || '').localeCompare(b.id || '');
   });
+
+  // Calculate dynamic achievement badges (v4.0 Pillar 5)
+  if (sorted.length > 0) {
+    // 1. Top Climber (Rank 1 if profitable)
+    if (sorted[0].totalPnl > 0) {
+      sorted[0].badges.push('Top Climber');
+    }
+
+    // 2. Active Shark (Highest trade count, >= 4 trades)
+    let maxTrades = 0;
+    let sharkTeam = null;
+    sorted.forEach((t) => {
+      if (t.tradeCount >= 4 && t.tradeCount > maxTrades) {
+        maxTrades = t.tradeCount;
+        sharkTeam = t;
+      }
+    });
+    if (sharkTeam && !sharkTeam.badges.includes('Top Climber')) {
+      sharkTeam.badges.push('Active Shark');
+    }
+
+    // 3. Diamond Hands (Lowest trade count among top 5 profitable teams)
+    const profitable = sorted.filter((t) => t.totalPnl > 0);
+    if (profitable.length >= 2) {
+      const top5 = profitable.slice(0, 5);
+      const lowestTrades = [...top5].sort((a, b) => a.tradeCount - b.tradeCount)[0];
+      if (lowestTrades && !lowestTrades.badges.includes('Top Climber') && !lowestTrades.badges.includes('Active Shark')) {
+        lowestTrades.badges.push('Diamond Hands');
+      }
+    }
+
+    // 4. Iron Vault (>30% cash allocation while profitable)
+    profitable.forEach((t) => {
+      if (t.netWorth > 0 && (t.cash / t.netWorth) >= 0.30 && t.badges.length < 2) {
+        t.badges.push('Iron Vault');
+      }
+    });
+  }
+
+  return sorted;
 }
 
 /**
@@ -172,7 +213,7 @@ function calculateMarketIndices(companies) {
   return [
     {
       id: 'NIFTY_TF20',
-      name: `TTF Market Index (${enabled.length} ${enabled.length === 1 ? 'Stock' : 'Stocks'})`,
+      name: `TTF Market Benchmark (${enabled.length} ${enabled.length === 1 ? 'Stock' : 'Stocks'})`,
       sector: 'MARKET BENCHMARK',
       baseValue: broadBase,
       currentValue: broadVal,
@@ -185,12 +226,8 @@ function calculateMarketIndices(companies) {
       constituentsCount: enabled.length,
       weighting: 'Equal-Weighted'
     },
-    calcSubIndex('BANK_TF', 'TTF BANK NIFTY', 'BANKING & FINANCE', 50000, ['HDFCBANK', 'ICICIBANK', 'SBIN', 'BAJFINANCE', 'CROWNBNK']),
-    calcSubIndex('IT_TF', 'TTF IT (Tech)', 'INFORMATION TECH', 35000, ['TCS', 'INFY', 'NEXUSTECH', 'CYBERINF']),
-    calcSubIndex('AUTO_TF', 'TTF AUTO (Mobility)', 'AUTOMOBILE', 22000, ['TATAMOTORS', 'MARUTI', 'M&M', 'APEXAUTO', 'VELOCAR']),
-    calcSubIndex('ENERGY_TF', 'TTF ENERGY & POWER', 'ENERGY & POWER', 18000, ['RELIANCE', 'NTPC', 'POWERGRID', 'ADANIGREEN']),
-    calcSubIndex('METALS_TF', 'TTF METALS & INFRA', 'METALS & INFRA', 12000, ['LT', 'TATASTEEL', 'JSWSTEEL']),
-    calcSubIndex('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN', 'AIRTEL'])
+    calcSubIndex('BANK_TF', 'TTF Banking & Finance', 'BANKING & FINANCE', 50000, ['HDFCBANK', 'ICICIBANK', 'SBIN', 'BAJFINANCE', 'CROWNBNK', 'BAJAJFIN']),
+    calcSubIndex('TECH_GROWTH_TF', 'TTF Tech & Growth Equities', 'TECH & GROWTH', 35000, ['TCS', 'INFY', 'NEXUSTECH', 'CYBERINF', 'AIRTEL', 'TITAN', 'RELIANCE'])
   ].filter(Boolean);
 }
 

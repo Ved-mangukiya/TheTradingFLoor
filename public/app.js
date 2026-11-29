@@ -358,7 +358,7 @@ if (typeof document !== 'undefined' && document.getElementById) {
   }
 
   /* ========================================================================== *
-   * 2. INTERACTIVE MAIN CHART
+   * 2. INTERACTIVE MAIN CHART (v4.0 TFCharts v2 Candlestick & Analytics Engine)
    * ========================================================================== */
   function drawInteractiveMainChart(canvasId, stock, containerElement) {
     var canvas = getCanvas(canvasId); if (!canvas) return null;
@@ -367,11 +367,17 @@ if (typeof document !== 'undefined' && document.getElementById) {
       var cont = containerElement || canvas.parentElement;
       var sz = initialSize(canvas, 800, 320);
       var w = (cont && cont.clientWidth) || sz.w;
-      st = { w: w, h: 320, stock: stock };
+      var h = (cont && cont.clientHeight && cont.clientHeight > 150) ? cont.clientHeight : 320;
+      st = { w: w, h: h, stock: stock };
       canvas.classList.add('tf-chart-canvas', 'tf-chart-canvas--main');
       var unbind = bindHover(canvas, st), ro = null;
       if (cont && global.ResizeObserver) {
-        ro = new ResizeObserver(function () { var nw = cont.clientWidth; if (nw > 0) st.w = nw; });
+        ro = new ResizeObserver(function () {
+          var nw = cont.clientWidth;
+          var nh = cont.clientHeight;
+          if (nw > 0) st.w = nw;
+          if (nh > 150) st.h = nh;
+        });
         ro.observe(cont);
       }
       register(canvas, {
@@ -381,8 +387,9 @@ if (typeof document !== 'undefined' && document.getElementById) {
       e = registry.get(canvas); e.st = st;
     }
     var contCurrent = containerElement || canvas.parentElement;
-    if (contCurrent && contCurrent.clientWidth > 0) {
-      e.st.w = contCurrent.clientWidth;
+    if (contCurrent) {
+      if (contCurrent.clientWidth > 0) e.st.w = contCurrent.clientWidth;
+      if (contCurrent.clientHeight > 150) e.st.h = contCurrent.clientHeight;
     }
     e.st.stock = stock;
     return {
@@ -390,6 +397,7 @@ if (typeof document !== 'undefined' && document.getElementById) {
       destroy: function () { unregister(canvas); }
     };
   }
+
   function renderMain(canvas, st, t) {
     var ctx = prepare(canvas, st), W = st.w, H = st.h, s = st.stock;
     stepHover(st);
@@ -399,24 +407,41 @@ if (typeof document !== 'undefined' && document.getElementById) {
       ctx.fillStyle = C.muted; ctx.font = '13px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('Waiting for market data\u2026', W / 2, H / 2); return;
     }
-    var pl = 14, pr = 86, pt = 20, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
-    var open = s.dayOpenPrice, hi = s.dayHigh, lo = s.dayLow;
-    var r = rangeOf(hist.map(function (d) { return d.price; }).concat([open, hi, lo]), 0.08);
+
+    var cbPct = (latestState && latestState.gameState && latestState.gameState.circuitBreakerPercent) || 20;
+    var open = s.dayOpenPrice || hist[0].price, hi = s.dayHigh || open, lo = s.dayLow || open;
+    var upperLimit = +(open * (1 + cbPct / 100)).toFixed(2);
+    var lowerLimit = +(open * (1 - cbPct / 100)).toFixed(2);
+
+    var pl = 14, pr = 86, pt = 26, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
+    var hasVolPane = ih > 180;
+    var mainIh = hasVolPane ? Math.round(ih * 0.76) : ih;
+    var volTop = hasVolPane ? pt + mainIh + 8 : 0;
+    var volIh = hasVolPane ? ih - mainIh - 8 : 0;
+
+    var allPrices = hist.map(function (d) { return d.price; }).concat([open, hi, lo]);
+    var r = rangeOf(allPrices, 0.08);
+    // Ensure circuit limits don't explode the range unless price is close
+    r.hi = Math.max(r.hi, Math.min(upperLimit, hi * 1.02));
+    r.lo = Math.min(r.lo, Math.max(lowerLimit, lo * 0.98));
+
     var t0 = hist[0].time, t1 = hist[hist.length - 1].time; if (t1 === t0) t1 = t0 + 1;
     function X(tm) { return pl + (tm - t0) / (t1 - t0) * iw; }
-    function Y(p) { return pt + (r.hi - p) / (r.hi - r.lo) * ih; }
+    function Y(p) { return pt + (r.hi - p) / (r.hi - r.lo) * mainIh; }
+
     var cur = hist[hist.length - 1].price, up = cur >= open, col = up ? C.up : C.down;
     var pts = hist.map(function (d) { return { x: X(d.time), y: Y(d.price) }; });
     var head = pts[pts.length - 1];
 
-    // Grid + Y labels
+    // Grid + Y labels (Price Pane)
     ctx.font = '11px ' + MONO; ctx.textBaseline = 'middle';
     for (var i = 0; i <= 4; i++) {
       var gp = r.lo + (r.hi - r.lo) * i / 4, gy = Math.round(Y(gp)) + 0.5;
       ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pl, gy); ctx.lineTo(W - pr, gy); ctx.stroke();
       ctx.fillStyle = C.muted; ctx.textAlign = 'left'; ctx.fillText(fmtRupee(gp), W - pr + 8, gy);
     }
-    // X ticks
+
+    // X axis ticks
     ctx.textBaseline = 'top';
     for (var k = 0; k <= 5; k++) {
       var tm = t0 + (t1 - t0) * k / 5, tx = X(tm);
@@ -425,25 +450,32 @@ if (typeof document !== 'undefined' && document.getElementById) {
       ctx.fillText(fmtTime(tm), tx, pt + ih + 8);
     }
 
-    // Day High / Day Low dotted guides
-    function guide(p, label, color) {
-      if (!isFinite(p)) return;
+    // Circuit Rails & Day Guides
+    function guide(p, label, color, isDotted) {
+      if (!isFinite(p) || p < r.lo || p > r.hi) return;
       var y = Math.round(Y(p)) + 0.5;
-      ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([1.5, 4]); ctx.lineCap = 'round';
+      ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = 0.75; ctx.lineWidth = 1;
+      ctx.setLineDash(isDotted ? [2, 4] : [4, 4]); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(W - pr, y); ctx.stroke(); ctx.restore();
-      ctx.font = 'bold 10px ' + MONO; ctx.fillStyle = color; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-      ctx.fillText(label, W - pr - 4, y - 3);
+      ctx.font = 'bold 9px ' + MONO; ctx.fillStyle = color; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      ctx.fillText(label, W - pr - 4, y - 2);
     }
-    guide(hi, 'DAY HIGH', C.up); guide(lo, 'DAY LOW', C.down);
-    // Soft markers where the extremes occurred
-    var iMax = 0, iMin = 0;
-    hist.forEach(function (d, ix) { if (d.price > hist[iMax].price) iMax = ix; if (d.price < hist[iMin].price) iMin = ix; });
-    [[iMax, C.up], [iMin, C.down]].forEach(function (m) {
-      var p = pts[m[0]]; ctx.save();
-      ctx.fillStyle = m[1]; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.2832); ctx.fill();
-      ctx.globalAlpha = 1; ctx.fillStyle = C.white; ctx.strokeStyle = m[1]; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore();
-    });
+
+    guide(hi, 'DAY HIGH', C.up, true);
+    guide(lo, 'DAY LOW', C.down, true);
+
+    // Dynamic ±20% Circuit Rails (v4.0 Pillar 1)
+    guide(upperLimit, 'UPPER CIRCUIT +20% (' + fmtRupee(upperLimit) + ')', '#DC2626', false);
+    guide(lowerLimit, 'LOWER CIRCUIT -20% (' + fmtRupee(lowerLimit) + ')', '#DC2626', false);
+
+    // Team Position Entry Line (v4.0 Pillar 2)
+    if (latestState && latestState.portfolio && latestState.portfolio.holdings && latestState.portfolio.holdings[s.ticker] > 0) {
+      var myCost = (latestState.portfolio.avgBuyPrice && latestState.portfolio.avgBuyPrice[s.ticker]) || 0;
+      var myQty = latestState.portfolio.holdings[s.ticker];
+      if (myCost > 0) {
+        guide(myCost, 'AVG COST: ' + fmtRupee(myCost) + ' (' + myQty + ' SHS)', '#D97706', false);
+      }
+    }
 
     // Day Open reference line + right-axis badge
     var oy = Math.round(Y(open)) + 0.5;
@@ -454,110 +486,171 @@ if (typeof document !== 'undefined' && document.getElementById) {
     // Multi-type chart rendering: AREA (default), CANDLE, BAR
     var chartType = (global.activeChartType || 'AREA').toUpperCase();
 
-    if (chartType === 'CANDLE' || chartType === 'BAR') {
-      var numBuckets = Math.max(12, Math.min(48, Math.floor(iw / 18)));
-      var bucketSec = (t1 - t0) / numBuckets;
-      if (bucketSec <= 0) bucketSec = 1;
-      var candles = [];
-      var lastKnownClose = open;
+    // Technical Moving Averages calculation (EMA 9 & SMA 20)
+    var ema9 = [];
+    var kEma = 2 / (9 + 1);
+    var prevEma = hist[0].price;
+    hist.forEach(function (d) {
+      prevEma = d.price * kEma + prevEma * (1 - kEma);
+      ema9.push({ x: X(d.time), y: Y(prevEma), val: prevEma });
+    });
 
-      for (var b = 0; b < numBuckets; b++) {
-        var bStart = t0 + b * bucketSec;
-        var bEnd = bStart + bucketSec;
-        var bMid = (bStart + bEnd) / 2;
-        var bPrices = [];
-        for (var pi = 0; pi < hist.length; pi++) {
-          var ptTime = hist[pi].time;
-          if (b === numBuckets - 1) {
-            if (ptTime >= bStart && ptTime <= bEnd + 0.001) bPrices.push(hist[pi].price);
-          } else {
-            if (ptTime >= bStart && ptTime < bEnd) bPrices.push(hist[pi].price);
+    var sma20 = [];
+    hist.forEach(function (d, idx) {
+      var wLen = Math.min(20, idx + 1);
+      var wSum = 0;
+      for (var wi = idx - wLen + 1; wi <= idx; wi++) wSum += hist[wi].price;
+      var avg = wSum / wLen;
+      sma20.push({ x: X(d.time), y: Y(avg), val: avg });
+    });
+
+    if (chartType === 'CANDLE' || chartType === 'BAR') {
+      var candles = (s.candles && s.candles.length >= 2) ? s.candles : null;
+      if (!candles) {
+        // Fallback bucketing if candles not yet accumulated
+        var numBuckets = Math.max(12, Math.min(48, Math.floor(iw / 18)));
+        var bucketSec = (t1 - t0) / numBuckets;
+        if (bucketSec <= 0) bucketSec = 1;
+        candles = [];
+        var lastKnownClose = open;
+        for (var b = 0; b < numBuckets; b++) {
+          var bStart = t0 + b * bucketSec;
+          var bEnd = bStart + bucketSec;
+          var bMid = (bStart + bEnd) / 2;
+          var bPrices = [];
+          for (var pi = 0; pi < hist.length; pi++) {
+            var ptTime = hist[pi].time;
+            if (b === numBuckets - 1) {
+              if (ptTime >= bStart && ptTime <= bEnd + 0.001) bPrices.push(hist[pi].price);
+            } else {
+              if (ptTime >= bStart && ptTime < bEnd) bPrices.push(hist[pi].price);
+            }
           }
-        }
-        if (bPrices.length > 0) {
-          var bOpen = bPrices[0];
-          var bClose = bPrices[bPrices.length - 1];
-          var bHi = Math.max.apply(null, bPrices);
-          var bLo = Math.min.apply(null, bPrices);
-          candles.push({ time: bMid, open: bOpen, high: bHi, low: bLo, close: bClose });
-          lastKnownClose = bClose;
-        } else if (bStart <= t1) {
-          candles.push({ time: bMid, open: lastKnownClose, high: lastKnownClose, low: lastKnownClose, close: lastKnownClose });
+          if (bPrices.length > 0) {
+            candles.push({ time: bMid, open: bPrices[0], high: Math.max.apply(null, bPrices), low: Math.min.apply(null, bPrices), close: bPrices[bPrices.length - 1], volume: 10 });
+            lastKnownClose = bPrices[bPrices.length - 1];
+          } else if (bStart <= t1) {
+            candles.push({ time: bMid, open: lastKnownClose, high: lastKnownClose, low: lastKnownClose, close: lastKnownClose, volume: 0 });
+          }
         }
       }
 
-      var cWidth = Math.max(3, Math.min(14, (iw / numBuckets) * 0.72));
+      var maxVol = 1;
+      candles.forEach(function (c) { if (c.volume > maxVol) maxVol = c.volume; });
+      var cWidth = Math.max(6, Math.min(18, (iw / Math.max(8, candles.length)) * 0.76));
 
-      if (chartType === 'CANDLE') {
-        candles.forEach(function (c) {
-          var cx = Math.round(X(c.time));
-          var cUp = c.close >= c.open;
-          var cCol = cUp ? C.up : C.down;
-          var yHi = Y(c.high);
-          var yLo = Y(c.low);
-          var yOpen = Y(c.open);
-          var yClose = Y(c.close);
-          var yTop = Math.min(yOpen, yClose);
-          var bHeight = Math.max(2, Math.abs(yClose - yOpen));
+      // Draw Candlesticks / Bars & Volume sub-pane (Moneysukh / Britannica Classical Spec)
+      candles.forEach(function (c) {
+        var cx = Math.round(X(c.time));
+        if (cx < pl || cx > W - pr) return;
+        var cUp = c.close >= c.open;
+        var cCol = cUp ? '#16A34A' : '#DC2626'; // Classical emerald and crimson
+        var cBorderCol = cUp ? '#15803D' : '#B91C1C';
+        var yHi = Y(c.high);
+        var yLo = Y(c.low);
+        var yOpen = Y(c.open);
+        var yClose = Y(c.close);
+        var yTop = Math.min(yOpen, yClose);
+        var bHeight = Math.abs(yClose - yOpen);
+        var isDoji = bHeight < 2;
 
-          // Upper / Lower Wick
+        if (chartType === 'CANDLE') {
+          // 1. Centered Vertical Wick (High to Low)
           ctx.beginPath();
           ctx.strokeStyle = cCol;
           ctx.lineWidth = 1.5;
-          ctx.moveTo(cx, Math.round(yHi));
-          ctx.lineTo(cx, Math.round(yLo));
+          ctx.moveTo(cx + 0.5, Math.round(yHi));
+          ctx.lineTo(cx + 0.5, Math.round(yLo));
           ctx.stroke();
 
-          // Candlestick Body
-          ctx.fillStyle = cCol;
-          ctx.fillRect(Math.round(cx - cWidth / 2), Math.round(yTop), Math.round(cWidth), Math.round(bHeight));
-          ctx.strokeStyle = cCol;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(Math.round(cx - cWidth / 2) + 0.5, Math.round(yTop) + 0.5, Math.round(cWidth) - 1, Math.round(bHeight) - 1);
-        });
-      } else {
-        // OHLC Bar Chart
-        var barTick = Math.max(2, Math.min(7, (iw / numBuckets) * 0.36));
-        candles.forEach(function (c) {
-          var cx = Math.round(X(c.time));
-          var cUp = c.close >= c.open;
-          var cCol = cUp ? C.up : C.down;
-          var yHi = Math.round(Y(c.high));
-          var yLo = Math.round(Y(c.low));
-          var yOpen = Math.round(Y(c.open));
-          var yClose = Math.round(Y(c.close));
-
-          // Vertical Backbone Line (High to Low)
+          // 2. Real Body or Doji Crossbar
+          if (isDoji) {
+            ctx.beginPath();
+            ctx.strokeStyle = cCol;
+            ctx.lineWidth = 2.5;
+            ctx.moveTo(Math.round(cx - cWidth / 2), Math.round(yTop) + 0.5);
+            ctx.lineTo(Math.round(cx + cWidth / 2), Math.round(yTop) + 0.5);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = cCol;
+            ctx.fillRect(Math.round(cx - cWidth / 2), Math.round(yTop), Math.round(cWidth), Math.round(bHeight));
+            ctx.strokeStyle = cBorderCol;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(Math.round(cx - cWidth / 2) + 0.5, Math.round(yTop) + 0.5, Math.round(cWidth) - 1, Math.max(1, Math.round(bHeight) - 1));
+          }
+        } else {
+          // OHLC Bar
+          var barTick = Math.max(3, Math.min(7, cWidth * 0.5));
           ctx.beginPath();
           ctx.strokeStyle = cCol;
           ctx.lineWidth = 1.8;
-          ctx.moveTo(cx, yHi);
-          ctx.lineTo(cx, yLo);
+          ctx.moveTo(cx + 0.5, Math.round(yHi));
+          ctx.lineTo(cx + 0.5, Math.round(yLo));
+          ctx.moveTo(cx - barTick, Math.round(yOpen) + 0.5);
+          ctx.lineTo(cx + 0.5, Math.round(yOpen) + 0.5);
+          ctx.moveTo(cx + 0.5, Math.round(yClose) + 0.5);
+          ctx.lineTo(cx + barTick, Math.round(yClose) + 0.5);
           ctx.stroke();
+        }
 
-          // Left Tick: Open
-          ctx.beginPath();
-          ctx.moveTo(cx - barTick, yOpen);
-          ctx.lineTo(cx, yOpen);
-          ctx.stroke();
-
-          // Right Tick: Close
-          ctx.beginPath();
-          ctx.moveTo(cx, yClose);
-          ctx.lineTo(cx + barTick, yClose);
-          ctx.stroke();
-        });
-      }
+        // Volume Bar (Sub-pane)
+        if (hasVolPane && c.volume > 0) {
+          var vh = Math.max(2, Math.round((c.volume / maxVol) * volIh));
+          var vy = volTop + volIh - vh;
+          ctx.fillStyle = cUp ? 'rgba(22, 163, 74, 0.42)' : 'rgba(220, 38, 38, 0.42)';
+          ctx.fillRect(Math.round(cx - cWidth / 2), vy, Math.round(cWidth), vh);
+        }
+      });
     } else {
       // Default: AREA (Line / Monotone Cubic Spline Area Fill)
-      var g = ctx.createLinearGradient(0, pt, 0, pt + ih);
+      var g = ctx.createLinearGradient(0, pt, 0, pt + mainIh);
       g.addColorStop(0, up ? 'rgba(33,134,83,0.26)' : 'rgba(198,75,75,0.26)');
       g.addColorStop(1, up ? 'rgba(33,134,83,0.02)' : 'rgba(198,75,75,0.02)');
-      ctx.beginPath(); splinePath(ctx, pts); ctx.lineTo(head.x, pt + ih); ctx.lineTo(pts[0].x, pt + ih); ctx.closePath();
+      ctx.beginPath(); splinePath(ctx, pts); ctx.lineTo(head.x, pt + mainIh); ctx.lineTo(pts[0].x, pt + mainIh); ctx.closePath();
       ctx.fillStyle = g; ctx.fill();
       ctx.save(); ctx.beginPath(); splinePath(ctx, pts);
-      ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+      ctx.shadowColor = col; ctx.shadowBlur = 8; ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+
+      // Volume bars under area spline
+      if (hasVolPane && s.candles && s.candles.length > 0) {
+        var mVol = 1;
+        s.candles.forEach(function (c) { if (c.volume > mVol) mVol = c.volume; });
+        var vw = Math.max(2, Math.min(10, (iw / Math.max(10, s.candles.length)) * 0.7));
+        s.candles.forEach(function (c) {
+          var vx = Math.round(X(c.time));
+          if (vx >= pl && vx <= W - pr && c.volume > 0) {
+            var vh = Math.max(2, Math.round((c.volume / mVol) * volIh));
+            ctx.fillStyle = c.close >= c.open ? 'rgba(33,134,83,0.32)' : 'rgba(198,75,75,0.32)';
+            ctx.fillRect(Math.round(vx - vw / 2), volTop + volIh - vh, Math.round(vw), vh);
+          }
+        });
+      }
     }
+
+    // Draw EMA 9 (Cyan) & SMA 20 (Violet) technical overlays
+    if (ema9.length > 1) {
+      ctx.save(); ctx.strokeStyle = '#0891B2'; ctx.lineWidth = 1.2; ctx.beginPath();
+      ema9.forEach(function (p, ix) { if (ix === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke(); ctx.restore();
+    }
+    if (sma20.length > 1) {
+      ctx.save(); ctx.strokeStyle = '#7C3AED'; ctx.lineWidth = 1.2; ctx.beginPath();
+      sma20.forEach(function (p, ix) { if (ix === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke(); ctx.restore();
+    }
+
+    // Top Monospace HUD Telemetry Header
+    ctx.save();
+    ctx.font = 'bold 11px ' + MONO;
+    ctx.fillStyle = C.text;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    var chgPct = open > 0 ? +(((cur - open) / open) * 100).toFixed(2) : 0;
+    var hudText = s.ticker + '  O:' + fmtRupee(open) + ' H:' + fmtRupee(hi) + ' L:' + fmtRupee(lo) + ' C:' + fmtRupee(cur) + ' (' + (chgPct >= 0 ? '+' : '') + chgPct + '%)';
+    if (ema9.length > 0) hudText += '  EMA9:' + fmtRupee(ema9[ema9.length - 1].val);
+    if (sma20.length > 0) hudText += '  SMA20:' + fmtRupee(sma20[sma20.length - 1].val);
+    ctx.fillText(hudText, pl, 6);
+    ctx.restore();
 
     // Live price tag on the right axis
     badge(ctx, fmtRupee(cur), W - pr + 4, Y(cur), 'left', col, '#fff', 11);
@@ -2523,13 +2616,28 @@ document.getElementById('loginForm').addEventListener('submit', (e) => {
   ws.send(JSON.stringify({ action: 'LOGIN', username, password }));
 });
 
-// Window keydown shortcuts: Trade modal controls & Projector lock
+// Window keydown shortcuts: Cockpit controls, Trade modal & Projector lock (v4.0 Pillar 3)
 window.addEventListener('keydown', (e) => {
-  // ESC key handler
+  // ESC key handler: Closes any active modal
   if (e.key === 'Escape') {
     const emergModal = document.getElementById('modalEmergencyStop');
     if (emergModal && !emergModal.classList.contains('hidden')) {
       closeEmergencyStopModal();
+      return;
+    }
+    const chartModal = document.getElementById('fullChartModal');
+    if (chartModal && !chartModal.classList.contains('hidden')) {
+      closeFullChartModal();
+      return;
+    }
+    const detailsModal = document.getElementById('detailsModal');
+    if (detailsModal && !detailsModal.classList.contains('hidden')) {
+      closeDetailsModal();
+      return;
+    }
+    const rulesModal = document.getElementById('rulesHelpModal');
+    if (rulesModal && !rulesModal.classList.contains('hidden')) {
+      closeRulesHelpModal();
       return;
     }
     const podiumModal = document.getElementById('winnerPodiumModal');
@@ -2541,8 +2649,20 @@ window.addEventListener('keydown', (e) => {
       closeTradeModal();
       return;
     }
-    // ESC never logs out the live Auditorium Projector
     return;
+  }
+
+  const isTyping = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+
+  // '/' Shortcut to jump to search bar
+  if (e.key === '/' && !isTyping) {
+    const sInput = document.getElementById('traderSearchInput');
+    if (sInput && sInput.offsetParent !== null) {
+      e.preventDefault();
+      sInput.focus();
+      sInput.select();
+      return;
+    }
   }
 
   // Active Trade Modal Controls
@@ -2562,7 +2682,18 @@ window.addEventListener('keydown', (e) => {
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         stepTradeQuantity(-1);
+      } else if (!isTyping && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        setTradeSide('BUY');
+      } else if (!isTyping && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        setTradeSide('SELL');
       }
+    }
+  } else if (!isTyping && currentRole === 'TRADER' && latestState && latestState.companies && latestState.companies.length > 0) {
+    if (e.key === 'c' || e.key === 'C') {
+      e.preventDefault();
+      openFullChartModal(latestState.companies[0].ticker);
     }
   }
 });
@@ -3627,180 +3758,16 @@ function renderTraderView(state) {
     `;
   } else {
 
-  grid.innerHTML = filteredCompanies.map((stock) => {
-    const pctVal = stock.dayOpenPrice > 0 ? ((stock.currentPrice - stock.dayOpenPrice) / stock.dayOpenPrice) * 100 : 0;
-    const deltaDiff = stock.currentPrice - stock.dayOpenPrice;
-    const pct = pctVal.toFixed(2);
-    const isUp = pctVal >= 0;
-    const isNeutral = Math.abs(pctVal) < 0.001;
-    const heldQty = portfolio ? (portfolio.holdings[stock.ticker] || 0) : 0;
-    const avgPrice = portfolio ? (portfolio.avgBuyPrice[stock.ticker] || 0) : 0;
-
-    // Unrealized P&L calculation for position box
-    const totalCost = heldQty * avgPrice;
-    const currentVal = heldQty * stock.currentPrice;
-    const pnl = heldQty > 0 ? currentVal - totalCost : 0;
-    const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
-    const isPnlPos = pnl >= 0;
-
-    // Smart Quick Lot Buttons with Live Affordability Check
-    const quickLots = (stock.lot_presets || [5, 15, 30]).slice(0, 3).map((lot) => {
-      const feeBps = gameState.transactionFeeBps || 0;
-      const orderCost = lot * stock.currentPrice * (1 + feeBps / 10000);
-      const isMarketPaused = gameState.isPaused || gameState.isConcluded || gameState.status === 'DAY_COMPLETED';
-
-      // Circuit Breaker direction-specific permissions:
-      // UPPER circuit halts BUY, allows SELL
-      // LOWER circuit halts SELL, allows BUY
-      // General or unspecified halts block BOTH BUY and SELL
-      const isUpperHalted = stock.isHalted && stock.haltDirection === 'UPPER';
-      const isLowerHalted = stock.isHalted && stock.haltDirection === 'LOWER';
-      const isGeneralHalted = stock.isHalted && !isUpperHalted && !isLowerHalted;
-      const isBuyHalted = isUpperHalted || isGeneralHalted;
-      const isSellHalted = isLowerHalted || isGeneralHalted;
-
-      const canBuy = !isMarketPaused && !isBuyHalted && portfolio && portfolio.cash >= orderCost;
-      const canSell = !isMarketPaused && !isSellHalted && heldQty >= lot;
-
-      let buyTitle = `Buy ${lot} shares of ${stock.ticker} for ~₹${orderCost.toFixed(2)}`;
-      if (isMarketPaused) buyTitle = 'Market is currently paused / closed';
-      else if (isUpperHalted) buyTitle = `Upper circuit ceiling reached (₹${stock.currentPrice.toFixed(2)}). Buying is restricted.`;
-      else if (isGeneralHalted) buyTitle = `Trading in ${stock.ticker} is halted. Buying and selling are blocked.`;
-      else if (!canBuy && portfolio) buyTitle = `Insufficient cash: need ₹${orderCost.toFixed(2)}, available ₹${portfolio.cash.toFixed(2)}`;
-
-      let sellTitle = `Sell ${lot} shares of ${stock.ticker} for ~₹${(lot * stock.currentPrice * (1 - feeBps / 10000)).toFixed(2)}`;
-      if (isMarketPaused) sellTitle = 'Market is currently paused / closed';
-      else if (isLowerHalted) sellTitle = `Lower circuit floor reached (₹${stock.currentPrice.toFixed(2)}). Selling is restricted.`;
-      else if (isGeneralHalted) sellTitle = `Trading in ${stock.ticker} is halted. Buying and selling are blocked.`;
-      else if (!canSell) sellTitle = `Insufficient shares: you own ${heldQty} shares, need ${lot}`;
-
-      return `
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-          <button onclick="sendOrder('${stock.ticker}', 'BUY', ${lot})"
-            ${canBuy ? '' : 'disabled'}
-            title="${escapeHtml(buyTitle)}"
-            class="btn btn-buy ${isUpperHalted ? 'order-btn-cb-disabled' : ''}">
-            BUY +${lot}
-          </button>
-          <button onclick="sendOrder('${stock.ticker}', 'SELL', ${lot})"
-            ${canSell ? '' : 'disabled'}
-            title="${escapeHtml(sellTitle)}"
-            class="btn btn-sell ${isLowerHalted ? 'order-btn-cb-disabled' : ''}">
-            SELL -${lot}
-          </button>
-        </div>
-      `;
-    }).join('');
-
-    const intensity = getMovementIntensity(pctVal);
-    const cbPct = (gameState && gameState.circuitBreakerPercent) || 20;
-    const refForCB = stock.dayOpenPrice || stock.referencePrice || stock.currentPrice || 1;
-    const upperLimit = +(refForCB * (1 + cbPct / 100)).toFixed(2);
-    const lowerLimit = +(refForCB * (1 - cbPct / 100)).toFixed(2);
-    const f = stock.fundamentals || {};
-    const cbCardClass = stock.isHalted
-      ? (stock.haltDirection === 'UPPER' ? 'halted-upper' : stock.haltDirection === 'LOWER' ? 'halted-lower' : 'halted')
-      : '';
-
-    return `
-      <div class="stock-card ${cbCardClass}">
-        <div>
-          <div class="stock-card-header">
-            <div>
-              <span class="stock-sector">${escapeHtml(stock.sector || 'Equities')}</span>
-              <div class="stock-ticker">${stock.ticker}</div>
-              <div class="stock-name" title="${escapeHtml(stock.name)}">${escapeHtml(stock.name)}</div>
-            </div>
-            <div style="display: flex; gap: 4px;">
-              <button onclick="openFullChartModal('${stock.ticker}')" class="btn btn-outline" style="padding: 3px 7px; font-size: 11px;" title="Enlarge Chart">
-                📈
-              </button>
-              <button onclick="openDetailsModal('${stock.ticker}')" class="btn btn-outline" style="padding: 3px 7px; font-size: 11px;" title="Company Profile & 52-Week Range">
-                ℹ
-              </button>
-            </div>
-          </div>
-
-          <div class="stock-price-row">
-            <span class="stock-current-price ${intensity.textClass}">
-              ₹${stock.currentPrice.toFixed(2)}
-            </span>
-            <span class="stock-delta ${intensity.textClass}">
-              ${deltaDiff >= 0 ? '+' : ''}₹${deltaDiff.toFixed(2)} (${isUp ? '+' : ''}${pct}%) ${isUp ? '▲' : '▼'}
-            </span>
-          </div>
-          ${(gameState && gameState.currentDay > 1) ? `
-            <div style="display: flex; justify-content: space-between; font-size: 10px; font-family: var(--font-mono); color: var(--text-muted); background: #F8FAFC; padding: 3px 7px; border-radius: 4px; margin: 3px 0; border: 1px dashed var(--subtle-border);">
-              <span>Prev Close: <strong>₹${(stock.previousClosePrice || stock.dayOpenPrice).toFixed(2)}</strong></span>
-              <span class="${((stock.base_price > 0 ? (stock.currentPrice - stock.base_price) : 0) >= 0) ? 'price-up' : 'price-down'}" style="font-weight: 700;">
-                Total (${gameState.currentDay}D): ${stock.base_price > 0 ? (((stock.currentPrice - stock.base_price) / stock.base_price) * 100 >= 0 ? '+' : '') + (((stock.currentPrice - stock.base_price) / stock.base_price) * 100).toFixed(1) + '%' : '0.0%'}
-              </span>
-            </div>
-          ` : ''}
-
-          <!-- Circuit Limit Bands (Floor & Cap) -->
-          <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); margin: 3px 0 4px 0; background: #FAF9F6; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--subtle-border);">
-            <span title="Lower Circuit Limit (-${cbPct}%)">Floor: ₹${lowerLimit.toFixed(2)}</span>
-            <span style="font-weight: 700; color: var(--text-muted);">±${cbPct}% Limit</span>
-            <span title="Upper Circuit Limit (+${cbPct}%)">Cap: ₹${upperLimit.toFixed(2)}</span>
-          </div>
-
-          <!-- Micro Corporate Fundamentals Bar -->
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 4px; font-size: 10px; color: var(--text-muted); font-family: var(--font-sans); margin-bottom: 6px; background: #fff; padding: 3px 4px; border-radius: 4px; border: 1px solid var(--subtle-border);">
-            <div><span style="font-size: 9px; color: var(--text-muted); display: block;">MCAP</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${f.market_cap || 'N/A'}</strong></div>
-            <div><span style="font-size: 9px; color: var(--text-muted); display: block;">P/E</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${f.pe_ratio !== undefined ? f.pe_ratio : 'N/A'}</strong></div>
-            <div><span style="font-size: 9px; color: var(--text-muted); display: block;">LOT</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${stock.lot_presets ? stock.lot_presets[0] : 1} SH</strong></div>
-          </div>
-
-          <!-- Mini Canvas Sparkline -->
-          <div class="sparkline-wrapper" onclick="openFullChartModal('${stock.ticker}')" title="Click to view interactive full-size chart">
-            <canvas id="traderCanvas_${stock.ticker}" width="280" height="60" style="width: 100%; height: 100%;"></canvas>
-          </div>
-
-          <!-- Directional Circuit Breaker Banner -->
-          ${stock.isHalted ? `
-            <div class="badge ${stock.haltDirection === 'UPPER' ? 'cb-halt-banner-upper' : stock.haltDirection === 'LOWER' ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
-              ${stock.haltDirection === 'UPPER'
-          ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
-          : stock.haltDirection === 'LOWER'
-            ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
-            : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)}) • BUY & SELL HALTED`}
-            </div>
-          ` : ''}
-
-          <!-- Portfolio Position on Card with Live P&L -->
-          <div class="stock-holding-row" style="background: #fffbf1; border: 1px solid var(--subtle-border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;">
-            <div>
-              <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700;">Shares Owned</span>
-              <strong style="font-family: var(--font-mono); color: var(--text-forest); font-size: 13px;">${heldQty} shares</strong>
-            </div>
-            <div style="text-align: right;">
-              <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700;">
-                ${heldQty > 0 ? 'Avg Buy Price · Profit' : 'Avg Buy Price'}
-              </span>
-              <strong style="font-family: var(--font-mono); color: var(--text-muted); font-size: 12px;">₹${avgPrice.toFixed(2)}</strong>
-              ${heldQty > 0 ? `
-                <div class="${isPnlPos ? 'stock-card-pnl-pos' : 'stock-card-pnl-neg'}" style="font-family: var(--font-mono); font-size: 11px; margin-top: 1px;">
-                  ${isPnlPos ? '+' : ''}₹${pnl.toFixed(2)} (${isPnlPos ? '+' : ''}${pnlPct.toFixed(1)}%)
-                </div>
-              ` : ''}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <!-- Quick Lot Presets -->
-          <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;">
-            ${quickLots}
-          </div>
-          <!-- Custom Quantity Trade Modal Trigger -->
-          <button onclick="openTradeModal('${stock.ticker}')" class="btn btn-outline" style="width: 100%; padding: 8px 10px; font-size: 12px; font-weight: 700; color: var(--text-forest); background: #ffffff;">
-            Buy / Sell Any Quantity…
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
+  const currentTickersKey = filteredCompanies.map(c => c.ticker).join(',');
+  if (grid.dataset.renderedTickers !== currentTickersKey) {
+    grid.dataset.renderedTickers = currentTickersKey;
+    grid.innerHTML = filteredCompanies.map((stock) => renderSingleStockCardHTML(stock, portfolio, gameState)).join('');
+  } else {
+    // In-place DOM update (v4.0 UI-01: zero teardown / 60fps buttery smooth)
+    filteredCompanies.forEach((stock) => {
+      updateSingleStockCardDOM(grid, stock, portfolio, gameState);
+    });
+  }
 
   // Render organic Bezier sparkline curves on each stock card
   filteredCompanies.forEach((stock) => {
@@ -3815,6 +3782,276 @@ function renderTraderView(state) {
 
   // Render Breaking News Feed & Interactive History
   renderTraderNewsHistory(state);
+}
+
+// =============================================================================
+// IN-PLACE TRADER STOCK CARD DOM PATCHING & CIRCUIT VAULT UX (v4.0 UI-01, UI-02)
+// =============================================================================
+function renderSingleStockCardHTML(stock, portfolio, gameState) {
+  const pctVal = stock.dayOpenPrice > 0 ? ((stock.currentPrice - stock.dayOpenPrice) / stock.dayOpenPrice) * 100 : 0;
+  const deltaDiff = stock.currentPrice - stock.dayOpenPrice;
+  const pct = pctVal.toFixed(2);
+  const isUp = pctVal >= 0;
+  const heldQty = portfolio ? (portfolio.holdings[stock.ticker] || 0) : 0;
+  const avgPrice = portfolio ? (portfolio.avgBuyPrice[stock.ticker] || 0) : 0;
+  const totalCost = heldQty * avgPrice;
+  const currentVal = heldQty * stock.currentPrice;
+  const pnl = heldQty > 0 ? currentVal - totalCost : 0;
+  const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+  const isPnlPos = pnl >= 0;
+
+  const cbPct = (gameState && gameState.circuitBreakerPercent) || 20;
+  const refForCB = stock.dayOpenPrice || stock.referencePrice || stock.currentPrice || 1;
+  const upperLimit = +(refForCB * (1 + cbPct / 100)).toFixed(2);
+  const lowerLimit = +(refForCB * (1 - cbPct / 100)).toFixed(2);
+  const f = stock.fundamentals || {};
+  const isUpperHalted = stock.isHalted && stock.haltDirection === 'UPPER';
+  const isLowerHalted = stock.isHalted && stock.haltDirection === 'LOWER';
+  const isGeneralHalted = stock.isHalted && !isUpperHalted && !isLowerHalted;
+
+  let cbCardClass = '';
+  if (stock.isHalted) {
+    cbCardClass = isUpperHalted ? 'halted-upper' : isLowerHalted ? 'halted-lower' : 'halted';
+    if (stock.circuitState === 'BREAKING') cbCardClass += ' cb-breaking';
+  } else if (stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch) {
+    cbCardClass = 'cb-cooldown';
+  }
+
+  const intensity = getMovementIntensity(pctVal);
+
+  const quickLots = (stock.lot_presets || [5, 15, 30]).slice(0, 3).map((lot) => {
+    const feeBps = (gameState && gameState.transactionFeeBps) || 0;
+    const orderCost = lot * stock.currentPrice * (1 + feeBps / 10000);
+    const isMarketPaused = gameState.isPaused || gameState.isConcluded || gameState.status === 'DAY_COMPLETED';
+    const canBuy = !isMarketPaused && !isUpperHalted && !isGeneralHalted && portfolio && portfolio.cash >= orderCost;
+    const canSell = !isMarketPaused && !isLowerHalted && !isGeneralHalted && heldQty >= lot;
+
+    return `
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+        <button onclick="sendOrder('${stock.ticker}', 'BUY', ${lot})"
+          ${canBuy ? '' : 'disabled'}
+          data-btn-buy="${lot}"
+          class="btn btn-buy ${isUpperHalted ? 'order-btn-cb-disabled' : ''}">
+          ${isUpperHalted ? '🔒 LOCKED' : `BUY +${lot}`}
+        </button>
+        <button onclick="sendOrder('${stock.ticker}', 'SELL', ${lot})"
+          ${canSell ? '' : 'disabled'}
+          data-btn-sell="${lot}"
+          class="btn btn-sell ${isLowerHalted ? 'order-btn-cb-disabled' : ''}">
+          ${isLowerHalted ? '🔒 LOCKED' : `SELL -${lot}`}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  // Momentum chip (v4.0 Pillar 5)
+  let momentumChip = '';
+  const vel = stock.velocityPct30s || 0;
+  if (vel >= 1.5) {
+    momentumChip = `<span class="badge" style="background:#ECFDF5; color:#065F46; font-size:9px; padding:2px 5px; font-weight:800; border:1px solid #A7F3D0;">🚀 RALLY +${vel}%</span>`;
+  } else if (vel <= -1.5) {
+    momentumChip = `<span class="badge" style="background:#FEF2F2; color:#991B1B; font-size:9px; padding:2px 5px; font-weight:800; border:1px solid #FECACA;">💥 SELLOFF ${vel}%</span>`;
+  }
+
+  return `
+    <div class="stock-card ${cbCardClass}" data-ticker="${stock.ticker}">
+      <div>
+        <div class="stock-card-header">
+          <div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="stock-sector">${escapeHtml(stock.sector || 'Equities')}</span>
+              ${momentumChip}
+            </div>
+            <div class="stock-ticker">${stock.ticker}</div>
+            <div class="stock-name" title="${escapeHtml(stock.name)}">${escapeHtml(stock.name)}</div>
+          </div>
+          <div style="display: flex; gap: 4px;">
+            <button onclick="openFullChartModal('${stock.ticker}')" class="btn btn-outline" style="padding: 3px 7px; font-size: 11px;" title="Enlarge Chart">
+              📈
+            </button>
+            <button onclick="openDetailsModal('${stock.ticker}')" class="btn btn-outline" style="padding: 3px 7px; font-size: 11px;" title="Company Profile & 52-Week Range">
+              ℹ
+            </button>
+          </div>
+        </div>
+
+        <div class="stock-price-row">
+          <span class="stock-current-price ${intensity.textClass}" data-ref="price">
+            ₹${stock.currentPrice.toFixed(2)}
+          </span>
+          <span class="stock-delta ${intensity.textClass}" data-ref="delta">
+            ${deltaDiff >= 0 ? '+' : ''}₹${deltaDiff.toFixed(2)} (${isUp ? '+' : ''}${pct}%) ${isUp ? '▲' : '▼'}
+          </span>
+        </div>
+
+        <!-- Circuit Limit Bands (Floor & Cap) -->
+        <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); margin: 3px 0 4px 0; background: #FAF9F6; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+          <span title="Lower Circuit Limit (-${cbPct}%)">Floor: ₹${lowerLimit.toFixed(2)}</span>
+          <span style="font-weight: 700; color: var(--text-muted);">±${cbPct}% Limit</span>
+          <span title="Upper Circuit Limit (+${cbPct}%)">Cap: ₹${upperLimit.toFixed(2)}</span>
+        </div>
+
+        <!-- Micro Corporate Fundamentals Bar -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 4px; font-size: 10px; color: var(--text-muted); font-family: var(--font-sans); margin-bottom: 6px; background: #fff; padding: 3px 4px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+          <div><span style="font-size: 9px; color: var(--text-muted); display: block;">MCAP</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${f.market_cap || 'N/A'}</strong></div>
+          <div><span style="font-size: 9px; color: var(--text-muted); display: block;">P/E</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${f.pe_ratio !== undefined ? f.pe_ratio : 'N/A'}</strong></div>
+          <div><span style="font-size: 9px; color: var(--text-muted); display: block;">LOT</span><strong style="color: var(--text-forest); font-family: var(--font-mono); font-size: 10px;">${stock.lot_presets ? stock.lot_presets[0] : 1} SH</strong></div>
+        </div>
+
+        <!-- Mini Canvas Sparkline -->
+        <div class="sparkline-wrapper" onclick="openFullChartModal('${stock.ticker}')" title="Click to view interactive full-size chart">
+          <canvas id="traderCanvas_${stock.ticker}" width="280" height="60" style="width: 100%; height: 100%;"></canvas>
+        </div>
+
+        <!-- Directional Circuit Breaker Banner -->
+        <div data-ref="cb-banner">
+          ${stock.isHalted ? `
+            <div class="badge ${isUpperHalted ? 'cb-halt-banner-upper' : isLowerHalted ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
+              ${isUpperHalted
+                ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
+                : isLowerHalted
+                  ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
+                  : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
+            </div>
+            ${stock.circuitState === 'BREAKING' ? `
+              <div style="width: 100%; height: 4px; background: #FEE2E2; border-radius: 2px; margin-bottom: 6px; overflow: hidden;" title="Absorption: ${stock.breakProgressPct || 0}%">
+                <div style="width: ${stock.breakProgressPct || 0}%; height: 100%; background: #059669; transition: width 0.3s;"></div>
+              </div>
+            ` : ''}
+          ` : ''}
+        </div>
+
+        <!-- Portfolio Position on Card with Live P&L -->
+        <div class="stock-holding-row" style="background: #fffbf1; border: 1px solid var(--subtle-border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;" data-ref="position-box">
+          <div>
+            <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700;">Shares Owned</span>
+            <strong style="font-family: var(--font-mono); color: var(--text-forest); font-size: 13px;" data-ref="pos-qty">${heldQty} shares</strong>
+          </div>
+          <div style="text-align: right;">
+            <span style="color: var(--text-muted); display: block; font-size: 10px; text-transform: uppercase; font-weight: 700;">
+              ${heldQty > 0 ? 'Avg Buy Price · Profit' : 'Avg Buy Price'}
+            </span>
+            <strong style="font-family: var(--font-mono); color: var(--text-muted); font-size: 12px;" data-ref="pos-avg">₹${avgPrice.toFixed(2)}</strong>
+            <div data-ref="pos-pnl" class="${isPnlPos ? 'stock-card-pnl-pos' : 'stock-card-pnl-neg'}" style="font-family: var(--font-mono); font-size: 11px; margin-top: 1px; ${heldQty > 0 ? '' : 'display:none;'}">
+              ${isPnlPos ? '+' : ''}₹${pnl.toFixed(2)} (${isPnlPos ? '+' : ''}${pnlPct.toFixed(1)}%)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <!-- Quick Lot Presets -->
+        <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;" data-ref="quick-lots">
+          ${quickLots}
+        </div>
+        <!-- Custom Quantity Trade Modal Trigger -->
+        <button onclick="openTradeModal('${stock.ticker}')" class="btn btn-outline" style="width: 100%; padding: 8px 10px; font-size: 12px; font-weight: 700; color: var(--text-forest); background: #ffffff;">
+          Buy / Sell Any Quantity…
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function updateSingleStockCardDOM(grid, stock, portfolio, gameState) {
+  const card = grid.querySelector(`.stock-card[data-ticker="${stock.ticker}"]`);
+  if (!card) return;
+
+  const pctVal = stock.dayOpenPrice > 0 ? ((stock.currentPrice - stock.dayOpenPrice) / stock.dayOpenPrice) * 100 : 0;
+  const deltaDiff = stock.currentPrice - stock.dayOpenPrice;
+  const pct = pctVal.toFixed(2);
+  const isUp = pctVal >= 0;
+  const intensity = getMovementIntensity(pctVal);
+
+  const heldQty = portfolio ? (portfolio.holdings[stock.ticker] || 0) : 0;
+  const avgPrice = portfolio ? (portfolio.avgBuyPrice[stock.ticker] || 0) : 0;
+  const totalCost = heldQty * avgPrice;
+  const currentVal = heldQty * stock.currentPrice;
+  const pnl = heldQty > 0 ? currentVal - totalCost : 0;
+  const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+  const isPnlPos = pnl >= 0;
+
+  const isUpperHalted = stock.isHalted && stock.haltDirection === 'UPPER';
+  const isLowerHalted = stock.isHalted && stock.haltDirection === 'LOWER';
+  const isGeneralHalted = stock.isHalted && !isUpperHalted && !isLowerHalted;
+
+  let cbCardClass = 'stock-card';
+  if (stock.isHalted) {
+    cbCardClass += isUpperHalted ? ' halted-upper' : isLowerHalted ? ' halted-lower' : ' halted';
+    if (stock.circuitState === 'BREAKING') cbCardClass += ' cb-breaking';
+  } else if (stock.circuitCooldownUntilEpoch && Date.now() < stock.circuitCooldownUntilEpoch) {
+    cbCardClass += ' cb-cooldown';
+  }
+  card.className = cbCardClass;
+
+  const priceEl = card.querySelector('[data-ref="price"]');
+  const deltaEl = card.querySelector('[data-ref="delta"]');
+  if (priceEl) {
+    priceEl.className = `stock-current-price ${intensity.textClass}`;
+    priceEl.textContent = `₹${stock.currentPrice.toFixed(2)}`;
+  }
+  if (deltaEl) {
+    deltaEl.className = `stock-delta ${intensity.textClass}`;
+    deltaEl.textContent = `${deltaDiff >= 0 ? '+' : ''}₹${deltaDiff.toFixed(2)} (${isUp ? '+' : ''}${pct}%) ${isUp ? '▲' : '▼'}`;
+  }
+
+  const qtyEl = card.querySelector('[data-ref="pos-qty"]');
+  const avgEl = card.querySelector('[data-ref="pos-avg"]');
+  const pnlEl = card.querySelector('[data-ref="pos-pnl"]');
+  if (qtyEl) qtyEl.textContent = `${heldQty} shares`;
+  if (avgEl) avgEl.textContent = `₹${avgPrice.toFixed(2)}`;
+  if (pnlEl) {
+    if (heldQty > 0) {
+      pnlEl.style.display = '';
+      pnlEl.className = isPnlPos ? 'stock-card-pnl-pos' : 'stock-card-pnl-neg';
+      pnlEl.textContent = `${isPnlPos ? '+' : ''}₹${pnl.toFixed(2)} (${isPnlPos ? '+' : ''}${pnlPct.toFixed(1)}%)`;
+    } else {
+      pnlEl.style.display = 'none';
+    }
+  }
+
+  const isMarketPaused = gameState.isPaused || gameState.isConcluded || gameState.status === 'DAY_COMPLETED';
+  const feeBps = (gameState && gameState.transactionFeeBps) || 0;
+  (stock.lot_presets || [5, 15, 30]).slice(0, 3).forEach((lot) => {
+    const orderCost = lot * stock.currentPrice * (1 + feeBps / 10000);
+    const canBuy = !isMarketPaused && !isUpperHalted && !isGeneralHalted && portfolio && portfolio.cash >= orderCost;
+    const canSell = !isMarketPaused && !isLowerHalted && !isGeneralHalted && heldQty >= lot;
+
+    const bBtn = card.querySelector(`[data-btn-buy="${lot}"]`);
+    const sBtn = card.querySelector(`[data-btn-sell="${lot}"]`);
+    if (bBtn) {
+      bBtn.disabled = !canBuy;
+      bBtn.className = `btn btn-buy ${isUpperHalted ? 'order-btn-cb-disabled' : ''}`;
+      bBtn.textContent = isUpperHalted ? '🔒 LOCKED' : `BUY +${lot}`;
+    }
+    if (sBtn) {
+      sBtn.disabled = !canSell;
+      sBtn.className = `btn btn-sell ${isLowerHalted ? 'order-btn-cb-disabled' : ''}`;
+      sBtn.textContent = isLowerHalted ? '🔒 LOCKED' : `SELL -${lot}`;
+    }
+  });
+
+  const cbBannerWrap = card.querySelector('[data-ref="cb-banner"]');
+  if (cbBannerWrap) {
+    if (stock.isHalted) {
+      cbBannerWrap.innerHTML = `
+        <div class="badge ${isUpperHalted ? 'cb-halt-banner-upper' : isLowerHalted ? 'cb-halt-banner-lower' : 'badge-halted'}" style="width: 100%; justify-content: center; margin-bottom: 8px; font-size: 10px; font-weight: 800; padding: 4px 6px;">
+          ${isUpperHalted
+            ? `⛔ UPPER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • BUY HALTED`
+            : isLowerHalted
+              ? `⛔ LOWER CIRCUIT (₹${stock.currentPrice.toFixed(2)}) • SELL HALTED`
+              : `⛔ TRADING HALTED (₹${stock.currentPrice.toFixed(2)})`}
+        </div>
+        ${stock.circuitState === 'BREAKING' ? `
+          <div style="width: 100%; height: 4px; background: #FEE2E2; border-radius: 2px; margin-bottom: 6px; overflow: hidden;" title="Absorption: ${stock.breakProgressPct || 0}%">
+            <div style="width: ${stock.breakProgressPct || 0}%; height: 100%; background: #059669; transition: width 0.3s;"></div>
+          </div>
+        ` : ''}
+      `;
+    } else {
+      cbBannerWrap.innerHTML = '';
+    }
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -3939,7 +4176,6 @@ let activeTradeHoldingPresetPct = null; // e.g. 100 when "Sell All Held" is acti
 // Interactive Custom Trade Modal
 function openTradeModal(ticker, side = 'BUY', preferredQty = null) {
   currentTradeModalTicker = ticker;
-  currentTradeModalSide = side;
   // Reset dynamic preset tracking on fresh modal open
   activeTradeBudgetPresetPct = null;
   activeTradeHoldingPresetPct = null;
@@ -3948,12 +4184,34 @@ function openTradeModal(ticker, side = 'BUY', preferredQty = null) {
   const stock = latestState.companies.find((c) => c.ticker === ticker);
   if (!stock) return;
 
+  const p = latestState.portfolio;
+  const currentHeld = (p && p.holdings && p.holdings[ticker]) || 0;
+
+  // Smart AI Tab Selection:
+  // 1. If team owns 0 shares, strictly default to BUY
+  // 2. If team holds shares and price is profitable or near high, smart-suggest SELL
+  if (currentHeld === 0) {
+    side = 'BUY';
+  } else {
+    const avgBuy = (p && p.avgBuyPrices && p.avgBuyPrices[ticker]) || stock.base_price;
+    const isProfitable = stock.currentPrice > avgBuy * 1.05;
+    const isNearHigh = stock.week52High && stock.currentPrice >= stock.week52High * 0.98;
+    if (side === 'SELL' || isProfitable || isNearHigh) {
+      side = 'SELL';
+    } else {
+      side = side || 'BUY';
+    }
+  }
+  currentTradeModalSide = side;
+
   document.getElementById('tradeModalTicker').textContent = `${stock.ticker} — ${stock.name}`;
   document.getElementById('tradeModalSector').textContent = stock.sector || 'Equities';
 
-  const defaultQty = preferredQty !== null ? preferredQty : (stock.lot_presets && stock.lot_presets[0] ? stock.lot_presets[0] : 10);
+  const defaultQty = preferredQty !== null
+    ? preferredQty
+    : (side === 'SELL' ? currentHeld : ((stock.lot_presets && stock.lot_presets[0]) ? stock.lot_presets[0] : 10));
   const qInput = document.getElementById('tradeQuantityInput');
-  if (qInput) qInput.value = Math.max(1, defaultQty);
+  if (qInput) qInput.value = Math.max(side === 'SELL' && currentHeld === 0 ? 0 : 1, defaultQty);
 
   const notice = document.getElementById('tradeModalValidationNotice');
   if (notice) notice.classList.add('hidden');
@@ -4113,18 +4371,26 @@ function recalculateTradeModal() {
     const budget = p.cash * (activeTradeBudgetPresetPct / 100);
     const dynamicQty = Math.floor(budget / costPerUnit);
     input.value = Math.max(0, dynamicQty);
-  } else if (currentTradeModalSide === 'SELL' && activeTradeHoldingPresetPct !== null && input) {
-    const dynamicSellQty = activeTradeHoldingPresetPct === 100
-      ? currentHeld
-      : Math.floor(currentHeld * (activeTradeHoldingPresetPct / 100));
-    input.value = Math.max(0, dynamicSellQty);
+  } else if (currentTradeModalSide === 'SELL') {
+    if (currentHeld === 0) {
+      if (input && activeTradeHoldingPresetPct === null && parseInt(input.value, 10) > 0) {
+        input.value = 0;
+      }
+    } else if (activeTradeHoldingPresetPct !== null && input) {
+      const dynamicSellQty = activeTradeHoldingPresetPct === 100
+        ? currentHeld
+        : Math.floor(currentHeld * (activeTradeHoldingPresetPct / 100));
+      input.value = Math.max(0, dynamicSellQty);
+    }
   }
 
-  const qty = parseInt(input ? input.value : '0', 10) || 0;
-  const gross = +(qty * price).toFixed(2);
-  const fee = +((gross * feeBps) / 10000).toFixed(2);
+  const rawQty = parseInt(input ? input.value : '0', 10) || 0;
+  const isSellZeroHeld = currentTradeModalSide === 'SELL' && currentHeld === 0;
+  const qty = isSellZeroHeld ? 0 : rawQty;
+  const gross = isSellZeroHeld ? 0 : +(qty * price).toFixed(2);
+  const fee = isSellZeroHeld ? 0 : +((gross * feeBps) / 10000).toFixed(2);
   const netBuyCost = +(gross + fee).toFixed(2);
-  const netSellProceeds = +(gross - fee).toFixed(2);
+  const netSellProceeds = isSellZeroHeld ? 0 : +(gross - fee).toFixed(2);
 
   // Update header and stat boxes
   const elPrice = document.getElementById('tradeModalPrice');
@@ -4165,6 +4431,39 @@ function recalculateTradeModal() {
   if (elFund) {
     const f = stock.fundamentals || {};
     elFund.textContent = `${f.market_cap || 'N/A'} • P/E ${f.pe_ratio !== undefined ? f.pe_ratio : 'N/A'}`;
+  }
+
+  // Populate Level-2 Liquidity Ladder (v4.0 Pillar 5)
+  const asksTbody = document.getElementById('tradeLadderAsksTbody');
+  const bidsTbody = document.getElementById('tradeLadderBidsTbody');
+  const midEl = document.getElementById('ladderMidPrice');
+  if (asksTbody && bidsTbody) {
+    if (midEl) midEl.textContent = `₹${price.toFixed(2)}`;
+    const baseLot = (stock.lot_presets && stock.lot_presets[0]) || 5;
+    const askRows = [
+      { orders: 3, qty: baseLot * 6, price: +(price * 1.003).toFixed(2) },
+      { orders: 2, qty: baseLot * 4, price: +(price * 1.002).toFixed(2) },
+      { orders: 4, qty: baseLot * 2, price: +(price * 1.001).toFixed(2) }
+    ];
+    const bidRows = [
+      { orders: 5, qty: baseLot * 2, price: +(price * 0.999).toFixed(2) },
+      { orders: 2, qty: baseLot * 5, price: +(price * 0.998).toFixed(2) },
+      { orders: 1, qty: baseLot * 8, price: +(price * 0.997).toFixed(2) }
+    ];
+    asksTbody.innerHTML = askRows.map((r) => `
+      <tr style="color: var(--price-down); cursor: pointer;" onclick="document.getElementById('tradeQuantityInput').value=${r.qty}; recalculateTradeModal();" title="Click to fill ${r.qty} shares">
+        <td style="text-align: left; padding: 2px 4px; color: var(--text-muted);">${r.orders}</td>
+        <td style="padding: 2px 4px; font-weight: 700;">${r.qty}</td>
+        <td style="padding: 2px 4px; font-weight: 800;">₹${r.price.toFixed(2)}</td>
+      </tr>
+    `).join('');
+    bidsTbody.innerHTML = bidRows.map((r) => `
+      <tr style="color: var(--price-up); cursor: pointer;" onclick="document.getElementById('tradeQuantityInput').value=${r.qty}; recalculateTradeModal();" title="Click to fill ${r.qty} shares">
+        <td style="text-align: left; padding: 2px 4px; color: var(--text-muted);">${r.orders}</td>
+        <td style="padding: 2px 4px; font-weight: 700;">${r.qty}</td>
+        <td style="padding: 2px 4px; font-weight: 800;">₹${r.price.toFixed(2)}</td>
+      </tr>
+    `).join('');
   }
 
   if (elHint) {
@@ -4238,13 +4537,26 @@ function recalculateTradeModal() {
     noticeType = 'ERROR';
     const shortfall = (netBuyCost - p.cash).toFixed(2);
     validationMessage = `<strong>💰 Not Enough Balance:</strong><br>Buying ${qty} shares costs ₹${Number(netBuyCost).toLocaleString('en-IN')}, but your cash is ₹${Number(p.cash).toLocaleString('en-IN')}. Shortfall: ₹${Number(shortfall).toLocaleString('en-IN')}. You can afford up to <strong>${maxAffordable}</strong> shares with your available cash.`;
+  } else if (!isBuy && currentHeld <= 0) {
+    isValid = false;
+    noticeType = 'ERROR';
+    validationMessage = `
+      <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 6px; background: #FEF2F2; border: 1.5px solid #FECACA; color: #991B1B;">
+        <svg class="tf-icon" style="width: 20px; height: 20px; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div style="font-size: 12px; font-weight: 700; line-height: 1.4;">
+          <strong>No Shares in Portfolio:</strong> You currently hold 0 shares of ${stock.ticker}. Switch to BUY to acquire shares first.
+        </div>
+      </div>
+    `;
   } else if (!isBuy && currentHeld < qty) {
     isValid = false;
     noticeType = 'ERROR';
     const shortfall = qty - currentHeld;
-    validationMessage = currentHeld === 0
-      ? `<strong>📉 No Shares Held:</strong><br>You own 0 shares of ${stock.ticker}. Switch to the BUY tab to purchase shares first.`
-      : `<strong>📉 Insufficient Shares:</strong><br>You hold <strong>${currentHeld}</strong> shares of ${stock.ticker}, but tried to sell ${qty} shares. Shortfall: <strong>${shortfall}</strong> shares.`;
+    validationMessage = `<strong>Insufficient Shares:</strong><br>You hold <strong>${currentHeld}</strong> shares of ${stock.ticker}, but tried to sell ${qty} shares. Shortfall: <strong>${shortfall}</strong> shares.`;
   } else {
     isValid = true;
     noticeType = 'SUCCESS';
@@ -4258,39 +4570,57 @@ function recalculateTradeModal() {
   if (notice) {
     notice.innerHTML = validationMessage;
     notice.classList.remove('hidden');
-    if (noticeType === 'ERROR') {
+    if (!isBuy && currentHeld <= 0) {
+      notice.style.backgroundColor = 'transparent';
+      notice.style.padding = '0';
+      notice.style.border = 'none';
+    } else if (noticeType === 'ERROR') {
       notice.style.backgroundColor = 'var(--price-down-bg)';
       notice.style.color = 'var(--price-down)';
       notice.style.border = '1px solid var(--price-down-border)';
+      notice.style.padding = '8px 12px';
     } else if (noticeType === 'WARN') {
       notice.style.backgroundColor = 'var(--warning-bg)';
       notice.style.color = 'var(--warning-amber)';
       notice.style.border = '1px solid var(--warning-border)';
+      notice.style.padding = '8px 12px';
     } else if (noticeType === 'SUCCESS') {
       notice.style.backgroundColor = 'var(--price-up-bg)';
       notice.style.color = 'var(--price-up)';
       notice.style.border = '1px solid var(--price-up-border)';
+      notice.style.padding = '8px 12px';
     } else {
       notice.style.backgroundColor = 'var(--surface-cream)';
       notice.style.color = 'var(--text-charcoal)';
       notice.style.border = '1px solid var(--subtle-border)';
+      notice.style.padding = '8px 12px';
     }
   }
 
   // Update Single Primary Execution Button
   const btnTrade = document.getElementById('btnExecuteTradeOrder');
   if (btnTrade) {
-    btnTrade.disabled = !isValid;
-    if (isBuy) {
+    if (!isBuy && currentHeld <= 0) {
+      btnTrade.disabled = false;
       btnTrade.className = 'btn btn-primary';
-      btnTrade.style.backgroundColor = isValid ? 'var(--price-up)' : '#9CA3AF';
-      btnTrade.style.borderColor = isValid ? 'var(--price-up)' : '#9CA3AF';
-      btnTrade.textContent = isValid ? `Confirm BUY ${qty} Shares` : `Cannot BUY (Check Balance)`;
+      btnTrade.style.backgroundColor = 'var(--price-up)';
+      btnTrade.style.borderColor = 'var(--price-up)';
+      btnTrade.innerHTML = `🛒 Switch to BUY ${stock.ticker} (Afford up to ${maxAffordable})`;
+      btnTrade.onclick = function () { setTradeSide('BUY'); };
     } else {
-      btnTrade.className = 'btn btn-primary';
-      btnTrade.style.backgroundColor = isValid ? 'var(--price-down)' : '#9CA3AF';
-      btnTrade.style.borderColor = isValid ? 'var(--price-down)' : '#9CA3AF';
-      btnTrade.textContent = isValid ? `Confirm SELL ${qty} Shares` : `Cannot SELL (Check Holdings)`;
+      btnTrade.onclick = function () { executeModalTrade(); };
+      btnTrade.disabled = !isValid;
+      if (isBuy) {
+        btnTrade.className = 'btn btn-primary';
+        btnTrade.style.backgroundColor = isValid ? 'var(--price-up)' : '#9CA3AF';
+        btnTrade.style.borderColor = isValid ? 'var(--price-up)' : '#9CA3AF';
+        btnTrade.textContent = isValid ? `Confirm BUY ${qty} Shares` : `Cannot BUY (Check Balance)`;
+      } else {
+        btnTrade.className = 'btn btn-primary';
+        btnTrade.style.backgroundColor = isValid ? 'var(--price-down)' : '#9CA3AF';
+        btnTrade.style.borderColor = isValid ? 'var(--price-down)' : '#9CA3AF';
+        btnTrade.textContent = isValid ? `Confirm SELL ${qty} Shares` : `Cannot SELL (Check Holdings)`;
+      }
     }
   }
 
@@ -4700,8 +5030,8 @@ function quickSellAllStock(ticker, qty) {
     return;
   }
 
-  if (stock.isHalted) {
-    showOrderToast(`⚡ Circuit Breaker Halt: Trading in ${stock.ticker} is currently frozen.`, false);
+  if (stock.isHalted && stock.haltDirection !== 'UPPER') {
+    showOrderToast(`⚡ Lower Circuit Halt: Selling ${stock.ticker} is currently frozen. Only BUY counter-orders accepted.`, false);
     return;
   }
 
@@ -4716,12 +5046,46 @@ function quickSellAllStock(ticker, qty) {
 // ==========================================
 let localProjectorCycleIndex = 0;
 let lastProjectorCycleSwitchTime = Date.now();
+let lastProjectorPageFlipTime = Date.now();
 let currentProjectorBoardPage = 1;
+let currentProjectorLeaderboardPage = 1;
 let projectorCardsPerPage = 8;
 let isProjectorBoardPaused = false;
 let projectorBoardAutoFlipInterval = null;
 let currentProjectorActiveScene = 'SCENE_MARKET_BOARD';
 const PROJECTOR_CYCLE_SCENES = ['SCENE_MARKET_BOARD', 'SCENE_INDICES', 'SCENE_STRATEGY', 'SCENE_LEADERBOARD', 'SCENE_NEWS'];
+
+// Universal Projector Pager Engine (v4.0 Pillar 4)
+const ProjectorPager = {
+  computeCapacity() {
+    const w = (typeof window !== 'undefined' && window.innerWidth) || (document.documentElement && document.documentElement.clientWidth) || 1920;
+    const h = (typeof window !== 'undefined' && window.innerHeight) || (document.documentElement && document.documentElement.clientHeight) || 1080;
+    const aspect = w / (h || 1);
+    if (w >= 3000) {
+      return 12; // 4x3 grid on 4K ultra-wide
+    } else if (aspect < 1.45 || h < 800) {
+      return 6;  // 3x2 grid on 4:3 legacy projectors (1024x768)
+    } else {
+      return 8;  // 4x2 grid on 16:9 standard 1080p
+    }
+  },
+  getBoardPages(companies) {
+    const active = (companies || []).filter(c => c.isEnabled !== false);
+    const cap = this.computeCapacity();
+    const totalPages = Math.max(1, Math.ceil(active.length / cap));
+    return { active, cap, totalPages };
+  },
+  getLeaderboardCapacity() {
+    // 8 teams per page (4 per column) gives optimal auditorium visibility so the last person in the hall can read it clearly
+    return 8;
+  },
+  getLeaderboardPages(teamList) {
+    const cap = this.getLeaderboardCapacity();
+    const list = teamList || [];
+    const totalPages = Math.max(1, Math.ceil(list.length / cap));
+    return { cap, totalPages };
+  }
+};
 
 // ========================================== 
 // LIVE AUDIENCE EVENT NARRATIVE & TIMELINE SYNTHESIZER
@@ -4805,7 +5169,6 @@ function updateProjectorNarrativeTimeline(state) {
         : '⏳ PRE-MARKET OPENING: Terminals armed across all trading desks. Opening bell in a moment.';
     } else if (haltedStock) {
       storyText = `⚡ CIRCUIT HALT: ${haltedStock.name || haltedStock.ticker} hit the circuit limit! Trading halted to protect market stability.`;
-    } else if (gameState.newsHistory && gameState.newsHistory.length > 0 && (Date.now() - (gameState.newsHistory[0].timestamp || 0)) < 45000) {
     } else if (gameState.newsHistory && gameState.newsHistory.length > 0 && (Date.now() - (gameState.newsHistory[0].publishedEpochMs || Date.parse(gameState.newsHistory[0].timestamp) || 0)) < 45000) {
       const n = gameState.newsHistory[0];
       storyText = `📰 BREAKING NEWS: "${(n.headline || '').toUpperCase()}" — ${n.simple_explanation || 'Market digesting price shock.'}`;
@@ -4896,6 +5259,9 @@ function renderProjectorView(state) {
       projStandbyBanner.classList.add('hidden');
     }
   }
+
+  // Pre-calculate isWinnerActive to prevent TDZ crash (v4.0 BUG-01)
+  const isWinnerActive = (projectorState && projectorState.isWinnerActive) || (gameState.status === 'WINNER_ANNOUNCEMENT');
 
   // Day Completed Presentation Banner
   const projDayCompletedBanner = document.getElementById('projDayCompletedBanner');
@@ -4999,7 +5365,6 @@ function renderProjectorView(state) {
     }
   }
 
-  const isWinnerActive = (projectorState && projectorState.isWinnerActive) || (gameState.status === 'WINNER_ANNOUNCEMENT');
   const mainStage = document.getElementById('projectorMainStage');
   const winnerStage = document.getElementById('projectorWinnerStage');
   const resetSceneEl = document.getElementById('projSceneReset');
@@ -5132,17 +5497,45 @@ function renderProjectorView(state) {
   const durationSec = (projectorState && projectorState.sceneDurationSeconds) || 12;
 
   let activeScene = 'SCENE_MARKET_BOARD';
+  let curSubPage = 1;
+  let pageCount = 1;
+  let subPageDurationSec = durationSec;
+
   if (isDayCompleted || (isStandby && gameState.currentDay > 1)) {
     // Concluded Day: show official Daily Leaderboard
     activeScene = 'SCENE_LEADERBOARD';
   } else if (mode === 'FIXED_SCREEN') {
     activeScene = (projectorState && projectorState.currentScene) || 'SCENE_MARKET_BOARD';
   } else {
-    // AUTO_CYCLE: Rotate scenes based on durationSec
+    // AUTO_CYCLE: Page-Aware Scene Auto-Cycling (v4.0 Pillar 4)
     const now = Date.now();
-    if (now - lastProjectorCycleSwitchTime >= durationSec * 1000) {
-      localProjectorCycleIndex = (localProjectorCycleIndex + 1) % PROJECTOR_CYCLE_SCENES.length;
-      lastProjectorCycleSwitchTime = now;
+    const curSceneName = PROJECTOR_CYCLE_SCENES[localProjectorCycleIndex];
+
+    if (curSceneName === 'SCENE_MARKET_BOARD') {
+      pageCount = ProjectorPager.getBoardPages(companies).totalPages;
+      curSubPage = currentProjectorBoardPage;
+    } else if (curSceneName === 'SCENE_LEADERBOARD') {
+      pageCount = ProjectorPager.getLeaderboardPages(leaderboard || state.leaderboard || []).totalPages;
+      curSubPage = currentProjectorLeaderboardPage;
+    }
+
+    subPageDurationSec = Math.max(6, Math.floor(durationSec / Math.max(1, pageCount)));
+
+    if (now - lastProjectorPageFlipTime >= subPageDurationSec * 1000) {
+      lastProjectorPageFlipTime = now;
+      if (curSceneName === 'SCENE_MARKET_BOARD' && curSubPage < pageCount) {
+        currentProjectorBoardPage++;
+        curSubPage = currentProjectorBoardPage;
+      } else if (curSceneName === 'SCENE_LEADERBOARD' && curSubPage < pageCount) {
+        currentProjectorLeaderboardPage++;
+        curSubPage = currentProjectorLeaderboardPage;
+      } else {
+        // Reset subpage and advance to next scene
+        currentProjectorBoardPage = 1;
+        currentProjectorLeaderboardPage = 1;
+        localProjectorCycleIndex = (localProjectorCycleIndex + 1) % PROJECTOR_CYCLE_SCENES.length;
+        lastProjectorCycleSwitchTime = now;
+      }
     }
     activeScene = PROJECTOR_CYCLE_SCENES[localProjectorCycleIndex];
   }
@@ -5159,8 +5552,9 @@ function renderProjectorView(state) {
     };
     const sName = sceneNames[activeScene] || activeScene;
     if (mode === 'AUTO_CYCLE' && !isDayCompleted) {
-      const remainingSec = Math.max(1, durationSec - Math.floor((Date.now() - lastProjectorCycleSwitchTime) / 1000));
-      sceneBadge.textContent = `🔄 CYCLE: ${sName} (${remainingSec}s)`;
+      const remainingSec = Math.max(1, Math.ceil((subPageDurationSec * 1000 - (Date.now() - lastProjectorPageFlipTime)) / 1000));
+      const pageInfo = pageCount > 1 ? ` • P${curSubPage}/${pageCount}` : '';
+      sceneBadge.textContent = `🔄 CYCLE: ${sName}${pageInfo} (${remainingSec}s)`;
       sceneBadge.className = 'badge badge-champagne';
     } else {
       sceneBadge.textContent = `📌 ${sName}`;
@@ -5450,7 +5844,8 @@ function renderProjectorMarketBoard(companies) {
   // 2. Permanently update the Spotlight Bar (Top Gainer & Top Loser across ALL active companies)
   renderProjectorSpotlight(sortedCompanies);
 
-  // 3. Pagination Math (Configurable cards per page, default 6 = 3 cols x 2 rows, fits 1080p without scrolling)
+  // 3. Dynamic Universal Pagination (v4.0 Pillar 4)
+  projectorCardsPerPage = ProjectorPager.computeCapacity();
   const totalCards = sortedCompanies.length;
   if (totalCards === 0) {
     grid.innerHTML = `
@@ -5497,10 +5892,10 @@ function renderProjectorMarketBoard(companies) {
     }, 8000);
   }
 
-  // 4. Update persistent 8-card slots IN-PLACE without destroying DOM or Canvas (FLOW-006 / DEF-031)
+  // 4. Update persistent slots IN-PLACE without destroying DOM or Canvas (up to 12 slots for 4K / wide displays)
   const hasPersistentSlots = !!document.getElementById('projCardSlot_0');
   if (hasPersistentSlots) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const slotCard = document.getElementById(`projCardSlot_${i}`);
       if (!slotCard) continue;
 
@@ -6606,14 +7001,21 @@ function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
     return;
   }
 
-  // CASE 4: 9 to 16 Teams (Dual-Column Broadsheet Television Grid)
-  const half = Math.ceil(teamCount / 2);
-  const leftColTeams = teamList.slice(0, half);
-  const rightColTeams = teamList.slice(half);
+  // CASE 4: 9+ Teams (Dual-Column Broadsheet Grid with Dynamic Zero-Scroll Pagination)
+  const lbCap = ProjectorPager.getLeaderboardCapacity();
+  const totalLbPages = Math.max(1, Math.ceil(teamCount / lbCap));
+  if (currentProjectorLeaderboardPage > totalLbPages) currentProjectorLeaderboardPage = 1;
+  if (currentProjectorLeaderboardPage < 1) currentProjectorLeaderboardPage = 1;
 
-  function renderColumnRows(teams, startIdx) {
+  const startTeamIdx = (currentProjectorLeaderboardPage - 1) * lbCap;
+  const pagedTeams = teamList.slice(startTeamIdx, startTeamIdx + lbCap);
+  const half = Math.ceil(pagedTeams.length / 2);
+  const leftColTeams = pagedTeams.slice(0, half);
+  const rightColTeams = pagedTeams.slice(half);
+
+  function renderColumnRows(teams, colOffset) {
     return teams.map((item, i) => {
-      const rank = startIdx + i + 1;
+      const rank = startTeamIdx + colOffset + i + 1;
       const m = extractMetrics(item, rank);
       return `
         <div class="proj-compact-row ${rank === 1 ? 'highlight-1' : ''}">
@@ -6637,13 +7039,19 @@ function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
     }).join('');
   }
 
+  const paginationFooterHtml = totalLbPages > 1 ? `
+    <div style="text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); font-family: var(--font-mono); margin-top: 6px;">
+      📄 Leaderboard Page ${currentProjectorLeaderboardPage} of ${totalLbPages} • Showing Desks #${startTeamIdx + 1}–#${startTeamIdx + pagedTeams.length} of ${teamCount}
+    </div>
+  ` : '';
+
   container.innerHTML = `
     ${headerBarHtml}
     ${floorOverviewHtml}
     <div class="proj-dual-board">
       <div class="proj-column-card">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--border-dark); padding-bottom: 4px; margin-bottom: 4px;">
-          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-forest);">★ TOP CONTENDERS (RANKS 1–${half}) ★</span>
+          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-forest);">★ TOP CONTENDERS (RANKS ${startTeamIdx + 1}–${startTeamIdx + half}) ★</span>
           <span style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">Rank • Team • Net Worth • Return • Trades</span>
         </div>
         <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around;">
@@ -6653,7 +7061,7 @@ function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
 
       <div class="proj-column-card">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--border-dark); padding-bottom: 4px; margin-bottom: 4px;">
-          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">★ FLOOR CHALLENGERS (RANKS ${half + 1}–${teamCount}) ★</span>
+          <span style="font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);">★ FLOOR CHALLENGERS (RANKS ${startTeamIdx + half + 1}–${startTeamIdx + pagedTeams.length}) ★</span>
           <span style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">Rank • Team • Net Worth • Return • Trades</span>
         </div>
         <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-around;">
@@ -6661,6 +7069,7 @@ function renderProjectorLeaderboard(leaderboard, gameState, fullState) {
         </div>
       </div>
     </div>
+    ${paginationFooterHtml}
   `;
 }
 
@@ -7092,7 +7501,7 @@ function calculateClientIndices(companiesList) {
   return [
     {
       id: 'NIFTY_TF20',
-      name: 'TTF NIFTY 20 (Benchmark)',
+      name: `TTF Market Benchmark (${enabled.length} ${enabled.length === 1 ? 'Stock' : 'Stocks'})`,
       sector: 'MARKET BENCHMARK',
       baseValue: broadBase,
       currentValue: broadVal,
@@ -7105,12 +7514,8 @@ function calculateClientIndices(companiesList) {
       constituentsCount: enabled.length,
       weighting: 'Equal-Weighted'
     },
-    calcSub('BANK_TF', 'TTF BANK NIFTY', 'BANKING & FINANCE', 50000, ['HDFCBANK', 'ICICIBANK', 'SBIN', 'BAJFINANCE', 'CROWNBNK']),
-    calcSub('IT_TF', 'TTF IT (Tech)', 'INFORMATION TECH', 35000, ['TCS', 'INFY', 'NEXUSTECH', 'CYBERINF']),
-    calcSub('AUTO_TF', 'TTF AUTO (Mobility)', 'AUTOMOBILE', 22000, ['TATAMOTORS', 'MARUTI', 'M&M', 'APEXAUTO', 'VELOCAR']),
-    calcSub('ENERGY_TF', 'TTF ENERGY & POWER', 'ENERGY & POWER', 18000, ['RELIANCE', 'NTPC', 'POWERGRID', 'ADANIGREEN']),
-    calcSub('METALS_TF', 'TTF METALS & INFRA', 'METALS & INFRA', 12000, ['LT', 'TATASTEEL', 'JSWSTEEL']),
-    calcSub('CONSUMER_TF', 'TTF CONSUMER & PHARMA', 'CONSUMER & PHARMA', 16000, ['ITC', 'HINDUNILVR', 'SUNPHARMA', 'TITAN', 'AIRTEL'])
+    calcSub('BANK_TF', 'TTF Banking & Finance', 'BANKING & FINANCE', 50000, ['HDFCBANK', 'ICICIBANK', 'SBIN', 'BAJFINANCE', 'CROWNBNK', 'BAJAJFIN']),
+    calcSub('TECH_GROWTH_TF', 'TTF Tech & Growth Equities', 'TECH & GROWTH', 35000, ['TCS', 'INFY', 'NEXUSTECH', 'CYBERINF', 'AIRTEL', 'TITAN', 'RELIANCE'])
   ].filter(Boolean);
 }
 
@@ -9171,37 +9576,56 @@ function executePostLockStartNow() {
   showOrderToast('🚀 Launching Day 1! 3-2-1 Synchronized Countdown initiated.', true);
 }
 
+let postLockCountdownMinutes = 5;
+
+function updatePostLockCountdownUI() {
+  const disp = document.getElementById('postLockCountdownMinutesDisplay');
+  if (disp) disp.textContent = `${postLockCountdownMinutes} Mins`;
+  const btn = document.getElementById('btnConfirmPostLockSchedule');
+  if (btn) btn.innerHTML = `⏱️ Start ${postLockCountdownMinutes}-Minute Countdown ➔`;
+}
+
+function setPostLockQuickScheduleMinutes(mins) {
+  postLockCountdownMinutes = Math.max(1, Math.min(60, parseInt(mins, 10) || 5));
+  updatePostLockCountdownUI();
+  const dtInput = document.getElementById('postLockScheduledTimeInput');
+  if (dtInput) {
+    const target = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000);
+    dtInput.value = target.toISOString();
+  }
+}
+window.setPostLockQuickScheduleMinutes = setPostLockQuickScheduleMinutes;
+
+function stepPostLockCountdown(delta) {
+  setPostLockQuickScheduleMinutes(postLockCountdownMinutes + delta);
+}
+window.stepPostLockCountdown = stepPostLockCountdown;
+
 function togglePostLockScheduleSection() {
   const sec = document.getElementById('postLockScheduleSection');
   if (!sec) return;
   sec.classList.toggle('hidden');
-  const input = document.getElementById('postLockScheduledTimeInput');
-  if (input && !input.value) {
-    const now = new Date(Date.now() + 5 * 60 * 1000);
-    const offsetMs = now.getTimezoneOffset() * 60000;
-    const localIso = new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
-    input.value = localIso;
-  }
+  updatePostLockCountdownUI();
 }
 
-function confirmPostLockSchedule() {
-  const input = document.getElementById('postLockScheduledTimeInput');
-  if (!input || !input.value) {
-    showOrderToast('⚠️ Please choose a scheduled opening date and time.', false);
-    return;
-  }
-  const scheduledTime = new Date(input.value).toISOString();
+function confirmPostLockCountdown() {
+  const targetTime = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000).toISOString();
   closePostLockDay1Modal();
   if (!ws || !sessionToken) return;
   ws.send(JSON.stringify({
     action: 'HOST_SCHEDULE_EVENT',
     session_token: sessionToken,
-    scheduledStartTime: scheduledTime
+    scheduledStartTime: targetTime
   }));
   switchSpaView('HOST');
   switchHostTab('market');
   if (latestState) renderHostView(latestState);
-  showOrderToast('📅 Event scheduled! Participant waiting rooms armed with synchronized countdown.', true);
+  showOrderToast(`⏱️ Day 1 scheduled to open in ${postLockCountdownMinutes} minutes! Synchronized countdown active.`, true);
+}
+window.confirmPostLockCountdown = confirmPostLockCountdown;
+
+function confirmPostLockSchedule() {
+  confirmPostLockCountdown();
 }
 
 function executePostLockStartLater() {
@@ -10515,33 +10939,32 @@ function toggleShareActive(ticker) {
   ws.send(JSON.stringify({ action: 'HOST_TOGGLE_SHARE', session_token: sessionToken, ticker }));
 }
 
-// Terminal Launcher & Logins Manager
+// Terminal Launcher & Logins Manager (v4.0 BUG-11 dynamic teams)
 function renderHostLauncherTab(state) {
   const tbody = document.getElementById('hostLauncherTbody');
   if (!tbody) return;
 
-  const origin = window.location.origin;
-  const teamsList = state.teams || state.leaderboard || [];
-  const maxTeams = Math.max(16, teamsList.length);
-  const rows = [];
+  const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
+    ? state.allTeamsList
+    : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
 
-  for (let i = 1; i <= maxTeams; i++) {
-    const username = `team${i}`;
-    const password = `trade${i}00`;
-    const foundTeam = teamsList.find((t) => t.id === username || t.id === `team_${i}` || t.name === `Team ${i}` || t.name === `TEAM ${i}`) || {};
-    const teamName = foundTeam.name || `Team ${i}`;
-    const members = foundTeam.members || '—';
+  const rows = teamsList.map((t, idx) => {
+    const slot = idx + 1;
+    const username = t.username || `team${slot}`;
+    const password = t.password || `trade${slot}00`;
+    const teamName = t.name || `Team ${slot}`;
+    const members = t.members || '—';
 
-    rows.push(`
+    return `
       <tr style="border-bottom: 1px solid var(--subtle-border);">
-        <td style="padding: 8px; font-weight: 700; color: var(--champagne-accent);">Desk #${i}</td>
+        <td style="padding: 8px; font-weight: 700; color: var(--champagne-accent);">Desk #${slot}</td>
         <td style="padding: 8px; font-weight: 700; color: var(--text-forest);">${escapeHtml(teamName)}</td>
         <td style="padding: 8px; font-family: var(--font-sans); color: var(--text-muted); font-size: 11px;">${escapeHtml(members)}</td>
-        <td style="padding: 8px; font-weight: 800; color: #1E40AF;">${username}</td>
-        <td style="padding: 8px; color: var(--text-charcoal); background-color: var(--surface-cream); border-radius: 4px;">${password}</td>
+        <td style="padding: 8px; font-weight: 800; color: #1E40AF;">${escapeHtml(username)}</td>
+        <td style="padding: 8px; color: var(--text-charcoal); background-color: var(--surface-cream); border-radius: 4px;">${escapeHtml(password)}</td>
       </tr>
-    `);
-  }
+    `;
+  });
 
   tbody.innerHTML = rows.join('');
 }
@@ -10565,15 +10988,23 @@ function copyToClipboard(text) {
 
 function copyAllCredentialsToClipboard() {
   const origin = window.location.origin;
+  const state = latestState || {};
+  const teamsList = (Array.isArray(state.allTeamsList) && state.allTeamsList.length > 0)
+    ? state.allTeamsList
+    : (Array.isArray(state.teams) ? state.teams : Object.values(state.teams || {}));
+
   let text = `==========================================================\n`;
   text += `THE TRADING FLOOR CHAMPIONSHIP — TERMINAL CREDENTIALS\n`;
   text += `==========================================================\n\n`;
   text += `[HOST MASTER CONTROL]\nURL: ${origin}/\nUsername: host\nPassword: host\n\n`;
   text += `[AUDITORIUM STAGE PROJECTOR]\nURL: ${origin}/\nUsername: projector\nPassword: screen\n\n`;
-  text += `[TRADER TERMINALS (TEAMS 1 - 16)]\n`;
-  for (let i = 1; i <= 16; i++) {
-    text += `Team ${i}: Username: team${i} | Password: trade${i}00\n`;
-  }
+  text += `[TRADER TERMINALS (${teamsList.length} TEAMS)]\n`;
+  teamsList.forEach((t, idx) => {
+    const slot = idx + 1;
+    const u = t.username || `team${slot}`;
+    const p = t.password || `trade${slot}00`;
+    text += `${t.name || ('Team ' + slot)}: Username: ${u} | Password: ${p}\n`;
+  });
   text += `\nAll terminals: Navigate to ${origin}/ and log in with the credentials above.\n`;
 
   copyToClipboard(text);
@@ -12286,13 +12717,13 @@ function renderHostAnalysis(state) {
   const sorted = [...filtered].sort((a, b) => {
     switch (currentInvestSort) {
       case 'rank_desc': return (b.rank || 0) - (a.rank || 0);
-      case 'val_desc': return (b.portfolioValue || 0) - (a.portfolioValue || 0);
-      case 'pnl_desc': return (b.netPnl || 0) - (a.netPnl || 0);
-      case 'cash_desc': return (b.availableCash || 0) - (a.availableCash || 0);
-      case 'cost_desc': return (b.investedCost || 0) - (a.investedCost || 0);
-      case 'mkt_desc': return (b.holdingsMarketValue || 0) - (a.holdingsMarketValue || 0);
-      case 'return_desc': return (b.returnPct || 0) - (a.returnPct || 0);
-      case 'name_asc': return (a.teamName || '').localeCompare(b.teamName || '');
+      case 'val_desc': case 'portfolio': return (b.portfolioValue || 0) - (a.portfolioValue || 0);
+      case 'pnl_desc': case 'pnl': return (b.netPnl || 0) - (a.netPnl || 0);
+      case 'cash_desc': case 'cash': return (b.availableCash || 0) - (a.availableCash || 0);
+      case 'cost_desc': case 'cost': return (b.investedCost || 0) - (a.investedCost || 0);
+      case 'mkt_desc': case 'holdings': return (b.holdingsMarketValue || 0) - (a.holdingsMarketValue || 0);
+      case 'return_desc': case 'return': return (b.returnPct || 0) - (a.returnPct || 0);
+      case 'name_asc': case 'name': return (a.teamName || '').localeCompare(b.teamName || '');
       case 'rank_asc':
       default:
         return (a.rank || 0) - (b.rank || 0);
@@ -12366,11 +12797,11 @@ function openTeamInvestmentDetail(teamId) {
 
   const isProfit = (team.netPnl || 0) >= 0;
   const nameEl = document.getElementById('invModalTeamName');
-  const memEl = document.getElementById('invModalTeamMembers');
+  const memEl = document.getElementById('invModalMembers') || document.getElementById('invModalTeamMembers');
   const cashEl = document.getElementById('invModalCash');
   const costEl = document.getElementById('invModalCost');
-  const mktEl = document.getElementById('invModalMktVal');
-  const totEl = document.getElementById('invModalTotalVal');
+  const mktEl = document.getElementById('invModalMarketVal') || document.getElementById('invModalMktVal');
+  const totEl = document.getElementById('invModalPortfolioVal') || document.getElementById('invModalTotalVal');
   const pnlEl = document.getElementById('invModalNetPnl');
   const retEl = document.getElementById('invModalReturnPct');
   const tradesEl = document.getElementById('invModalTrades');
@@ -12428,7 +12859,7 @@ function openTeamInvestmentDetail(teamId) {
           <tr style="border-bottom: 1px solid var(--subtle-border);">
             <td style="padding: 8px; font-weight: 800; color: var(--text-forest);">${escapeHtml(h.ticker)} <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">${escapeHtml(h.name || '')}</span></td>
             <td style="padding: 8px; font-size: 11px; color: var(--text-muted);">${escapeHtml(h.sector || '')}</td>
-            <td style="padding: 8px; text-align: center; font-weight: 700;">${h.qty}</td>
+            <td style="padding: 8px; text-align: center; font-weight: 700;">${h.quantity !== undefined ? h.quantity : (h.qty !== undefined ? h.qty : 0)}</td>
             <td style="padding: 8px; text-align: right;">₹${(h.avgBuyPrice || 0).toFixed(2)}</td>
             <td style="padding: 8px; text-align: right;">${formatINR(h.investedCost || 0)}</td>
             <td style="padding: 8px; text-align: right;">₹${(h.currentPrice || 0).toFixed(2)}</td>
@@ -12496,7 +12927,8 @@ function renderSoundConsoleView(state) {
   const audioSettings = state.gameState.audioSettings || {};
   const volDisplay = document.getElementById('soundConsoleVolumeDisplay');
   if (volDisplay) {
-    const volPct = Math.round((audioSettings.masterVolume !== undefined ? audioSettings.masterVolume : 0.85) * 100);
+    const rawVol = audioSettings.masterVolume !== undefined ? audioSettings.masterVolume : 85;
+    const volPct = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
     volDisplay.textContent = `${volPct}%${audioSettings.muted ? ' (Muted)' : ''}`;
   }
 
@@ -12519,15 +12951,17 @@ function renderSoundConsoleView(state) {
 
 function renderHostSoundTab(state) {
   if (!state || !state.gameState) return;
-  const audio = state.gameState.audioSettings || { masterVolume: 0.85, muted: false, categories: {} };
+  const audio = state.gameState.audioSettings || { masterVolume: 85, muted: false, categories: {} };
+  const rawVol = audio.masterVolume !== undefined ? audio.masterVolume : 85;
+  const volVal = Math.round(rawVol > 1 ? rawVol : rawVol * 100);
 
   const slider = document.getElementById('hostSoundMasterVolSlider');
   const valDisplay = document.getElementById('hostSoundMasterVolVal');
   if (slider && document.activeElement !== slider) {
-    slider.value = Math.round(audio.masterVolume * 100);
+    slider.value = volVal;
   }
   if (valDisplay) {
-    valDisplay.textContent = Math.round(audio.masterVolume * 100) + '%';
+    valDisplay.textContent = volVal + '%';
   }
 
   const btnMute = document.getElementById('btnHostToggleMute');
@@ -12554,9 +12988,9 @@ function renderHostSoundTab(state) {
 
 function updateHostAudioSettings() {
   const slider = document.getElementById('hostSoundMasterVolSlider');
-  const vol = slider ? Number(slider.value) / 100 : 0.85;
+  const vol = slider ? parseInt(slider.value, 10) : 85;
   const valDisplay = document.getElementById('hostSoundMasterVolVal');
-  if (valDisplay) valDisplay.textContent = slider.value + '%';
+  if (valDisplay) valDisplay.textContent = vol + '%';
 
   const catLifecycle = document.getElementById('audioCatLifecycle') ? document.getElementById('audioCatLifecycle').checked : true;
   const catNews = document.getElementById('audioCatNews') ? document.getElementById('audioCatNews').checked : true;
@@ -13871,8 +14305,8 @@ document.addEventListener('keydown', (e) => {
     // Ctrl+Space: Pause/Resume market
     if (e.ctrlKey && e.code === 'Space') {
       e.preventDefault();
-      const resumeBtn = document.getElementById('btnResumeMarket');
-      const pauseBtn = document.getElementById('btnPauseMarket');
+      const resumeBtn = document.getElementById('btnMarketResume') || document.getElementById('btnResumeMarket');
+      const pauseBtn = document.getElementById('btnMarketPauseSoft') || document.getElementById('btnPauseMarket');
       if (resumeBtn && !resumeBtn.disabled && resumeBtn.offsetParent !== null) {
         resumeBtn.click();
       } else if (pauseBtn && !pauseBtn.disabled && pauseBtn.offsetParent !== null) {

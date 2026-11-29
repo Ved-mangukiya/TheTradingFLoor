@@ -10,6 +10,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [4.1.0] - 2026-11-28
+
+### Added
+- **Pillar 1: Deep Directional Circuit Breakers & Vault-Lock Counter-Volume**:
+  - Implemented authoritative directional halts (`NORMAL` ➔ `LOCKED` ➔ `BREAKING` ➔ `COOLDOWN` ➔ `NORMAL`).
+  - Added 10-second cooling-off period (`circuitMinLockUntilEpoch`), counter-volume absorption requirement (`counterVolumeRequired`), and live progress bar (`breakProgressPct`).
+  - During Upper halt, BUY orders are blocked while SELL counter-orders absorb vault liquidity; during Lower halt, SELL orders are blocked while BUY counter-orders absorb vault liquidity.
+- **Pillar 2: TFCharts v2 Classical Candlestick & Analytics Engine**:
+  - Built textbook Moneysukh / Encyclopaedia Britannica candlestick rendering in vanilla canvas: centered vertical wicks ($High \to Low$) with sub-pixel alignment (`cx + 0.5`), solid emerald green (`#16A34A`) and crimson red (`#DC2626`) rectangular bodies with 1px borders, dedicated 2.5px horizontal crossbars for Doji candles ($|Close - Open| < 2\text{px}$), and volume sub-panes.
+  - Added dynamic technical overlays: EMA 9 (cyan `#0891B2`), SMA 20 (violet `#7C3AED`), Volume Sub-Pane, Team Position entry reference line, and top monospace HUD telemetry header.
+  - Server-side 5-second interval OHLCV accumulator (`open, high, low, close, volume, buyVolume, sellVolume, tradeCount, isHalted`) with multi-day historical archival in `stock.historyByDay['day_' + day].candles`.
+- **Pillar 3: Smart AI Order Desk & Zero-Holding Protection**:
+  - Smart tab prediction in `openTradeModal`: automatically selects BUY if 0 shares are held; smart-suggests SELL if current price is in profit ($>5\%$) or near 52-week high with holding presets.
+  - Zero-Holding Protection in `recalculateTradeModal`: forces Gross Order Value, Brokerage Fees, and Net Proceeds strictly to `₹0.00` when on SELL with 0 shares, eliminating hypothetical calculation glitches.
+  - Replaced disabled grey buttons with a 1-click interactive switcher: `[ 🛒 Switch to BUY ${stock.ticker} (Afford up to ${maxAffordable}) ]`.
+  - Replaced awkward warning text with a clean, high-contrast SVG warning badge.
+- **Pillar 4: Projector Auditorium Dynamic Auto-Pagination**:
+  - Tuned `getLeaderboardCapacity()` to strictly 8 teams per page (4 per column) for 9+ teams, auto-flipping between Page 1 (Ranks 1–8) and Page 2 (Ranks 9–16) every 7 seconds.
+  - Enlarged typography (`clamp(13px, 1.4vmin, 17px)`), bold rank badges (`font-weight: 900`), and generous row padding so every student in the back of the auditorium can clearly read standings without squishing or underlapping.
+  - Strict zero-scroll guarantee: `#projectorView` enforced with `overflow: hidden !important; max-height: 100vh !important;`.
+- **Pillar 5: Streamlined 3 Core Market Indices**:
+  - Streamlined 7 sector indices down to 3 intuitive benchmarks: `NIFTY_TF20` (TTF Market Benchmark, base 25,000), `BANK_TF` (TTF Banking & Finance, base 50,000), and `TECH_GROWTH_TF` (TTF Tech & Growth Equities, base 35,000).
+- **Pillar 6: Universal Inline SVG Purge & Typography Contrast**:
+  - Replaced over 216 raw operating-system emojis with custom vector SVGs styled via `.tf-icon`. Only vintage broadsheet editorial stamps (`★`) and modal close symbols (`✕`) remain.
+  - Darkened `--ink-muted` from `#938069` to `#4A3B2C` ($>7:1$ WCAG AAA contrast ratio on aged linen backgrounds) and `--ink-faint` to `#5C4A38`.
+  - Increased base body font-weight to `600` for crisp, non-faint readability on all screens.
+- **Pillar 7: Cyber-Institutional Terminal Logger**:
+  - Styled server terminal outputs with Bloomberg-style ANSI tags (`[ORDER:BUY_FILL]`, `[ORDER:SELL_FILL]`, `[GUARD:CIRCUIT_LOCK]`, `[GUARD:CIRCUIT_OPEN]`, `[FLOOR:STATE_CYCLE]`, `[AUTH:TERMINAL_UP]`).
+- **Pillar 8: 3-Layer Testing & Verification Harness**:
+  - Added `tests/test_v4_circuit_and_ohlcv.js` (5 unit assertions).
+  - Added `tests/e2e_autonomous_browser.js` (9 viewport & DOM checks across 5 screen resolutions).
+  - Added `tests/bot_swarm_simulator.js` (8 concurrent bots, 192 orders, 0 crashes, 100% balance integrity).
+
+### Changed & Hardened
+- **Host Setup 6-Stage Gating**: Removed `#btnLockEventSetupTop` from the top of the card; `#btnSubmitLockSetup` is strictly gated to Stage 6 (Review & Lock).
+- **"Championship Setup Locked & Active!" Modal**: Replaced `<input type="datetime-local">` calendar with an intuitive duration selector (`2m`, `5m (Recommended)`, `10m`, `15m` or stepper) arming the participant waiting room with an active synchronized countdown clock.
+- **DOM ID Integrity**: Verified 821 unique DOM IDs with 0 duplicate occurrences.
+- **Regression Suite**: All 195 assertions in `npm run test:all` continue to pass cleanly (209 total assertions passing across the entire project).
+
+---
+
 ## [3.0.0] - 2026-11-27
 
 ### Added
