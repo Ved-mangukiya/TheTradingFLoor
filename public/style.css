@@ -8379,3 +8379,144 @@ tbody tr {
     height: clamp(220px, 36vh, 340px) !important;
   }
 }
+
+/* ==========================================================================
+   v4.1 ENHANCED TYPOGRAPHY, COLOR THEORY & CRISP CONTRAST SYSTEM
+   ========================================================================== */
+
+/* 1. Global High-Contrast Typography Layer */
+body, button, input, select, textarea {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Bolder base reading weights for auditorium projectors and laptop displays */
+body {
+  font-weight: 500;
+  color: var(--text-charcoal);
+}
+
+strong, b, .font-bold {
+  font-weight: 700;
+}
+
+h1, h2, h3, h4, .font-serif {
+  letter-spacing: -0.01em;
+}
+
+.font-mono, [data-mono], .proj-floor-stat-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Strict Color Theory Contrast Invariants for Box Surfaces */
+.cream-panel {
+  background-color: var(--surface-cream);
+  color: var(--text-charcoal);
+  border: 1.5px solid var(--subtle-border);
+}
+
+/* Success status boxes: Deep forest text on mint cream */
+.status-box-success,
+.badge-success {
+  background-color: #ECFDF5 !important;
+  color: #065F46 !important;
+  border: 1.5px solid #A7F3D0 !important;
+  font-weight: 800 !important;
+}
+
+/* Danger / circuit lock boxes: Crimson text on warm blush cream */
+.status-box-danger,
+.badge-danger {
+  background-color: #FEF2F2 !important;
+  color: #991B1B !important;
+  border: 1.5px solid #FECACA !important;
+  font-weight: 800 !important;
+}
+
+/* Warning / pause boxes: Dark amber on cream amber */
+.status-box-warning,
+.badge-warning {
+  background-color: #FFFBEB !important;
+  color: #92400E !important;
+  border: 1.5px solid #FDE68A !important;
+  font-weight: 800 !important;
+}
+
+/* Projector Rank Badges (#9-#16 High-Contrast Navy/Gold) */
+.projector-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #0F172A;
+  color: #FBBF24;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* 3. Universal Crisp SVG Icon Engine (Zero Pixelation / Zero Emojis) */
+.tf-icon {
+  display: inline-block;
+  vertical-align: middle;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex-shrink: 0;
+}
+
+.tf-icon-filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* 4. Canvas Chart Crisp Rendering */
+canvas {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
+/* 5. Trade Modal High-Clarity Ergonomics */
+#tradeModal .trade-side-tab {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  transition: all 0.14s ease;
+}
+
+#tradeModal .trade-side-tab.on.buy {
+  background-color: #15803D !important;
+  color: #FFFFFF !important;
+  border-color: #15803D !important;
+  box-shadow: 0 2px 8px rgba(21, 128, 61, 0.35);
+}
+
+#tradeModal .trade-side-tab.on.sell {
+  background-color: #B91C1C !important;
+  color: #FFFFFF !important;
+  border-color: #B91C1C !important;
+  box-shadow: 0 2px 8px rgba(185, 28, 28, 0.35);
+}
+
+#tradeQuantityInput {
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 20px;
+  text-align: center;
+  color: var(--text-forest);
+  border: 2px solid var(--border-aged);
+  border-radius: var(--radius-sm);
+  background: #FFFFFF;
+}
+
+#tradeQuantityInput:focus {
+  border-color: var(--champagne-accent);
+  box-shadow: 0 0 0 3px rgba(184, 135, 40, 0.2);
+  outline: none;
+}

@@ -1256,19 +1256,19 @@ function playInstitutionalSound(cueName) {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.06);
-    } else if (cueName === 'ui_click' || cueName === 'lot_click') {
+    } else if (cueName === 'ui_click' || cueName === 'lot_click' || cueName === 'button_click') {
       // Snappy physical mechanical micro-tick for buttons and lots
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(1400, now);
       osc.frequency.exponentialRampToValueAtTime(700, now + 0.014);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.018);
+      osc.stop(now + 0.02);
     } else if (cueName === 'tab_switch') {
       // Soft haptic UI tab tick
       const osc = ctx.createOscillator();
@@ -4841,7 +4841,7 @@ let activeTradeBudgetPresetPct = null;  // e.g. 100 when "Max Affordable Buy" is
 let activeTradeHoldingPresetPct = null; // e.g. 100 when "Sell All Held" is active, null when manual
 
 // Interactive Custom Trade Modal
-function openTradeModal(ticker, side = 'BUY', preferredQty = null) {
+function openTradeModal(ticker, explicitSide = null, preferredQty = null) {
   currentTradeModalTicker = ticker;
   // Reset dynamic preset tracking on fresh modal open
   activeTradeBudgetPresetPct = null;
@@ -4856,17 +4856,23 @@ function openTradeModal(ticker, side = 'BUY', preferredQty = null) {
 
   // Smart AI Tab Selection:
   // 1. If team owns 0 shares, strictly default to BUY
-  // 2. If team holds shares and price is profitable or near high, smart-suggest SELL
-  if (currentHeld === 0) {
+  // 2. If explicit side provided, respect it if valid
+  // 3. If team holds shares and price is profitable or near high, smart-suggest SELL
+  let side = 'BUY';
+  if (explicitSide === 'SELL' && currentHeld > 0) {
+    side = 'SELL';
+  } else if (explicitSide === 'BUY') {
+    side = 'BUY';
+  } else if (currentHeld === 0) {
     side = 'BUY';
   } else {
     const avgBuy = (p && p.avgBuyPrices && p.avgBuyPrices[ticker]) || stock.base_price;
     const isProfitable = stock.currentPrice > avgBuy * 1.05;
     const isNearHigh = stock.week52High && stock.currentPrice >= stock.week52High * 0.98;
-    if (side === 'SELL' || isProfitable || isNearHigh) {
+    if (isProfitable || isNearHigh) {
       side = 'SELL';
     } else {
-      side = side || 'BUY';
+      side = 'BUY';
     }
   }
   currentTradeModalSide = side;
@@ -4876,7 +4882,7 @@ function openTradeModal(ticker, side = 'BUY', preferredQty = null) {
 
   const defaultQty = preferredQty !== null
     ? preferredQty
-    : (side === 'SELL' ? currentHeld : ((stock.lot_presets && stock.lot_presets[0]) ? stock.lot_presets[0] : 10));
+    : (side === 'SELL' ? (currentHeld > 0 ? Math.min(currentHeld, (stock.lot_presets && stock.lot_presets[0]) || 10) : 0) : ((stock.lot_presets && stock.lot_presets[0]) ? stock.lot_presets[0] : 10));
   const qInput = document.getElementById('tradeQuantityInput');
   if (qInput) qInput.value = Math.max(side === 'SELL' && currentHeld === 0 ? 0 : 1, defaultQty);
 
@@ -6168,14 +6174,37 @@ function renderProjectorView(state) {
   let pageCount = 1;
   let subPageDurationSec = durationSec;
 
+  const now = Date.now();
   if (isDayCompleted || (isStandby && gameState.currentDay > 1)) {
-    // Concluded Day: show official Daily Leaderboard
+    // Concluded Day: show official Daily Leaderboard with automatic multi-batch pagination
     activeScene = 'SCENE_LEADERBOARD';
+    pageCount = ProjectorPager.getLeaderboardPages(leaderboard || state.leaderboard || []).totalPages;
+    subPageDurationSec = 8;
+    if (pageCount > 1 && now - lastProjectorPageFlipTime >= subPageDurationSec * 1000) {
+      lastProjectorPageFlipTime = now;
+      currentProjectorLeaderboardPage = (currentProjectorLeaderboardPage % pageCount) + 1;
+    }
+    curSubPage = currentProjectorLeaderboardPage;
   } else if (mode === 'FIXED_SCREEN') {
     activeScene = (projectorState && projectorState.currentScene) || 'SCENE_MARKET_BOARD';
+    subPageDurationSec = 8;
+    if (activeScene === 'SCENE_MARKET_BOARD') {
+      pageCount = ProjectorPager.getBoardPages(companies).totalPages;
+      if (pageCount > 1 && now - lastProjectorPageFlipTime >= subPageDurationSec * 1000) {
+        lastProjectorPageFlipTime = now;
+        currentProjectorBoardPage = (currentProjectorBoardPage % pageCount) + 1;
+      }
+      curSubPage = currentProjectorBoardPage;
+    } else if (activeScene === 'SCENE_LEADERBOARD') {
+      pageCount = ProjectorPager.getLeaderboardPages(leaderboard || state.leaderboard || []).totalPages;
+      if (pageCount > 1 && now - lastProjectorPageFlipTime >= subPageDurationSec * 1000) {
+        lastProjectorPageFlipTime = now;
+        currentProjectorLeaderboardPage = (currentProjectorLeaderboardPage % pageCount) + 1;
+      }
+      curSubPage = currentProjectorLeaderboardPage;
+    }
   } else {
     // AUTO_CYCLE: Page-Aware Scene Auto-Cycling (v4.0 Pillar 4)
-    const now = Date.now();
     const curSceneName = PROJECTOR_CYCLE_SCENES[localProjectorCycleIndex];
 
     if (curSceneName === 'SCENE_MARKET_BOARD') {
@@ -10250,11 +10279,28 @@ function updatePostLockCountdownUI() {
   if (disp) disp.textContent = `${postLockCountdownMinutes} Mins`;
   const btn = document.getElementById('btnConfirmPostLockSchedule');
   if (btn) btn.innerHTML = `⏱️ Start ${postLockCountdownMinutes}-Minute Countdown ➔`;
+
+  const presetMins = [2, 5, 10, 15];
+  document.querySelectorAll('#postLockScheduleSection .btn').forEach(b => {
+    const txt = b.textContent.trim();
+    presetMins.forEach(m => {
+      if (txt.startsWith(`${m} Mins`)) {
+        if (postLockCountdownMinutes === m) {
+          b.className = 'btn btn-sage';
+          b.style.fontWeight = '800';
+        } else {
+          b.className = 'btn btn-outline';
+          b.style.fontWeight = '700';
+        }
+      }
+    });
+  });
 }
 
 function setPostLockQuickScheduleMinutes(mins) {
   postLockCountdownMinutes = Math.max(1, Math.min(60, parseInt(mins, 10) || 5));
   updatePostLockCountdownUI();
+  playInstitutionalSound('button_click');
   const dtInput = document.getElementById('postLockScheduledTimeInput');
   if (dtInput) {
     const target = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000);
@@ -10273,15 +10319,19 @@ function togglePostLockScheduleSection() {
   if (!sec) return;
   sec.classList.toggle('hidden');
   updatePostLockCountdownUI();
+  playInstitutionalSound('button_click');
 }
+window.togglePostLockScheduleSection = togglePostLockScheduleSection;
 
 function confirmPostLockCountdown() {
   const targetTime = new Date(Date.now() + postLockCountdownMinutes * 60 * 1000).toISOString();
   closePostLockDay1Modal();
+  playInstitutionalSound('button_click');
   if (!ws || !sessionToken) return;
   ws.send(JSON.stringify({
     action: 'HOST_SCHEDULE_EVENT',
     session_token: sessionToken,
+    delaySeconds: postLockCountdownMinutes * 60,
     scheduledStartTime: targetTime
   }));
   switchSpaView('HOST');
@@ -10746,63 +10796,6 @@ function renderSetupSections(state) {
   }
   if (btnLockMain) {
     if (gs.configLocked) {
-      btnLockMain.textContent = '🔒 Configuration Locked';
-      btnLockMain.disabled = true;
-      btnLockMain.style.opacity = '0.6';
-    } else {
-      btnLockMain.textContent = '🔒 Confirm & Lock Event Now';
-      btnLockMain.disabled = false;
-      btnLockMain.style.opacity = '1';
-    }
-  }
-}
-
-function renderHostActivityFeed(state) {
-  const tbody = document.getElementById('hostLiveActivityFeed');
-  if (!tbody) return;
-
-  const events = [];
-  if (state.recentTrades && state.recentTrades.length > 0) {
-    state.recentTrades.slice(0, 8).forEach((tr) => {
-      events.push({
-        time: tr.timestamp,
-        type: tr.type === 'BUY' ? 'TRADE_BUY' : 'TRADE_SELL',
-        desc: `${tr.teamName} ${tr.type} ${tr.quantity} shares of ${tr.ticker} @ ₹${tr.price.toFixed(2)} (Cash after: ₹${tr.cashAfter.toFixed(2)})`
-      });
-    });
-  }
-
-  if (state.newsEvents && state.newsEvents.length > 0) {
-    state.newsEvents.filter((e) => e.triggered).forEach((ne) => {
-      events.push({
-        time: formatMMSS(ne.trigger_second || 0),
-        type: 'NEWS_WIRE',
-        desc: `Published breaking wire: "${ne.headline}"`
-      });
-    });
-  }
-
-  // Only add a pause entry if the market is currently paused (not after resume)
-  if (state.gameState && state.gameState.isPaused && state.gameState.status === 'PAUSED') {
-    const pm = state.gameState.pauseMode || 'VISIBLE_FROZEN';
-    const pauseLabel = pm === 'EMERGENCY_HALT' ? 'EMERGENCY_HALT' : pm === 'BLACKOUT' ? 'BLACKOUT' : 'SOFT_FREEZE';
-    const pauseDesc = pm === 'EMERGENCY_HALT'
-      ? `🚨 Emergency halt active — all terminals frozen. Resume when ready.`
-      : pm === 'BLACKOUT'
-        ? `🕶️ Blackout mode — prices hidden on all desks. Resume with 3-2-1 countdown.`
-        : `⏸️ Soft freeze — prices visible, orders blocked. Resume with 3-2-1 countdown.`;
-    events.unshift({
-      time: formatMMSS(state.gameState.elapsedSeconds || 0),
-      type: pauseLabel,
-      desc: pauseDesc
-    });
-  }
-
-  if (events.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td style="padding: 8px 10px; color: var(--text-muted); font-size: 11px;">${formatClock12H(new Date(), true)}</td>
-        <td style="padding: 8px 10px;"><span class="badge badge-champagne" style="font-size: 9px;">SYSTEM_ONLINE</span></td>
         <td style="padding: 8px 10px; font-family: var(--font-sans); color: var(--text-forest);">Tournament floor ready. Awaiting market start command.</td>
       </tr>
     `;
@@ -14203,15 +14196,7 @@ function setQuickScheduleMinutes(mins) {
   }
 }
 
-function setPostLockQuickScheduleMinutes(mins) {
-  const dtInput = document.getElementById('postLockScheduledTimeInput');
-  if (dtInput) {
-    const target = new Date(Date.now() + mins * 60 * 1000);
-    const offsetMs = target.getTimezoneOffset() * 60000;
-    dtInput.value = new Date(target.getTime() - offsetMs).toISOString().slice(0, 16);
-  }
-}
-window.setPostLockQuickScheduleMinutes = setPostLockQuickScheduleMinutes;
+
 
 function setScheduleDuration(sec) {
   const durInput = document.getElementById('scheduleDurationSecInput');
