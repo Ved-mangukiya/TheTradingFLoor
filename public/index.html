@@ -15,188 +15,221 @@
 
   <!-- ==========================================================================
        DEVELOPER & SYSTEM ARCHITECTURE MODAL (#developerInfoModal)
+       Architect & Sole Creator: Ved Maheshbhai Mangukiya (Surat, Gujarat, India)
        ========================================================================== -->
   <div id="developerInfoModal" class="hidden modal-overlay"
     style="z-index: 100010; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(15, 23, 42, 0.90);">
-    <div class="modal-content"
-      style="max-width: 720px; width: 92%; padding: 34px 30px; border: 2.5px solid var(--champagne-accent); border-radius: var(--radius-md); box-shadow: 0 24px 60px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto;">
-      <div
-        style="display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--subtle-border); padding-bottom: 16px; margin-bottom: 18px;">
+    <div class="modal-content dev-profile-modal-content"
+      style="max-width: 880px; width: 94%; padding: 26px 28px; border: 2.5px solid var(--champagne-accent); border-radius: var(--radius-md); box-shadow: 0 24px 60px rgba(0,0,0,0.55); max-height: 92vh; overflow-y: auto;">
+      
+      <!-- Top Broadsheet Masthead Header -->
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 2px solid var(--subtle-border); padding-bottom: 14px; margin-bottom: 16px;">
         <div style="display: flex; align-items: center; gap: 16px;">
-          <div
-            style="width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #0F172A, #1E293B); border: 2.5px solid var(--podium-gold); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(212,175,55,0.4); flex-shrink: 0;">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-              <path d="M2 17l10 5 10-5"></path>
-              <path d="M2 12l10 5 10-5"></path>
-            </svg>
+          <!-- Monogram Avatar with 5-Click Secret Trigger -->
+          <div id="devMonogramAvatar" class="dev-monogram-circle" onclick="handleDeveloperMonogramClick()" title="Ved Maheshbhai Mangukiya (Click for Architect Feedback)">
+            <span class="dev-monogram-text">VM</span>
           </div>
           <div>
             <div class="badge badge-champagne"
-              style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 4px;">
-              LEAD DEVELOPER, SYSTEM ARCHITECT &amp; SOLE CREATOR
+              style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 3px;">
+              INDEPENDENT SOFTWARE ARCHITECT &amp; SOLE CREATOR
             </div>
-            <h2
-              style="font-size: 26px; color: var(--text-forest); margin: 0; font-family: var(--font-serif); font-weight: 800; letter-spacing: -0.01em;">
-              Ved Mangukiya
+            <h2 style="font-size: 26px; color: var(--text-forest); margin: 0; font-family: var(--font-serif); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15;">
+              Ved Maheshbhai Mangukiya
             </h2>
-            <div
-              style="font-size: 12px; color: var(--champagne-accent); font-weight: 700; margin-top: 3px; display: flex; align-items: center; gap: 8px; font-family: var(--font-sans);">
-              <span style="display: inline-flex; align-items: center; gap: 4px;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-                Surat, Gujarat, India
+            <div style="font-size: 11.5px; color: var(--champagne-accent); font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--font-sans);">
+              <span id="devSuratClockChip" class="dev-clock-chip">
+                Surat, India • Live IST
               </span>
               <span>•</span>
-              <span style="color: var(--text-charcoal); font-weight: 600;">SSASIT</span>
+              <span style="color: var(--text-charcoal); font-weight: 600;">Full-Stack &amp; Financial Simulation Architect</span>
             </div>
           </div>
         </div>
-        <button type="button" onclick="closeDeveloperInfoModal()" class="btn btn-outline"
-          style="font-size: 14px; padding: 4px 10px; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;"
-          title="Close Window">
+        <button id="devCloseModalBtn" type="button" onclick="closeDeveloperInfoModal()" class="btn btn-outline"
+          style="font-size: 14px; padding: 4px 10px; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"
+          title="Close Profile Window">
           ✕
         </button>
       </div>
 
-      <!-- Visionary Engineering Achievement Banner -->
-      <div class="cream-panel"
-        style="padding: 18px 20px; margin-bottom: 18px; border-left: 4px solid var(--podium-gold); background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(30, 41, 59, 0.02));">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-          <h4
-            style="font-family: var(--font-mono); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--champagne-accent); margin: 0; display: flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      <!-- 1. AUTHORITATIVE INDEPENDENT PROJECT OWNERSHIP STATEMENT -->
+      <div class="cream-panel dev-ownership-banner"
+        style="padding: 14px 18px; margin-bottom: 16px; border-left: 4.5px solid var(--podium-gold); background: linear-gradient(135deg, rgba(212, 175, 55, 0.09), rgba(30, 41, 59, 0.02));">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; flex-wrap: wrap; gap: 6px;">
+          <h4 style="font-family: var(--font-mono); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--champagne-accent); margin: 0; display: flex; align-items: center; gap: 6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
             </svg>
-            Independent Architecture • Built From Scratch
+            100% Independent Personal Project • Sole Developer &amp; Architect
           </h4>
-          <span class="badge"
-            style="background: rgba(33, 134, 83, 0.12); color: #047857; font-size: 10px; font-weight: 800; font-family: var(--font-mono);">ZERO-CDN
-            LAN PLATFORM</span>
+          <span class="badge" style="background: rgba(33, 134, 83, 0.12); color: #047857; font-size: 9.5px; font-weight: 800; font-family: var(--font-mono);">
+            SELF-FUNDED • AUTONOMOUS ARCHITECTURE
+          </span>
         </div>
-        <p
-          style="font-size: 13px; color: var(--text-charcoal); line-height: 1.6; margin: 0; font-weight: 500; font-family: var(--font-sans);">
-          Engineered end-to-end by <strong>Ved Mangukiya</strong>, The Trading Floor is a local-network financial
-          simulation platform with zero external cloud dependencies. It powers real-time market matching, multi-screen
-          state synchronization, and synthesized auditorium audio across Host, Trader, Projector, and Sound Console
-          desks.
+        <p style="font-size: 12.5px; color: var(--text-charcoal); line-height: 1.55; margin: 0; font-family: var(--font-sans);">
+          <strong>The Trading Floor Championship</strong> is an independently conceptualised, designed, and developed personal software engineering project created entirely by <strong>Ved Mangukiya</strong>. It was built with zero external funding, institutional grants, or institutional sponsorship. Academic affiliations mentioned herein represent the developer's personal educational journey and background.
         </p>
       </div>
 
-      <!-- Academic Affiliation & Location -->
-      <div class="cream-panel" style="padding: 14px 18px; margin-bottom: 18px;">
-        <h4
-          style="font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3F6292" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+      <!-- 2. DYNAMIC ACADEMIC PROGRESSION & GTU JOURNEY ENGINE -->
+      <div class="cream-panel" style="padding: 16px 18px; margin-bottom: 16px; border: 1.5px solid var(--subtle-border);">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div>
+            <div style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--champagne-accent); display: flex; align-items: center; gap: 5px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              </svg>
+              Dynamic Educational Status &amp; Academic Progression
+            </div>
+            <h3 id="devDynamicYearTitle" style="margin: 3px 0 1px; font-family: var(--font-serif); font-size: 20px; color: var(--text-forest); font-weight: 800;">
+              BBA First Year • Semester 1
+            </h3>
+            <div style="font-size: 11.5px; color: var(--text-muted); font-family: var(--font-sans);">
+              Bachelor of Business Administration (BBA Hons. 2026–2030) • SSASIT (GTU Code: 076) • Gujarat Technological University
+            </div>
+          </div>
+          <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+            <span id="devDynamicProgressionBadge" class="badge badge-success" style="font-family: var(--font-mono); font-size: 10px; font-weight: 800;">
+              CONFIRMED GTU SCHEDULE
+            </span>
+            <span id="devExamCountdownPill" class="dev-exam-pill">
+              Sem 1 Final Exams: 1 Jan 2027 (Calculating...)
+            </span>
+          </div>
+        </div>
+
+        <!-- Overall Degree Progress Bar -->
+        <div style="margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; font-size: 10.5px; font-family: var(--font-mono); font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
+            <span>Degree Progression Track (8 Semesters + Honours Thesis)</span>
+            <span id="devDegreeProgressLabel">1 of 8 Semesters Completed • 13% Progress</span>
+          </div>
+          <div class="dev-progress-track">
+            <div id="devDegreeProgressBar" class="dev-progress-fill" style="width: 13%;"></div>
+          </div>
+        </div>
+
+        <!-- Clickable 8-Semester Interactive Timeline Pills -->
+        <div style="margin-bottom: 12px;">
+          <div style="font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between;">
+            <span>Click Any Semester Milestone To Inspect Curriculum &amp; Timeline:</span>
+            <span style="color: var(--champagne-accent);">Interactive Curriculum Explorer</span>
+          </div>
+          <div id="devTimelineNavPills" class="dev-timeline-pill-row">
+            <!-- Dynamically populated via renderDeveloperInfoModal() -->
+          </div>
+        </div>
+
+        <!-- Interactive Detailed Curriculum & Stage Box -->
+        <div id="devSemesterDetailBox" class="dev-semester-detail-card">
+          <!-- Dynamically populated via renderSemesterDetailBox() -->
+        </div>
+      </div>
+
+      <!-- 3. INTERACTIVE SYSTEM ARCHITECTURE & TECHNICAL RADAR -->
+      <div class="cream-panel" style="padding: 16px 18px; margin-bottom: 16px; border: 1.5px solid var(--subtle-border);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--champagne-accent); display: flex; align-items: center; gap: 5px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            System Architecture &amp; Engineering Radar
+          </div>
+          <span style="font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted); font-weight: 700;">
+            SELECT SUBSYSTEM
+          </span>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="dev-tech-tabs-row" style="display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;">
+          <button type="button" class="dev-tech-pill active" data-cat="matching_engine" onclick="selectTechRadarCategory('matching_engine')">
+            1. Matching Engine
+          </button>
+          <button type="button" class="dev-tech-pill" data-cat="offline_lan" onclick="selectTechRadarCategory('offline_lan')">
+            2. Zero-CDN Mesh
+          </button>
+          <button type="button" class="dev-tech-pill" data-cat="tfcharts_dsp" onclick="selectTechRadarCategory('tfcharts_dsp')">
+            3. TFCharts v2
+          </button>
+          <button type="button" class="dev-tech-pill" data-cat="audio_dsp" onclick="selectTechRadarCategory('audio_dsp')">
+            4. Web Audio DSP
+          </button>
+        </div>
+
+        <!-- Detail Subsystem Box -->
+        <div id="devTechRadarDetail" class="dev-tech-detail-card">
+          <!-- Dynamically populated via renderTechRadarCategory() -->
+        </div>
+      </div>
+
+      <!-- 4. DEVELOPER PHILOSOPHY: "THE STUDY GEEK NERD STANDARD" -->
+      <div id="devPhilosophySection" class="cream-panel" style="padding: 14px 18px; margin-bottom: 16px; border-left: 3.5px solid var(--text-forest);">
+        <h4 style="font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-forest); margin: 0 0 4px; display: flex; align-items: center; gap: 6px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
           </svg>
-          Academic Affiliation &amp; University
+          Developer Engineering Manifesto • "The Study Geek Nerd Standard"
         </h4>
-        <div
-          style="font-family: var(--font-serif); font-size: 16px; font-weight: 800; color: var(--text-forest); line-height: 1.4;">
-          SSASIT
-        </div>
-        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px; font-family: var(--font-sans);">
-          Surat, Gujarat, India
-        </div>
-      </div>
-
-      <!-- Technical Showcase Grid -->
-      <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px;">
-        <div class="cream-panel" style="padding: 14px;">
-          <div
-            style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
-              <rect x="9" y="9" width="6" height="6"></rect>
-              <line x1="9" y1="1" x2="9" y2="4"></line>
-              <line x1="15" y1="1" x2="15" y2="4"></line>
-              <line x1="9" y1="20" x2="9" y2="23"></line>
-              <line x1="15" y1="20" x2="15" y2="23"></line>
-              <line x1="20" y1="9" x2="23" y2="9"></line>
-              <line x1="20" y1="14" x2="23" y2="14"></line>
-              <line x1="1" y1="9" x2="4" y2="9"></line>
-              <line x1="1" y1="14" x2="4" y2="14"></line>
-            </svg>
-            Sub-Millisecond Liquidity Engine
+        <p style="font-size: 12px; color: var(--text-charcoal); line-height: 1.5; margin: 0 0 8px;">
+          <em>"A true study geek nerd never accepts sloppy approximations, hidden dependencies, or untested edge cases."</em>
+        </p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; font-size: 11px; font-family: var(--font-sans);">
+          <div style="background: rgba(30, 41, 59, 0.03); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+            <strong style="color: var(--text-forest);">1. Exact Institutional Math:</strong> Zero floating-point rounding errors; strict integer-scaled pennies and 10 bps fee accounting.
           </div>
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-forest); font-family: var(--font-sans);">
-            Server-Authoritative Matching</div>
-          <div
-            style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; font-family: var(--font-sans);">
-            Dual-buffer order matching with strict balance verification, dynamic cash deductions, and 200ms anti-spam
-            debouncing.</div>
-        </div>
-        <div class="cream-panel" style="padding: 14px;">
-          <div
-            style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              <polyline points="9 12 11 14 15 10"></polyline>
-            </svg>
-            100% Offline-First Invariant
+          <div style="background: rgba(30, 41, 59, 0.03); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+            <strong style="color: var(--text-forest);">2. 50-Year Offline Autonomy:</strong> Zero reliance on remote CDNs, third-party APIs, or cloud servers.
           </div>
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-forest); font-family: var(--font-sans);">Zero
-            External CDN Architecture</div>
-          <div
-            style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; font-family: var(--font-sans);">
-            Zero internet dependence. Runs flawlessly on venue LAN / Wi-Fi routers with local fonts, icons, and pure CSS
-            tokens.</div>
-        </div>
-        <div class="cream-panel" style="padding: 14px;">
-          <div
-            style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            </svg>
-            Web Audio API DSP Synthesis
+          <div style="background: rgba(30, 41, 59, 0.03); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+            <strong style="color: var(--text-forest);">3. Single Source of Truth:</strong> Monotonic state versioning prevents out-of-order execution across multi-screen venues.
           </div>
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-forest); font-family: var(--font-sans);">
-            Algorithmic Sound Generator</div>
-          <div
-            style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; font-family: var(--font-sans);">
-            All opening bells, circuit sirens, countdown pulses, and victory fanfares synthesized mathematically via
-            oscillator nodes.</div>
-        </div>
-        <div class="cream-panel" style="padding: 14px;">
-          <div
-            style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); margin-bottom: 4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-            </svg>
-            Multi-Terminal Synchronization
-          </div>
-          <div style="font-size: 13px; font-weight: 700; color: var(--text-forest); font-family: var(--font-sans);">
-            Unified WebSocket Mesh</div>
-          <div
-            style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; font-family: var(--font-sans);">
-            Harmonizes Trader Desks, Host Command Centre, Stage Projector Displays, and Sound Consoles in real-time.
+          <div style="background: rgba(30, 41, 59, 0.03); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--subtle-border);">
+            <strong style="color: var(--text-forest);">4. Vintage Archival Aesthetics:</strong> Authentic broadsheet newspaper styling with uncompromising typographic contrast.
           </div>
         </div>
       </div>
 
-      <div
-        style="background: rgba(30, 41, 59, 0.04); border-radius: var(--radius-sm); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border: 1px solid var(--subtle-border);">
+      <!-- 5. SECRET ARCHITECT CONSOLE HUD & PERSONAL DIARY (HIDDEN BY DEFAULT) -->
+      <div id="devSecretArchitectDrawer" class="cream-panel hidden" 
+        style="padding: 14px 18px; margin-bottom: 16px; border: 2px dashed #D4AF37; background: #0E1626; color: #E2E8F0; border-radius: var(--radius-sm); animation: devDrawerSlide 0.3s ease-out;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: #F59E0B; text-transform: uppercase; letter-spacing: 0.1em; display: flex; align-items: center; gap: 6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+              <path d="M2 17l10 5 10-5"></path>
+              <path d="M2 12l10 5 10-5"></path>
+            </svg>
+            Architect's Diagnostic HUD &amp; Personal Notes
+          </div>
+          <button type="button" onclick="document.getElementById('devSecretArchitectDrawer').classList.add('hidden')" 
+            class="btn btn-outline" style="padding: 2px 8px; font-size: 10px; color: #CBD5E1; border-color: #475569;">
+            Minimize
+          </button>
+        </div>
+        <div id="devSecretUnlockStatus" style="padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+          <!-- Live metrics inserted dynamically -->
+        </div>
+        <div style="font-family: var(--font-sans); font-size: 11.5px; color: #CBD5E1; line-height: 1.55;">
+          <p style="margin: 0 0 6px;">
+            <strong style="color: #FBBF24;">Personal Architect Log:</strong> This engine was conceived during quiet late-night study sessions in Surat. I wanted to prove that a modern financial trading simulator could be engineered with pure JavaScript and Node.js without any bloated 50MB frameworks or third-party cloud ties. Every line of code, every oscillator bell harmonic, and every candlestick pixel was crafted with academic discipline.
+          </p>
+          <div style="font-family: var(--font-mono); font-size: 10.5px; color: #94A3B8;">
+            — Ved Maheshbhai Mangukiya (Surat, Gujarat, India)
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Broadsheet Colophon -->
+      <div style="background: rgba(30, 41, 59, 0.04); border-radius: var(--radius-sm); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border: 1px solid var(--subtle-border);">
         <div>
           <div style="font-family: var(--font-mono); font-size: 11.5px; font-weight: 800; color: var(--text-charcoal);">
-            Ved Mangukiya • All Rights Reserved.
+            Ved Maheshbhai Mangukiya • Sole Architect &amp; Developer
           </div>
           <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-sans);">
             Surat, Gujarat, India • Masterwork of The Trading Floor Championship.
@@ -204,9 +237,12 @@
         </div>
         <button type="button" onclick="closeDeveloperInfoModal()" class="btn btn-primary"
           style="padding: 8px 18px; font-size: 12px; font-weight: 700;">
-          Close Window
+          Close Profile
         </button>
       </div>
+
+    </div>
+  </div>
     </div>
   </div>
 

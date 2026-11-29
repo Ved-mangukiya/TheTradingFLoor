@@ -1705,11 +1705,695 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   });
 }
 
+// ============================================================================
+// DYNAMIC ACADEMIC PROGRESSION & INDEPENDENT DEVELOPER PROFILE ENGINE
+// Architect & Developer: Ved Maheshbhai Mangukiya (Surat, Gujarat, India)
+// ============================================================================
+
+const ACADEMIC_PROGRESSION_DATA = {
+  degree: "Bachelor of Business Administration (BBA Hons.)",
+  institution: "Shri Swami Atmanand Saraswati Institute of Technology (SSASIT), Surat",
+  university: "Gujarat Technological University (GTU), Ahmedabad",
+  curriculumFramework: "National Education Policy (NEP) 2020 / GTU Academic Regulations (4-Year Honours)",
+  totalSemesters: 8,
+  enrollmentDate: "2026-07-01",
+  stages: [
+    {
+      semNumber: 1,
+      yearName: "First Year",
+      semTitle: "Semester 1",
+      code: "FY-BBA-S1",
+      period: "Jul 2026 – Dec 2026",
+      startDate: "2026-07-01",
+      endDate: "2026-12-31",
+      examStartDate: "2027-01-01",
+      examEndDate: "2027-01-16",
+      isConfirmed: true,
+      examNotice: "Official GTU Semester 1 Final Examinations commence 1 January 2027",
+      focus: "Managerial Foundations, Financial Accounting & Quantitative Reasoning",
+      subjects: [
+        { code: "S1-PPM", name: "Principles and Practices of Management" },
+        { code: "S1-FA", name: "Financial Accounting" },
+        { code: "S1-BSL", name: "Business Statistics and Logic" },
+        { code: "S1-GCE", name: "General Communicative English" },
+        { code: "S1-IKS", name: "Indian Knowledge Systems" },
+        { code: "S1-FES", name: "Fundamentals of ESG / Environmental Studies" }
+      ],
+      description: "Rigorous academic grounding across core management paradigms, double-entry financial accounting, probability/descriptive statistics, communicative precision, and sustainability governance."
+    },
+    {
+      semNumber: 2,
+      yearName: "First Year",
+      semTitle: "Semester 2",
+      code: "FY-BBA-S2",
+      period: "Jan 2027 – Jun 2027",
+      startDate: "2027-01-17",
+      endDate: "2027-06-30",
+      examStartDate: "2027-06-01",
+      examEndDate: "2027-06-25",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 2 Examination Window: June 2027",
+      focus: "Cost Accounting, Organizational Behavior & Macroeconomics",
+      subjects: [
+        { code: "S2-CA", name: "Cost & Management Accounting" },
+        { code: "S2-OB", name: "Organizational Behavior & Group Dynamics" },
+        { code: "S2-ME", name: "Macroeconomics for Business Decisions" },
+        { code: "S2-BC", name: "Advanced Corporate Communications" },
+        { code: "S2-BE", name: "Business Ethics & Governance" }
+      ],
+      description: "Analytical focus on cost accounting structures, variance analysis, aggregate macroeconomic equilibrium, and organizational psychology."
+    },
+    {
+      semNumber: 3,
+      yearName: "Second Year",
+      semTitle: "Semester 3",
+      code: "SY-BBA-S3",
+      period: "Jul 2027 – Dec 2027",
+      startDate: "2027-07-01",
+      endDate: "2027-12-31",
+      examStartDate: "2027-12-01",
+      examEndDate: "2027-12-24",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 3 Examination Window: December 2027",
+      focus: "Corporate Finance, Marketing Strategy & Operations Research",
+      subjects: [
+        { code: "S3-FM", name: "Financial Management & Capital Budgeting" },
+        { code: "S3-MM", name: "Marketing Management & Market Positioning" },
+        { code: "S3-OR", name: "Operations Research & Quantitative Modeling" },
+        { code: "S3-BL", name: "Business & Mercantile Law" },
+        { code: "S3-MIS", name: "Management Information Systems" }
+      ],
+      description: "Advanced capital structure theory, time value of money, linear programming, contract law, and enterprise database systems."
+    },
+    {
+      semNumber: 4,
+      yearName: "Second Year",
+      semTitle: "Semester 4",
+      code: "SY-BBA-S4",
+      period: "Jan 2028 – Jun 2028",
+      startDate: "2028-01-01",
+      endDate: "2028-06-30",
+      examStartDate: "2028-06-01",
+      examEndDate: "2028-06-25",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 4 Examination Window: June 2028",
+      focus: "Business Analytics, Human Resource Strategy & Taxation",
+      subjects: [
+        { code: "S4-BA", name: "Business Analytics & Predictive Modeling" },
+        { code: "S4-HRM", name: "Strategic Human Resource Management" },
+        { code: "S4-TAX", name: "Corporate & Indirect Taxation (GST)" },
+        { code: "S4-SFA", name: "Strategic Financial Statement Analysis" },
+        { code: "S4-BRM", name: "Business Research Methodology" }
+      ],
+      description: "Data-driven statistical inference, financial statement forensic auditing, corporate tax optimization, and formal research designs."
+    },
+    {
+      semNumber: 5,
+      yearName: "Third Year",
+      semTitle: "Semester 5",
+      code: "TY-BBA-S5",
+      period: "Jul 2028 – Dec 2028",
+      startDate: "2028-07-01",
+      endDate: "2028-12-31",
+      examStartDate: "2028-12-01",
+      examEndDate: "2028-12-24",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 5 Examination Window: December 2028",
+      focus: "Capital Markets, Securities Regulation & Strategic Policy",
+      subjects: [
+        { code: "S5-SFM", name: "Strategic Management & Corporate Policy" },
+        { code: "S5-SCM", name: "Securities & Capital Market Operations" },
+        { code: "S5-IB", name: "International Business & Trade Finance" },
+        { code: "S5-BI", name: "Banking Operations & Financial Services" }
+      ],
+      description: "Equity and fixed income market mechanics, SEBI regulatory compliance, foreign exchange hedging, and commercial banking operations."
+    },
+    {
+      semNumber: 6,
+      yearName: "Third Year",
+      semTitle: "Semester 6",
+      code: "TY-BBA-S6",
+      period: "Jan 2029 – Jun 2029",
+      startDate: "2029-01-01",
+      endDate: "2029-06-30",
+      examStartDate: "2029-05-20",
+      examEndDate: "2029-06-20",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 6 Examination Window: May/June 2029",
+      focus: "Portfolio Management, Venture Creation & Capstone",
+      subjects: [
+        { code: "S6-SAPM", name: "Security Analysis & Portfolio Management" },
+        { code: "S6-ENT", name: "Entrepreneurship & Venture Creation" },
+        { code: "S6-CG", name: "Corporate Governance & Board Accountability" },
+        { code: "S6-CAP", name: "Comprehensive Industry Capstone Project" }
+      ],
+      description: "Modern portfolio theory (Markowitz, CAPM), venture capital term sheets, fiduciary stewardship, and real-world industry capstone execution."
+    },
+    {
+      semNumber: 7,
+      yearName: "Fourth Year (Honours)",
+      semTitle: "Semester 7",
+      code: "4Y-BBA-S7",
+      period: "Jul 2029 – Dec 2029",
+      startDate: "2029-07-01",
+      endDate: "2029-12-31",
+      examStartDate: "2029-12-01",
+      examEndDate: "2029-12-22",
+      isConfirmed: false,
+      examNotice: "Projected GTU Semester 7 Examination Window: December 2029",
+      focus: "Quantitative Finance, Financial Engineering & Risk Modeling",
+      subjects: [
+        { code: "S7-QF", name: "Quantitative Finance & Algorithmic Trading" },
+        { code: "S7-EM", name: "Empirical Econometrics & Time Series Analysis" },
+        { code: "S7-FRM", name: "Financial Risk Modeling (Value at Risk & Stress Testing)" }
+      ],
+      description: "Honours-level research into financial market microstructure, algorithmic order routing, time-series forecasting, and extreme value theory."
+    },
+    {
+      semNumber: 8,
+      yearName: "Fourth Year (Honours)",
+      semTitle: "Semester 8",
+      code: "4Y-BBA-S8",
+      period: "Jan 2030 – Jun 2030",
+      startDate: "2030-01-01",
+      endDate: "2030-06-30",
+      examStartDate: "2030-05-15",
+      examEndDate: "2030-06-20",
+      isConfirmed: false,
+      examNotice: "Projected GTU Honours Thesis Defense Window: May/June 2030",
+      focus: "Honours Research Thesis & Institutional Residency",
+      subjects: [
+        { code: "S8-DIS", name: "Honours Research Dissertation & Viva Voce" },
+        { code: "S8-IND", name: "Institutional Financial Industry Practicum" },
+        { code: "S8-LD", name: "Executive Leadership & Boardroom Strategy" }
+      ],
+      description: "Formulation and public oral defense of original empirical finance research, executive-level financial leadership, and transition to postgraduate/alumnus standing."
+    }
+  ],
+  graduationMilestone: {
+    targetDate: "2030-06-30",
+    conferralTitle: "BBA Graduate (Honours) • Class of 2030",
+    conferralNotice: "Conferred by Gujarat Technological University (GTU), Ahmedabad"
+  }
+};
+
+const TECH_RADAR_DATA = {
+  matching_engine: {
+    title: "Sub-Millisecond Liquidity Matching Engine",
+    subtitle: "Authoritative Node.js Server Math & Dual-Buffer Execution",
+    badge: "CORE ENGINE",
+    description: "The engine runs deterministic financial accounting directly on Node.js without floating-point drift. It executes two-sided market orders, enforces 10 bps brokerage fees (fee = round(gross * 0.001 * 100) / 100), guards trader balances, and enforces directional circuit breakers (±20% thresholds) with counter-liquidity absorption.",
+    specs: [
+      { label: "Execution Latency", value: "< 0.8ms server-side" },
+      { label: "Order Debounce Guard", value: "200ms per-session rate limit" },
+      { label: "PRNG Generator", value: "Cryptographically-seeded private Mulberry32" },
+      { label: "Tie-Breaker Tiers", value: "5-Tier ranking (Net Worth > Cash > P&L > Trades > Speed)" }
+    ]
+  },
+  offline_lan: {
+    title: "Zero-CDN Venue LAN & WebSocket Mesh",
+    subtitle: "Pure Localhost / Local Area Network Resilience",
+    badge: "NETWORK MESH",
+    description: "Zero external <script>, <link>, Google Fonts, or CDN dependencies. The platform is architected to operate flawlessly on venue Wi-Fi routers or isolated LAN cables during intense multi-hundred participant campus events. State changes broadcast over binary-friendly JSON WebSockets with monotonic stateVersion packet filtering.",
+    specs: [
+      { label: "External Dependencies", value: "0 CDN calls • 100% Offline" },
+      { label: "Security Shield", value: "Client-side RAM purge & DevTools lockdown" },
+      { label: "Blackout Protocol", value: "Physical payload stripping for non-Host sockets" },
+      { label: "State Synchronization", value: "Monotonic stateVersion clock filtering" }
+    ]
+  },
+  tfcharts_dsp: {
+    title: "TFCharts v2 Classical Candlestick Engine",
+    subtitle: "Pure HTML5 Canvas Financial Visualization",
+    badge: "CHARTING",
+    description: "Engineered from scratch without Chart.js or external graphing libraries. Renders classical Moneysukh and Encyclopaedia Britannica candlestick charts with centered high/low wicks, solid rectangular up/down bodies, Doji horizontal crossbars, subtle gridlines, dynamic price axis scaling, and synchronized volume histogram sub-panes.",
+    specs: [
+      { label: "Rendering Architecture", value: "Pure HTML5 2D Canvas Context" },
+      { label: "Candle Types", value: "Centering wicks, solid bodies, Doji bars" },
+      { label: "Frame Rate", value: "Smooth 60 FPS requestAnimationFrame" },
+      { label: "Sub-Panes", value: "Integrated trade volume bar indicators" }
+    ]
+  },
+  audio_dsp: {
+    title: "Web Audio API Harmonic DSP Sound Synthesis",
+    subtitle: "Mathematical Frequency & Envelope Synthesis",
+    badge: "AUDIO DSP",
+    description: "Every trading acoustic cue—from opening and closing bells to circuit breaker sirens, 3-2-1 countdown pulses, and victory fanfares—is synthesized mathematically using browser oscillator nodes, biquad filters, and exponential gain ramps without requiring bulky MP3/WAV audio file downloads.",
+    specs: [
+      { label: "Audio Engine", value: "Web Audio API Oscillator & Gain Nodes" },
+      { label: "Synthesized Cues", value: "Opening Bell, Siren, Ticks, Fanfare" },
+      { label: "Asset Footprint", value: "0 KB external audio files" },
+      { label: "Latency", value: "Near-zero hardware audio trigger" }
+    ]
+  }
+};
+
+let currentViewedSemester = 1;
+let currentTechRadarCategory = 'matching_engine';
+let devSuratClockInterval = null;
+let devMonogramClickCount = 0;
+let devMonogramLastClickTime = 0;
+let devKeySequence = "";
+
+function calculateAcademicProgression(currentDate) {
+  const now = currentDate instanceof Date ? currentDate : new Date();
+  const stages = ACADEMIC_PROGRESSION_DATA.stages;
+  const sem1ExamDate = new Date("2027-01-01T00:00:00+05:30");
+  const diffMs = sem1ExamDate.getTime() - now.getTime();
+  const daysToSem1Exam = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  let activeStage = null;
+  let isGraduated = false;
+
+  for (let i = 0; i < stages.length; i++) {
+    const s = stages[i];
+    const start = new Date(s.startDate + "T00:00:00+05:30");
+    const examEnd = new Date(s.examEndDate + "T23:59:59+05:30");
+    if (now >= start && now <= examEnd) {
+      activeStage = s;
+      break;
+    }
+  }
+
+  // If before first semester officially started
+  if (!activeStage && now < new Date(stages[0].startDate + "T00:00:00+05:30")) {
+    activeStage = stages[0];
+  }
+
+  // If past final semester
+  const finalExamEnd = new Date(stages[stages.length - 1].examEndDate + "T23:59:59+05:30");
+  if (!activeStage && now > finalExamEnd) {
+    isGraduated = true;
+  }
+
+  let statusTitle = "";
+  let progressionYear = "";
+  let percentComplete = 0;
+  let statusBadgeText = "";
+  let statusBadgeClass = "badge-success";
+  let examCountdownText = "";
+
+  if (isGraduated) {
+    statusTitle = "BBA Completed / Graduate • Class of 2030";
+    progressionYear = "BBA Graduate (Honours)";
+    percentComplete = 100;
+    statusBadgeText = "DEGREE CONFERRED • GTU ALUMNUS";
+    statusBadgeClass = "badge-champagne";
+    examCountdownText = "Honours Degree Conferred • Gujarat Technological University";
+  } else if (activeStage) {
+    statusTitle = `BBA ${activeStage.yearName} • ${activeStage.semTitle}`;
+    progressionYear = activeStage.yearName;
+    percentComplete = Math.round((activeStage.semNumber / 8) * 100);
+
+    if (activeStage.isConfirmed) {
+      statusBadgeText = "CONFIRMED GTU SCHEDULE";
+      statusBadgeClass = "badge-success";
+    } else {
+      statusBadgeText = "PROJECTED • GTU CALENDAR";
+      statusBadgeClass = "badge-warning";
+    }
+
+    if (activeStage.semNumber === 1) {
+      if (daysToSem1Exam > 0) {
+        examCountdownText = `Sem 1 Final Exams: 1 Jan 2027 (${daysToSem1Exam} ${daysToSem1Exam === 1 ? 'day' : 'days'} remaining)`;
+      } else if (daysToSem1Exam >= -16) {
+        examCountdownText = "Semester 1 Final Examinations Currently In Progress";
+      } else {
+        examCountdownText = "Semester 1 Examinations Concluded";
+      }
+    } else {
+      examCountdownText = activeStage.examNotice;
+    }
+  }
+
+  const stageStates = stages.map(s => {
+    const sStart = new Date(s.startDate + "T00:00:00+05:30");
+    const sEnd = new Date(s.examEndDate + "T23:59:59+05:30");
+    let state = 'future';
+    if (isGraduated || now > sEnd) state = 'completed';
+    else if (now >= sStart && now <= sEnd) state = 'current';
+    return { ...s, state };
+  });
+
+  return {
+    now,
+    activeStage: activeStage || stages[0],
+    isGraduated,
+    statusTitle,
+    progressionYear,
+    percentComplete,
+    daysToSem1Exam,
+    statusBadgeText,
+    statusBadgeClass,
+    examCountdownText,
+    stageStates
+  };
+}
+
+function updateDeveloperSuratTime() {
+  const chip = document.getElementById('devSuratClockChip');
+  if (!chip) return;
+  try {
+    const now = new Date();
+    const options = { timeZone: 'Asia/Kolkata', hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' };
+    const timeStr = now.toLocaleTimeString('en-US', options);
+    const hour24 = parseInt(now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit' }), 10);
+    let greeting = 'Good Day';
+    if (hour24 >= 5 && hour24 < 12) greeting = 'Good Morning';
+    else if (hour24 >= 12 && hour24 < 17) greeting = 'Good Afternoon';
+    else if (hour24 >= 17 && hour24 < 22) greeting = 'Good Evening';
+    else greeting = 'Night Hours';
+
+    chip.innerHTML = `Surat, India • <strong>${timeStr} IST</strong> (${greeting})`;
+  } catch (e) {
+    chip.innerText = "Surat, Gujarat, India • IST";
+  }
+}
+
+function renderDeveloperInfoModal(selectedSemNumber) {
+  const prog = calculateAcademicProgression();
+  if (selectedSemNumber) {
+    currentViewedSemester = selectedSemNumber;
+  } else if (!currentViewedSemester || currentViewedSemester === 1) {
+    currentViewedSemester = prog.activeStage.semNumber;
+  }
+
+  // Update Top Academic Card
+  const titleEl = document.getElementById('devDynamicYearTitle');
+  if (titleEl) titleEl.textContent = prog.statusTitle;
+
+  const badgeEl = document.getElementById('devDynamicProgressionBadge');
+  if (badgeEl) {
+    badgeEl.textContent = prog.statusBadgeText;
+    badgeEl.className = 'badge ' + prog.statusBadgeClass;
+  }
+
+  const examPillEl = document.getElementById('devExamCountdownPill');
+  if (examPillEl) examPillEl.textContent = prog.examCountdownText;
+
+  const barEl = document.getElementById('devDegreeProgressBar');
+  if (barEl) barEl.style.width = `${prog.percentComplete}%`;
+
+  const labelEl = document.getElementById('devDegreeProgressLabel');
+  if (labelEl) {
+    labelEl.textContent = prog.isGraduated 
+      ? '8 of 8 Semesters Completed (100% Honours Degree Conferred)'
+      : `${prog.activeStage.semNumber} of 8 Semesters Completed • ${prog.percentComplete}% Degree Progress`;
+  }
+
+  // Render Timeline Nav Pills
+  const navPillsEl = document.getElementById('devTimelineNavPills');
+  if (navPillsEl) {
+    let pillsHtml = '';
+    prog.stageStates.forEach(s => {
+      const isSelected = s.semNumber === currentViewedSemester;
+      const isCurrentActive = s.state === 'current';
+      let stateClass = 'pill-future';
+      let icon = '';
+      if (s.state === 'completed') {
+        stateClass = 'pill-completed';
+        icon = '✓ ';
+      } else if (s.state === 'current') {
+        stateClass = 'pill-current';
+        icon = '● ';
+      }
+      const selectedClass = isSelected ? ' pill-selected' : '';
+      pillsHtml += `
+        <button type="button" 
+          onclick="selectAcademicSemester(${s.semNumber})" 
+          class="dev-sem-pill ${stateClass}${selectedClass}" 
+          title="${s.semTitle} (${s.yearName})">
+          <span class="pill-dot">${icon}</span>
+          <span class="pill-title">Sem ${s.semNumber}</span>
+          ${isCurrentActive ? '<span class="pill-active-tag">Active</span>' : ''}
+        </button>
+      `;
+    });
+
+    const gradSelected = currentViewedSemester === 9;
+    const gradClass = prog.isGraduated ? 'pill-completed' : 'pill-future';
+    pillsHtml += `
+      <button type="button" 
+        onclick="selectAcademicSemester(9)" 
+        class="dev-sem-pill dev-grad-pill ${gradClass}${gradSelected ? ' pill-selected' : ''}" 
+        title="BBA Honours Graduation">
+        <span class="pill-dot">🎓</span>
+        <span class="pill-title">Graduation</span>
+      </button>
+    `;
+    navPillsEl.innerHTML = pillsHtml;
+  }
+
+  renderSemesterDetailBox(currentViewedSemester, prog);
+  renderTechRadarCategory(currentTechRadarCategory);
+}
+
+function renderSemesterDetailBox(semNum, prog) {
+  const boxEl = document.getElementById('devSemesterDetailBox');
+  if (!boxEl) return;
+
+  if (semNum === 9) {
+    boxEl.innerHTML = `
+      <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+        <div>
+          <span class="badge badge-champagne" style="font-family: var(--font-mono); font-size: 10px; font-weight: 800;">MILESTONE CONFERRAL</span>
+          <h4 style="margin: 4px 0 2px; font-family: var(--font-serif); font-size: 16px; color: var(--text-forest); font-weight: 800;">
+            ${ACADEMIC_PROGRESSION_DATA.graduationMilestone.conferralTitle}
+          </h4>
+          <div style="font-size: 11.5px; color: var(--text-muted);">
+            Target Completion: June 2030 • Conferred by Gujarat Technological University (GTU)
+          </div>
+        </div>
+        <div class="badge" style="background: rgba(212, 175, 55, 0.15); color: #B48B26; font-size: 11px; font-weight: 800;">
+          Class of 2030
+        </div>
+      </div>
+      <p style="font-size: 12.5px; color: var(--text-charcoal); line-height: 1.5; margin: 8px 0 10px;">
+        Completion of the 4-year undergraduate BBA Honours degree under NEP 2020 and GTU academic framework. Marks the official transition from undergraduate student to GTU Alumnus and professional financial software architect.
+      </p>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--champagne-accent); font-weight: 700; padding: 8px 12px; background: rgba(212, 175, 55, 0.08); border-radius: 4px; border: 1px solid rgba(212, 175, 55, 0.2);">
+        🏛️ Degree Awarded: Bachelor of Business Administration (Honours) • SSASIT (GTU Code: 076)
+      </div>
+    `;
+    return;
+  }
+
+  const stage = ACADEMIC_PROGRESSION_DATA.stages.find(s => s.semNumber === semNum) || ACADEMIC_PROGRESSION_DATA.stages[0];
+  const isCurrent = prog && prog.activeStage && prog.activeStage.semNumber === stage.semNumber;
+  const reliabilityBadge = stage.isConfirmed
+    ? `<span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; font-weight: 800; font-size: 10px;">CONFIRMED SCHEDULE</span>`
+    : `<span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #D97706; font-weight: 800; font-size: 10px;">PROJECTED • GTU CALENDAR</span>`;
+
+  const subjectsHtml = stage.subjects.map(sub => `
+    <div class="dev-subject-tag">
+      <span class="sub-code">${sub.code}</span>
+      <span class="sub-name">${sub.name}</span>
+    </div>
+  `).join('');
+
+  boxEl.innerHTML = `
+    <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+          <span style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); letter-spacing: 0.08em;">
+            ${stage.yearName} • ${stage.code}
+          </span>
+          ${isCurrent ? '<span class="badge badge-success" style="font-size: 9.5px; padding: 1px 6px;">CURRENT STAGE</span>' : ''}
+        </div>
+        <h4 style="margin: 0; font-family: var(--font-serif); font-size: 16px; color: var(--text-forest); font-weight: 800;">
+          ${stage.semTitle}: ${stage.focus}
+        </h4>
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+          Academic Period: <strong>${stage.period}</strong>
+        </div>
+      </div>
+      <div>
+        ${reliabilityBadge}
+      </div>
+    </div>
+    
+    <p style="font-size: 12px; color: var(--text-charcoal); line-height: 1.5; margin: 6px 0 10px;">
+      ${stage.description}
+    </p>
+
+    <div style="margin-bottom: 8px;">
+      <div style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px;">
+        Core Curriculum & Course Modules (${stage.subjects.length} Subjects)
+      </div>
+      <div class="dev-subjects-grid">
+        ${subjectsHtml}
+      </div>
+    </div>
+
+    <div style="font-family: var(--font-mono); font-size: 11px; color: var(--champagne-accent); font-weight: 600; padding: 6px 10px; background: rgba(30, 41, 59, 0.04); border-radius: 4px; border-left: 3px solid var(--champagne-accent); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+      <span>📅 ${stage.examNotice}</span>
+      <span style="font-size: 10px; color: var(--text-muted);">${stage.isConfirmed ? 'Verified GTU Timetable' : 'Tentative GTU Semester Window'}</span>
+    </div>
+  `;
+}
+
+function selectAcademicSemester(semNumber) {
+  currentViewedSemester = semNumber;
+  renderDeveloperInfoModal(semNumber);
+  playInstitutionalSound('tab_switch');
+}
+window.selectAcademicSemester = selectAcademicSemester;
+
+function selectTechRadarCategory(catKey) {
+  if (TECH_RADAR_DATA[catKey]) {
+    currentTechRadarCategory = catKey;
+    renderTechRadarCategory(catKey);
+    playInstitutionalSound('tab_switch');
+  }
+}
+window.selectTechRadarCategory = selectTechRadarCategory;
+
+function renderTechRadarCategory(catKey) {
+  const detailEl = document.getElementById('devTechRadarDetail');
+  if (!detailEl) return;
+  const cat = TECH_RADAR_DATA[catKey] || TECH_RADAR_DATA.matching_engine;
+
+  document.querySelectorAll('.dev-tech-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-cat') === catKey);
+  });
+
+  const specsHtml = cat.specs.map(sp => `
+    <div class="dev-spec-row">
+      <span class="spec-label">${sp.label}:</span>
+      <span class="spec-value">${sp.value}</span>
+    </div>
+  `).join('');
+
+  detailEl.innerHTML = `
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px;">
+      <div>
+        <span class="badge badge-champagne" style="font-family: var(--font-mono); font-size: 9.5px; font-weight: 800;">${cat.badge}</span>
+        <h4 style="margin: 3px 0 2px; font-family: var(--font-serif); font-size: 15px; color: var(--text-forest); font-weight: 800;">
+          ${cat.title}
+        </h4>
+        <div style="font-size: 11px; color: var(--champagne-accent); font-weight: 600;">
+          ${cat.subtitle}
+        </div>
+      </div>
+    </div>
+    <p style="font-size: 12px; color: var(--text-charcoal); line-height: 1.5; margin: 6px 0 8px;">
+      ${cat.description}
+    </p>
+    <div class="dev-specs-grid">
+      ${specsHtml}
+    </div>
+  `;
+}
+
+function playDeveloperSecretChime() {
+  try {
+    const ctx = typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.50];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.07);
+      gain.gain.setValueAtTime(0, ctx.currentTime + idx * 0.07);
+      gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + idx * 0.07 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.07 + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.07);
+      osc.stop(ctx.currentTime + idx * 0.07 + 0.95);
+    });
+  } catch (e) {}
+}
+
+function handleDeveloperMonogramClick() {
+  const now = Date.now();
+  if (now - devMonogramLastClickTime < 3000) {
+    devMonogramClickCount++;
+  } else {
+    devMonogramClickCount = 1;
+  }
+  devMonogramLastClickTime = now;
+
+  try {
+    const ctx = typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null;
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440 + devMonogramClickCount * 110, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    }
+  } catch (e) {}
+
+  if (devMonogramClickCount >= 5) {
+    devMonogramClickCount = 0;
+    unlockArchitectHUD("Secret Monogram Code (5 Clicks)");
+  }
+}
+window.handleDeveloperMonogramClick = handleDeveloperMonogramClick;
+
+function unlockArchitectHUD(triggerSource) {
+  playDeveloperSecretChime();
+  const drawer = document.getElementById('devSecretArchitectDrawer');
+  if (drawer) {
+    drawer.classList.remove('hidden');
+    drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  const statusEl = document.getElementById('devSecretUnlockStatus');
+  if (statusEl) {
+    const mem = window.performance && window.performance.memory
+      ? `${Math.round(window.performance.memory.usedJSHeapSize / (1024 * 1024))} MB Heap`
+      : 'Active JS Runtime';
+    const domCount = document.getElementsByTagName('*').length;
+    statusEl.innerHTML = `
+      <div style="font-family: var(--font-mono); font-size: 11px; color: #10B981; font-weight: 800; margin-bottom: 4px;">
+        ⚡ ARCHITECT DIAGNOSTIC HUD UNLOCKED VIA ${triggerSource || 'SECRET CHEAT CODE'}
+      </div>
+      <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: #CBD5E1; font-family: var(--font-mono);">
+        <span>DOM Elements: <strong>${domCount}</strong></span>
+        <span>Memory: <strong>${mem}</strong></span>
+        <span>WebSocket: <strong>${ws && ws.readyState === 1 ? 'CONNECTED' : 'STANDALONE'}</strong></span>
+        <span>Protocol: <strong>TheTradingFloor v4.1</strong></span>
+      </div>
+    `;
+  }
+}
+window.unlockArchitectHUD = unlockArchitectHUD;
+
+function initDeveloperKeyboardEasterEgg() {
+  document.addEventListener('keydown', (e) => {
+    const modal = document.getElementById('developerInfoModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    
+    if (e.key && e.key.length === 1) {
+      devKeySequence = (devKeySequence + e.key.toLowerCase()).slice(-5);
+      if (devKeySequence.endsWith('ved') || devKeySequence.endsWith('nerd')) {
+        devKeySequence = "";
+        unlockArchitectHUD("Keyboard Sequence ('ved')");
+      }
+    }
+  });
+}
+
 function openDeveloperInfoModal() {
   const el = document.getElementById('developerInfoModal');
   if (el) el.classList.remove('hidden');
   syncBodyModalScrollLock();
   playInstitutionalSound('modal_open');
+  renderDeveloperInfoModal();
+  updateDeveloperSuratTime();
+  if (!devSuratClockInterval) {
+    devSuratClockInterval = setInterval(updateDeveloperSuratTime, 1000);
+  }
 }
 
 function closeDeveloperInfoModal() {
@@ -1717,10 +2401,17 @@ function closeDeveloperInfoModal() {
   if (el) el.classList.add('hidden');
   syncBodyModalScrollLock();
   playInstitutionalSound('modal_close');
+  if (devSuratClockInterval) {
+    clearInterval(devSuratClockInterval);
+    devSuratClockInterval = null;
+  }
 }
 
 window.openDeveloperInfoModal = openDeveloperInfoModal;
 window.closeDeveloperInfoModal = closeDeveloperInfoModal;
+window.calculateAcademicProgression = calculateAcademicProgression;
+initDeveloperKeyboardEasterEgg();
+
 
 let reconnectTimerHandle = null;
 
