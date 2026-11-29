@@ -6425,21 +6425,11 @@ function printStartupBanner() {
   const firstPass = USERS[firstTeam]?.password || 'trade100';
   const lastPass = USERS[lastTeam]?.password || `trade${teamCount}00`;
 
-  let statusLabel = '🛠️  SETUP IN PROGRESS (Awaiting Host Lock)';
-  if (gameState.status === 'STANDBY') statusLabel = '⏸️  STANDBY (Configuration Locked — Ready to Launch)';
-  else if (gameState.status === 'LIVE') statusLabel = '🟢  LIVE MARKET FLOOR ACTIVE';
-  else if (gameState.status === 'MARKET_PAUSED' || gameState.status === 'PAUSED') statusLabel = '⏸️  MARKET PAUSED BY HOST';
-  else if (gameState.status === 'DAY_COMPLETED') statusLabel = `🏁  DAY ${gameState.currentDay} CONCLUDED`;
-  else if (gameState.status === 'CHAMPIONSHIP_CONCLUDED') statusLabel = '🏆  CHAMPIONSHIP CONCLUDED';
-
-  const recoveryLabel = wasRestoredFromCrash ? '💾 Crash Recovery Checkpoint Restored' : '✨ Clean Fresh Session';
-  const formattedCash = Number(gameState.startingCash || 500000).toLocaleString('en-IN');
-  const dayMins = Math.round((gameState.dayDurationSeconds || 1800) / 60);
-
   const c = {
     reset: '\x1b[0m',
     bold: '\x1b[1m',
     dim: '\x1b[2m',
+    underline: '\x1b[4m',
     cyan: '\x1b[36m',
     brightCyan: '\x1b[96m',
     green: '\x1b[32m',
@@ -6451,45 +6441,63 @@ function printStartupBanner() {
     gray: '\x1b[90m'
   };
 
-  const lineW = 76;
-  const w = 72;
+  let statusBadge = 'SETUP';
+  let statusColor = c.yellow;
+  if (gameState.status === 'STANDBY') { statusBadge = 'STANDBY'; statusColor = c.brightCyan; }
+  else if (gameState.status === 'LIVE') { statusBadge = 'LIVE'; statusColor = c.brightGreen; }
+  else if (gameState.status === 'MARKET_PAUSED' || gameState.status === 'PAUSED') { statusBadge = 'PAUSED'; statusColor = c.yellow; }
+  else if (gameState.status === 'DAY_COMPLETED') { statusBadge = `DAY ${gameState.currentDay} DONE`; statusColor = c.brightCyan; }
+  else if (gameState.status === 'CHAMPIONSHIP_CONCLUDED') { statusBadge = 'CONCLUDED'; statusColor = c.brightYellow; }
+
+  const recoveryTag = wasRestoredFromCrash ? 'Checkpoint' : 'Fresh';
+  const formattedCash = Number(gameState.startingCash || 500000).toLocaleString('en-IN');
+  const dayMins = Math.round((gameState.dayDurationSeconds || 1800) / 60);
+
+  const w = 76;
   const top = '╭' + '─'.repeat(w) + '╮';
+  const mid = '├' + '─'.repeat(w) + '┤';
   const bot = '╰' + '─'.repeat(w) + '╯';
-  const div = '─'.repeat(w);
-  const sectorCount = new Set(companies.filter((comp) => comp.isEnabled !== false).map((comp) => comp.sector).filter(Boolean)).size;
-  const tickSec = ((gameState.tickIntervalMs || 1500) / 1000).toFixed(1).replace(/\.0$/, '');
+  const feePct = ((gameState.transactionFeeBps || 0) / 100).toFixed(2).replace(/\.00$/, '');
+  const traderUrl = lanIps.length > 0 ? `http://${primaryLan}:${PORT}/` : `http://localhost:${PORT}/`;
+  const shortLastTeam = String(lastTeam).replace(/^team/i, '');
+  const shortLastPass = String(lastPass).replace(/^trade/i, '');
+  const traderCred = `${firstTeam}..${shortLastTeam} / ${firstPass}..${shortLastPass}`;
+
+  const row = (plainLeft, coloredLeft) => {
+    const pad = Math.max(0, w - 2 - plainLeft.length);
+    return `  ${c.gray}│${c.reset} ${coloredLeft}${' '.repeat(pad)} ${c.gray}│${c.reset}`;
+  };
+
+  const linkRow = (label, url, urlColor, cred) => {
+    const l = label.padEnd(9);
+    const u = url.padEnd(37);
+    const plain = `${l} ${u} ${cred}`;
+    const colored = `${c.bold}${c.white}${l}${c.reset} ${urlColor}${c.underline}${url}${c.reset}${' '.repeat(Math.max(1, 38 - url.length))}${c.dim}${cred}${c.reset}`;
+    return row(plain, colored);
+  };
+
+  const statusText = `● ${statusBadge} • ${recoveryTag}`;
+  const titlePad = Math.max(1, w - 2 - 17 - statusText.length);
+  const titlePlain = `THE TRADING FLOOR${' '.repeat(titlePad)}${statusText}`;
+  const titleColored = `${c.bold}${c.brightWhite}THE TRADING FLOOR${c.reset}${' '.repeat(titlePad)}${statusColor}● ${statusBadge}${c.reset} ${c.dim}• ${recoveryTag}${c.reset}`;
+
+  const specsPlain = `${gameState.totalDays || 3}D × ${dayMins}m  •  ₹${formattedCash}  •  ${activeCount}/${totalCount} Stocks  •  ±${gameState.circuitBreakerPercent || 20}% CB  •  ${feePct}% Fee`;
+  const specsColored = `${c.brightWhite}${gameState.totalDays || 3}D × ${dayMins}m${c.reset} ${c.dim}•${c.reset} ${c.brightGreen}₹${formattedCash}${c.reset} ${c.dim}•${c.reset} ${c.cyan}${activeCount}/${totalCount} Stocks${c.reset} ${c.dim}•${c.reset} ±${gameState.circuitBreakerPercent || 20}% CB ${c.dim}•${c.reset} ${feePct}% Fee`;
 
   console.log('');
-  console.log(`  ${c.brightCyan}${top}${c.reset}`);
-  console.log(`  ${c.brightCyan}│${c.reset} ${c.bold}${c.brightWhite}THE TRADING FLOOR CHAMPIONSHIP${c.reset} ${c.gray}• Zero-CDN Campus LAN Engine${c.reset}${' '.repeat(Math.max(0, w - 59))}${c.brightCyan}│${c.reset}`);
-  console.log(`  ${c.brightCyan}${bot}${c.reset}`);
-
-  console.log(`  ${c.bold}${c.brightCyan}LINKS (Ctrl+Click to Open)${c.reset}`);
-  console.log(`  ${c.gray}${div}${c.reset}`);
-  console.log(`  ${c.bold}${c.brightCyan}HOST      ${c.reset} http://localhost:${PORT}/?role=host      ${c.dim}(Master Control)${c.reset}`);
-  if (lanIps.length > 0) {
-    console.log(`  ${c.bold}${c.brightGreen}TRADERS   ${c.reset} ${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset}               ${c.dim}(Share on Wi-Fi)${c.reset}`);
-  } else {
-    console.log(`  ${c.bold}${c.brightGreen}TRADERS   ${c.reset} ${c.brightGreen}http://localhost:${PORT}/${c.reset}                ${c.dim}(Local Terminal)${c.reset}`);
-  }
-  console.log(`  ${c.bold}${c.cyan}PROJECTOR ${c.reset} http://localhost:${PORT}/?role=projector ${c.dim}(Stage HDMI)${c.reset}`);
-  console.log(`  ${c.bold}${c.cyan}SOUND PA  ${c.reset} http://localhost:${PORT}/?role=sound     ${c.dim}(Hall Audio)${c.reset}`);
-  console.log(`  ${c.bold}${c.cyan}WINNER    ${c.reset} http://localhost:${PORT}/?role=winner    ${c.dim}(Podium Stage)${c.reset}`);
-
+  console.log(`  ${c.gray}${top}${c.reset}`);
+  console.log(row(titlePlain, titleColored));
+  console.log(`  ${c.gray}${mid}${c.reset}`);
+  console.log(linkRow('Host', `http://localhost:${PORT}/?role=host`, c.brightCyan, `host / ${BOOT_PINS.host}`));
+  console.log(linkRow('Traders', traderUrl, c.brightGreen, traderCred));
+  console.log(linkRow('Projector', `http://localhost:${PORT}/?role=projector`, c.cyan, `projector / ${BOOT_PINS.projector}`));
+  console.log(linkRow('Sound PA', `http://localhost:${PORT}/?role=sound`, c.cyan, `sound / ${BOOT_PINS.sound}`));
+  console.log(linkRow('Winner', `http://localhost:${PORT}/?role=winner`, c.cyan, `winner / ${BOOT_PINS.winner}`));
+  console.log(`  ${c.gray}${mid}${c.reset}`);
+  console.log(row(specsPlain, specsColored));
+  console.log(`  ${c.gray}${bot}${c.reset}`);
+  console.log(`  ${c.brightGreen}▸${c.reset} ${c.bold}LIVE STREAM${c.reset} ${c.dim}(Ctrl+C to save & exit)${c.reset}`);
   console.log('');
-  console.log(`  ${c.bold}${c.brightYellow}STATUS & SPECS${c.reset}`);
-  console.log(`  ${c.gray}${div}${c.reset}`);
-  console.log(`  ${c.yellow}${statusLabel}${c.reset} ${c.dim}|${c.reset} ${c.green}${recoveryLabel}${c.reset}`);
-  console.log(`  ${c.dim}Plan:${c.reset} ${pluralize(gameState.totalDays || 3, 'Day')} × ${dayMins}m  ${c.dim}|${c.reset}  ${c.dim}Cash:${c.reset} ₹${formattedCash}  ${c.dim}|${c.reset}  ${c.dim}Stocks:${c.reset} ${activeCount}/${totalCount} (${sectorCount} Sectors)`);
-  console.log(`  ${c.dim}Rules:${c.reset} ±${gameState.circuitBreakerPercent || 20}% Circuit  ${c.dim}|${c.reset}  ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee  ${c.dim}|${c.reset}  ${tickSec}s Ticks`);
-
-  console.log('');
-  console.log(`  ${c.bold}${c.brightWhite}LOGINS${c.reset} ${c.dim}(Host: ${c.reset}${c.cyan}host/${BOOT_PINS.host}${c.reset}${c.dim} | Proj: ${c.reset}${c.cyan}projector/${BOOT_PINS.projector}${c.reset}${c.dim} | Sound: ${c.reset}${c.cyan}sound/${BOOT_PINS.sound}${c.reset}${c.dim} | Win: ${c.reset}${c.cyan}winner/${BOOT_PINS.winner}${c.reset}${c.dim})${c.reset}`);
-  console.log(`  ${c.green}Traders:${c.reset} ${firstTeam}..${lastTeam}  ${c.dim}Pass:${c.reset} ${firstPass}..${lastPass} ${c.dim}(${teamCount} Desks)${c.reset}`);
-
-  console.log('');
-  console.log(`  ${c.bold}${c.brightGreen}LIVE EXCHANGE STREAM${c.reset} ${c.dim}(Ctrl+C to save & exit)${c.reset}`);
-  console.log(`  ${c.gray}${div}${c.reset}`);
 }
 
 server.listen(PORT, '0.0.0.0', () => {
