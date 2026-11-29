@@ -10,7 +10,7 @@
 [![Architecture](https://img.shields.io/badge/Network-Zero--CDN%20Offline%20LAN-165B33?style=for-the-badge)](docs/ARCHITECTURE.md)
 [![Tests](https://img.shields.io/badge/Tests-209%2F209%20Passing-2563EB?style=for-the-badge&logo=checkmarx&logoColor=white)](docs/TEST_PLAN.md)
 [![DOM IDs](https://img.shields.io/badge/DOM%20IDs-821%20Unique%20(0%20Dupes)-7C3AED?style=for-the-badge)](public/index.html)
-[![Affiliation](https://img.shields.io/badge/Affiliation-SSASIT%20%E2%80%A2%20GTU%20(Code%20076)-DC2626?style=for-the-badge)](https://www.ssasit.ac.in)
+[![Affiliation](https://img.shields.io/badge/Affiliation-GTU%20%E2%80%A2%20GTU%20(Code%20076)-DC2626?style=for-the-badge)](https://www.GTU.ac.in)
 [![License](https://img.shields.io/badge/License-MIT-475569?style=for-the-badge)](LICENSE)
 
 <br/>
@@ -318,7 +318,7 @@ TheTradingFLoor/
 * **System Architect & Lead Developer**: **Ved Maheshbhai Mangukiya**
 * **Academic Program**: Bachelor of Business Administration (BBA Hons.) — 1st Year (FY BBA, 2026–2030)
 * **Role**: Class Coordinator for First-Year BBA (FY BBA)
-* **Institution**: Shri Swami Atmanand Saraswati Institute of Technology (SSASIT), Surat (GTU Code: 076)
+* **Institution**: Gujarat Technological University (GTU), Surat (GTU Code: 076)
 * **Affiliation**: Gujarat Technological University (GTU), Ahmedabad (NAAC A+ Accredited)
 * **Philosophy**: *"Built by a study geek nerd — ultra-clean, aesthetic, zero duplicates, and mathematically uncompromised."*
 

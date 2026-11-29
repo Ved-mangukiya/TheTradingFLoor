@@ -1727,7 +1727,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 const ACADEMIC_PROGRESSION_DATA = {
   degree: "Bachelor of Business Administration (BBA Hons.)",
-  institution: "Shri Swami Atmanand Saraswati Institute of Technology (SSASIT), Surat",
+  institution: "Gujarat Technological University (GTU), Surat",
   university: "Gujarat Technological University (GTU), Ahmedabad",
   curriculumFramework: "National Education Policy (NEP) 2020 / GTU Academic Regulations (4-Year Honours)",
   totalSemesters: 8,
@@ -2187,7 +2187,7 @@ function renderSemesterDetailBox(semNum, prog) {
         Completion of the 4-year undergraduate BBA Honours degree under NEP 2020 and GTU academic framework. Marks the official transition from undergraduate student to GTU Alumnus and professional financial software architect.
       </p>
       <div style="font-family: var(--font-mono); font-size: 12px; color: var(--text-forest); font-weight: 800; padding: 10px 14px; background: rgba(212, 175, 55, 0.12); border-radius: 6px; border: 1.5px solid rgba(212, 175, 55, 0.35);">
-        🏛️ Degree Awarded: Bachelor of Business Administration (Honours) • SSASIT (GTU Code: 076)
+        🏛️ Degree Awarded: Bachelor of Business Administration (Honours) • GTU (GTU Code: 076)
       </div>
     `;
     return;
@@ -6438,7 +6438,7 @@ function renderProjectorHeroCountdown(state, remSec) {
   const circuitEl = document.getElementById('projHeroCircuitDisplay');
 
   if (titleEl) titleEl.textContent = gameState.title || 'The Trading Floor Championship';
-  if (instEl) instEl.textContent = gameState.institution || 'Gujarat Technological University • SSASIT';
+  if (instEl) instEl.textContent = gameState.institution || 'Gujarat Technological University • GTU';
   if (sessionPill) sessionPill.textContent = `DAY ${gameState.currentDay || 1} PRE-MARKET`;
 
   if (desksEl) {
@@ -10807,35 +10807,6 @@ function renderSetupSections(state) {
       const durationMins = Math.round((gs.dayDurationSeconds || 1800) / 60);
       const totalDays = gs.totalDays || 3;
       if (summaryContainer) {
-        summaryContainer.innerHTML = `
-          <div class="cream-panel" style="padding: 16px 20px; border-left: 4px solid var(--champagne-accent, #B88728); background: #FAF9F6; border-radius: 12px; box-shadow: 0 2px 8px rgba(10, 18, 30, 0.04); margin-bottom: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-              <div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <strong style="color: var(--text-forest); font-size: 14px;">⏱️ Locked Championship Schedule: ${durationMins} Minutes per Day (${(gs.dayDurationSeconds || 1800).toLocaleString()}s)</strong>
-                  <span class="badge badge-active" style="font-size: 10.5px; font-weight: 800;">🔒 Event Schedule Locked</span>
-                </div>
-                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;">
-                  ${newsEvents.length} authoritative scheduled stories across ${totalDays} days &bull; Min separation: 60s
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      const eventsByDay = {};
-      for (let d = 1; d <= totalDays; d++) {
-        eventsByDay[d] = [];
-      }
-      newsEvents.forEach(ev => {
-        const d = ev.day || 1;
-        if (!eventsByDay[d]) eventsByDay[d] = [];
-        eventsByDay[d].push(ev);
-      });
-
-      let daysHtml = '';
-      for (let d = 1; d <= totalDays; d++) {
         const dayEvs = eventsByDay[d] || [];
         const dayCards = dayEvs.map(ev => {
           const impacts = ev.impacts || {};
