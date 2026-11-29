@@ -6452,77 +6452,44 @@ function printStartupBanner() {
   };
 
   const lineW = 76;
-  const borderTop    = '╭' + '─'.repeat(lineW) + '╮';
-  const borderBottom = '╰' + '─'.repeat(lineW) + '╯';
-  const divider      = '─'.repeat(lineW);
-
-  console.log('');
-  console.log(`  ${c.brightCyan}${borderTop}${c.reset}`);
-  console.log(`  ${c.brightCyan}│${c.reset}  ${c.bold}${c.brightWhite}🏛️   THE TRADING FLOOR CHAMPIONSHIP — LIVE EVENT HOSTING ENGINE${c.reset}${' '.repeat(Math.max(0, lineW - 65))}${c.brightCyan}│${c.reset}`);
-  console.log(`  ${c.brightCyan}│${c.reset}      ${c.gray}Institutional Stock Exchange Platform • Zero-CDN Campus LAN Edition${c.reset}${' '.repeat(Math.max(0, lineW - 73))}${c.brightCyan}│${c.reset}`);
-  console.log(`  ${c.brightCyan}${borderBottom}${c.reset}`);
-  console.log('');
-
-  console.log(`  ${c.bold}${c.brightCyan}🌐  ARENA ACCESS & CONNECTION PORTAL${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.bold}• 👑 HOST MASTER DESK (This PC) :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=host${c.reset}`);
-  console.log(`    ${c.gray}└─ Organizer Cockpit: Setup Wizard, Market Universe, Shocks & Controls${c.reset}`);
-  
-  if (lanIps.length > 0) {
-    console.log(`  ${c.bold}• 💻 STUDENT TRADER ARENA (LAN) :${c.reset}  ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset}`);
-    console.log(`    ${c.gray}└─ Share this link with student traders on venue Wi-Fi / Hotspot${c.reset}`);
-    if (lanIps.length > 1) {
-      lanIps.slice(1).forEach((net) => {
-        console.log(`  ${c.dim}• 💻 Secondary LAN (${net.name})  :${c.reset}  ${c.cyan}http://${net.address}:${PORT}/${c.reset}`);
-      });
-    }
-  } else {
-    console.log(`  ${c.bold}• 💻 LOCAL TRADING TERMINAL     :${c.reset}  ${c.brightGreen}http://localhost:${PORT}/${c.reset}`);
-    console.log(`    ${c.gray}└─ Connect this laptop to Wi-Fi/Hotspot to enable multi-device LAN trading${c.reset}`);
-  }
-
-  console.log(`  ${c.bold}• 📊 MAIN STAGE PROJECTOR (HDMI):${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=projector${c.reset}`);
-  console.log(`    ${c.gray}└─ Stage screen: High-contrast Stock Board, Breaking News & Scene Rotation${c.reset}`);
-  console.log(`  ${c.bold}• 🔊 VENUE PA SOUND CONSOLE     :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=sound${c.reset}`);
-  console.log(`    ${c.gray}└─ Venue PA Audio: Opening bell, trade execution chimes, alert sirens${c.reset}`);
-  console.log(`  ${c.bold}• 🏆 CEREMONIAL WINNER STAGE    :${c.reset}  ${c.brightCyan}http://localhost:${PORT}/?role=winner${c.reset}`);
-  console.log(`    ${c.gray}└─ Grand Finale: 6-stage ceremonial podium reveal & prize presentation${c.reset}`);
-  console.log('');
-
-  console.log(`  ${c.bold}${c.brightYellow}📊  TOURNAMENT SPECIFICATIONS & LIVE STATUS${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
+  const w = 72;
+  const top = '╭' + '─'.repeat(w) + '╮';
+  const bot = '╰' + '─'.repeat(w) + '╯';
+  const div = '─'.repeat(w);
   const sectorCount = new Set(companies.filter((comp) => comp.isEnabled !== false).map((comp) => comp.sector).filter(Boolean)).size;
   const tickSec = ((gameState.tickIntervalMs || 1500) / 1000).toFixed(1).replace(/\.0$/, '');
-  console.log(`  ${c.dim}• Event Title    :${c.reset}  ${c.bold}${gameState.title || 'The Trading Floor Championship'}${c.reset}`);
-  console.log(`  ${c.dim}• Tournament Plan:${c.reset}  ${pluralize(gameState.totalDays || 3, 'Day')} • ${dayMins}m per Day (${gameState.dayDurationSeconds || 1800}s) • ₹${formattedCash} Starting Cash`);
-  console.log(`  ${c.dim}• Equities List  :${c.reset}  ${activeCount} Active Listed Equities (${totalCount} in Universe) across ${pluralize(sectorCount, 'Sector')}`);
-  console.log(`  ${c.dim}• Floor Controls :${c.reset}  ±${gameState.circuitBreakerPercent || 20}% Dynamic Circuit Breakers • ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee • ${tickSec}s High-Frequency Ticks`);
-  console.log(`  ${c.dim}• Floor Status   :${c.reset}  ${c.yellow}${statusLabel}${c.reset} ${c.dim}•${c.reset} ${c.green}${recoveryLabel}${c.reset}`);
-  console.log('');
 
-  console.log(`  ${c.bold}${c.brightWhite}🔑  REGISTERED CREDENTIALS CHEAT-SHEET${useSecurePins ? ' (EPHEMERAL SECURE PINS)' : ''}${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.bold}Role                 Username         Password         Target Screen${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.cyan}Host Master Control${c.reset}  host             ${String(BOOT_PINS.host).padEnd(16)} Organizer Laptop Desk`);
-  console.log(`  ${c.cyan}Auditorium Projector${c.reset} projector        ${String(BOOT_PINS.projector).padEnd(16)} Main Stage Projector / HDMI`);
-  console.log(`  ${c.cyan}Venue Audio Console${c.reset}  sound            ${String(BOOT_PINS.sound).padEnd(16)} Hall Sound System PA Laptop`);
-  console.log(`  ${c.cyan}Winner Podium Stage${c.reset}  winner           ${String(BOOT_PINS.winner).padEnd(16)} Ceremony Podium Display`);
-  console.log(`  ${c.green}Student Trader Desks${c.reset} ${firstTeam}..${lastTeam}    ${firstPass}..${lastPass}  ${teamCount} Registered Desks (Wi-Fi)`);
   console.log('');
+  console.log(`  ${c.brightCyan}${top}${c.reset}`);
+  console.log(`  ${c.brightCyan}│${c.reset} ${c.bold}${c.brightWhite}THE TRADING FLOOR CHAMPIONSHIP${c.reset} ${c.gray}• Zero-CDN Campus LAN Engine${c.reset}${' '.repeat(Math.max(0, w - 59))}${c.brightCyan}│${c.reset}`);
+  console.log(`  ${c.brightCyan}${bot}${c.reset}`);
 
-  console.log(`  ${c.bold}${c.brightWhite}📋  EVENT DIRECTOR 3-STEP QUICK-START${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.brightCyan}1.${c.reset} Open ${c.bold}http://localhost:${PORT}/?role=host${c.reset} on this laptop -> Review setup -> Click ${c.bold}🔒 Confirm & Lock${c.reset}.`);
-  console.log(`  ${c.brightCyan}2.${c.reset} Connect Projector to stage screen and Sound Console to hall audio PA speakers.`);
-  console.log(`  ${c.brightCyan}3.${c.reset} Share LAN link ${c.bold}${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset} with students, then hit ${c.bold}${c.brightGreen}▶ Start Day ${gameState.currentDay} of ${gameState.totalDays || 1} (3-2-1)${c.reset}!`);
-  console.log('');
+  console.log(`  ${c.bold}${c.brightCyan}LINKS (Ctrl+Click to Open)${c.reset}`);
+  console.log(`  ${c.gray}${div}${c.reset}`);
+  console.log(`  ${c.bold}${c.brightCyan}HOST      ${c.reset} http://localhost:${PORT}/?role=host      ${c.dim}(Master Control)${c.reset}`);
+  if (lanIps.length > 0) {
+    console.log(`  ${c.bold}${c.brightGreen}TRADERS   ${c.reset} ${c.brightGreen}http://${primaryLan}:${PORT}/${c.reset}               ${c.dim}(Share on Wi-Fi)${c.reset}`);
+  } else {
+    console.log(`  ${c.bold}${c.brightGreen}TRADERS   ${c.reset} ${c.brightGreen}http://localhost:${PORT}/${c.reset}                ${c.dim}(Local Terminal)${c.reset}`);
+  }
+  console.log(`  ${c.bold}${c.cyan}PROJECTOR ${c.reset} http://localhost:${PORT}/?role=projector ${c.dim}(Stage HDMI)${c.reset}`);
+  console.log(`  ${c.bold}${c.cyan}SOUND PA  ${c.reset} http://localhost:${PORT}/?role=sound     ${c.dim}(Hall Audio)${c.reset}`);
+  console.log(`  ${c.bold}${c.cyan}WINNER    ${c.reset} http://localhost:${PORT}/?role=winner    ${c.dim}(Podium Stage)${c.reset}`);
 
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.bold}${c.brightGreen}📡  LIVE EXCHANGE MATCHING STREAM (Orders, Trades, Halts & News Events)${c.reset}`);
-  console.log(`  ${c.gray}${divider}${c.reset}`);
-  console.log(`  ${c.dim}⚡ To safely pause/stop: Press ${c.reset}${c.bold}Ctrl + C${c.reset}${c.dim} (Session state auto-saved cleanly to disk)${c.reset}`);
   console.log('');
+  console.log(`  ${c.bold}${c.brightYellow}STATUS & SPECS${c.reset}`);
+  console.log(`  ${c.gray}${div}${c.reset}`);
+  console.log(`  ${c.yellow}${statusLabel}${c.reset} ${c.dim}|${c.reset} ${c.green}${recoveryLabel}${c.reset}`);
+  console.log(`  ${c.dim}Plan:${c.reset} ${pluralize(gameState.totalDays || 3, 'Day')} × ${dayMins}m  ${c.dim}|${c.reset}  ${c.dim}Cash:${c.reset} ₹${formattedCash}  ${c.dim}|${c.reset}  ${c.dim}Stocks:${c.reset} ${activeCount}/${totalCount} (${sectorCount} Sectors)`);
+  console.log(`  ${c.dim}Rules:${c.reset} ±${gameState.circuitBreakerPercent || 20}% Circuit  ${c.dim}|${c.reset}  ${((gameState.transactionFeeBps || 0) / 100).toFixed(2)}% Fee  ${c.dim}|${c.reset}  ${tickSec}s Ticks`);
+
+  console.log('');
+  console.log(`  ${c.bold}${c.brightWhite}LOGINS${c.reset} ${c.dim}(Host: ${c.reset}${c.cyan}host/${BOOT_PINS.host}${c.reset}${c.dim} | Proj: ${c.reset}${c.cyan}projector/${BOOT_PINS.projector}${c.reset}${c.dim} | Sound: ${c.reset}${c.cyan}sound/${BOOT_PINS.sound}${c.reset}${c.dim} | Win: ${c.reset}${c.cyan}winner/${BOOT_PINS.winner}${c.reset}${c.dim})${c.reset}`);
+  console.log(`  ${c.green}Traders:${c.reset} ${firstTeam}..${lastTeam}  ${c.dim}Pass:${c.reset} ${firstPass}..${lastPass} ${c.dim}(${teamCount} Desks)${c.reset}`);
+
+  console.log('');
+  console.log(`  ${c.bold}${c.brightGreen}LIVE EXCHANGE STREAM${c.reset} ${c.dim}(Ctrl+C to save & exit)${c.reset}`);
+  console.log(`  ${c.gray}${div}${c.reset}`);
 }
 
 server.listen(PORT, '0.0.0.0', () => {
