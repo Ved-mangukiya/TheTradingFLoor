@@ -4665,34 +4665,36 @@ th.th-wrap {
 .dev-clock-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: rgba(30, 41, 59, 0.05);
-  padding: 2px 8px;
+  gap: 5px;
+  background: rgba(30, 41, 59, 0.07);
+  padding: 3px 10px;
   border-radius: 12px;
-  border: 1px solid var(--subtle-border);
+  border: 1.5px solid var(--subtle-border);
   font-family: var(--font-sans);
-  color: var(--text-charcoal);
-  font-weight: 600;
+  color: #1C1917;
+  font-weight: 700;
+  font-size: 12.5px;
 }
 .dev-exam-pill {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #065F46;
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+  letter-spacing: 0.02em;
 }
 
 /* Degree Progress Bar */
 .dev-progress-track {
   width: 100%;
-  height: 7px;
-  background: rgba(30, 41, 59, 0.08);
+  height: 9px;
+  background: rgba(30, 41, 59, 0.10);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--subtle-border);
+  border: 1.5px solid var(--subtle-border);
 }
 .dev-progress-fill {
   height: 100%;
@@ -4704,141 +4706,120 @@ th.th-wrap {
 /* Interactive 8-Semester Timeline */
 .dev-timeline-pill-row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
   align-items: center;
 }
 .dev-sem-pill {
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 5px 9px;
-  border-radius: 4px;
-  border: 1px solid var(--subtle-border);
-  background: rgba(30, 41, 59, 0.03);
-  color: var(--text-charcoal);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 5px;
+  border: 1.5px solid var(--subtle-border);
+  background: rgba(30, 41, 59, 0.04);
+  color: #1C1917;
   cursor: pointer;
   transition: all 0.16s ease;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  letter-spacing: 0.02em;
 }
 .dev-sem-pill:hover {
-  background: rgba(212, 175, 55, 0.12);
+  background: rgba(212, 175, 55, 0.16);
   border-color: var(--champagne-accent);
+  color: #0B2518;
 }
 .dev-sem-pill.pill-current {
   border-color: #10B981;
-  color: #047857;
+  color: #065F46;
   font-weight: 800;
-  background: rgba(16, 185, 129, 0.08);
+  background: rgba(16, 185, 129, 0.12);
 }
 .dev-sem-pill.pill-completed {
-  color: var(--text-charcoal);
-  background: rgba(30, 41, 59, 0.05);
+  color: #1C1917;
+  background: rgba(30, 41, 59, 0.07);
 }
 .dev-sem-pill.pill-selected {
   background: var(--text-forest, #0B2518) !important;
   color: #F6F1E5 !important;
   border-color: var(--champagne-accent) !important;
-  box-shadow: 0 2px 8px rgba(11, 37, 24, 0.3);
+  box-shadow: 0 3px 10px rgba(11, 37, 24, 0.35);
 }
 .dev-sem-pill .pill-active-tag {
-  font-size: 8px;
-  padding: 1px 4px;
+  font-size: 9px;
+  padding: 1px 5px;
   border-radius: 3px;
-  background: #10B981;
+  background: #065F46;
   color: #FFF;
   font-weight: 800;
   text-transform: uppercase;
 }
 
-/* Semester Detail Card & Subject Chips */
+/* Semester Detail Card (Streamlined) */
 .dev-semester-detail-card {
   background: #FAF7F0;
-  border: 1px solid var(--subtle-border);
+  border: 1.5px solid var(--subtle-border);
   border-radius: var(--radius-sm);
-  padding: 12px 14px;
-}
-.dev-subjects-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 6px;
-}
-.dev-subject-tag {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #FFFFFF;
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  font-size: 11px;
-}
-.dev-subject-tag .sub-code {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  color: var(--champagne-accent);
-  font-size: 10px;
-  flex-shrink: 0;
-}
-.dev-subject-tag .sub-name {
-  color: var(--text-charcoal);
-  font-weight: 600;
+  padding: 14px 16px;
 }
 
 /* Tech Radar Tabs & Detail Card */
 .dev-tech-pill {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 5px 11px;
-  border-radius: 4px;
-  border: 1px solid var(--subtle-border);
-  background: rgba(30, 41, 59, 0.03);
-  color: var(--text-charcoal);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 5px;
+  border: 1.5px solid var(--subtle-border);
+  background: rgba(30, 41, 59, 0.04);
+  color: #1C1917;
   cursor: pointer;
   transition: all 0.15s ease;
+  letter-spacing: 0.02em;
 }
 .dev-tech-pill:hover {
-  background: rgba(212, 175, 55, 0.10);
+  background: rgba(212, 175, 55, 0.14);
   border-color: var(--champagne-accent);
+  color: #0B2518;
 }
 .dev-tech-pill.active {
   background: var(--text-forest) !important;
   color: #F6F1E5 !important;
   border-color: var(--champagne-accent) !important;
+  box-shadow: 0 2px 8px rgba(11, 37, 24, 0.3);
 }
 .dev-tech-detail-card {
   background: #FAF7F0;
-  border: 1px solid var(--subtle-border);
+  border: 1.5px solid var(--subtle-border);
   border-radius: var(--radius-sm);
-  padding: 12px 14px;
+  padding: 14px 16px;
 }
 .dev-specs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 6px;
-  margin-top: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
 }
 .dev-spec-row {
   background: #FFFFFF;
-  padding: 5px 8px;
-  border-radius: 3px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  font-size: 10.5px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 11.5px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .dev-spec-row .spec-label {
   font-family: var(--font-mono);
-  color: var(--text-muted);
-  font-weight: 700;
+  color: #4B5563;
+  font-weight: 800;
 }
 .dev-spec-row .spec-value {
   font-family: var(--font-mono);
-  color: var(--text-forest);
+  color: #0B2518;
   font-weight: 800;
 }
 

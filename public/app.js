@@ -1,7 +1,3 @@
-
-
-
-
 // ==========================================
 // BACKWARD COMPATIBILITY DOM ID ALIASES (FLOW-002)
 // ==========================================
@@ -2154,24 +2150,24 @@ function renderSemesterDetailBox(semNum, prog) {
 
   if (semNum === 9) {
     boxEl.innerHTML = `
-      <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+      <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
         <div>
-          <span class="badge badge-champagne" style="font-family: var(--font-mono); font-size: 10px; font-weight: 800;">MILESTONE CONFERRAL</span>
-          <h4 style="margin: 4px 0 2px; font-family: var(--font-serif); font-size: 16px; color: var(--text-forest); font-weight: 800;">
+          <span class="badge badge-champagne" style="font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.08em;">MILESTONE CONFERRAL</span>
+          <h4 style="margin: 4px 0 2px; font-family: var(--font-serif); font-size: 18px; color: var(--text-forest); font-weight: 800;">
             ${ACADEMIC_PROGRESSION_DATA.graduationMilestone.conferralTitle}
           </h4>
-          <div style="font-size: 11.5px; color: var(--text-muted);">
+          <div style="font-size: 13px; color: #1C1917; font-weight: 700; margin-top: 2px;">
             Target Completion: June 2030 • Conferred by Gujarat Technological University (GTU)
           </div>
         </div>
-        <div class="badge" style="background: rgba(212, 175, 55, 0.15); color: #B48B26; font-size: 11px; font-weight: 800;">
+        <div class="badge" style="background: rgba(212, 175, 55, 0.2); color: #8C6D1F; font-size: 12px; font-weight: 800; border: 1.5px solid rgba(212, 175, 55, 0.4);">
           Class of 2030
         </div>
       </div>
-      <p style="font-size: 12.5px; color: var(--text-charcoal); line-height: 1.5; margin: 8px 0 10px;">
+      <p style="font-size: 13.5px; color: #1C1917; line-height: 1.55; font-weight: 600; margin: 8px 0 10px;">
         Completion of the 4-year undergraduate BBA Honours degree under NEP 2020 and GTU academic framework. Marks the official transition from undergraduate student to GTU Alumnus and professional financial software architect.
       </p>
-      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--champagne-accent); font-weight: 700; padding: 8px 12px; background: rgba(212, 175, 55, 0.08); border-radius: 4px; border: 1px solid rgba(212, 175, 55, 0.2);">
+      <div style="font-family: var(--font-mono); font-size: 12px; color: var(--text-forest); font-weight: 800; padding: 10px 14px; background: rgba(212, 175, 55, 0.12); border-radius: 6px; border: 1.5px solid rgba(212, 175, 55, 0.35);">
         🏛️ Degree Awarded: Bachelor of Business Administration (Honours) • SSASIT (GTU Code: 076)
       </div>
     `;
@@ -2181,30 +2177,23 @@ function renderSemesterDetailBox(semNum, prog) {
   const stage = ACADEMIC_PROGRESSION_DATA.stages.find(s => s.semNumber === semNum) || ACADEMIC_PROGRESSION_DATA.stages[0];
   const isCurrent = prog && prog.activeStage && prog.activeStage.semNumber === stage.semNumber;
   const reliabilityBadge = stage.isConfirmed
-    ? `<span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; font-weight: 800; font-size: 10px;">CONFIRMED SCHEDULE</span>`
-    : `<span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #D97706; font-weight: 800; font-size: 10px;">PROJECTED • GTU CALENDAR</span>`;
-
-  const subjectsHtml = stage.subjects.map(sub => `
-    <div class="dev-subject-tag">
-      <span class="sub-code">${sub.code}</span>
-      <span class="sub-name">${sub.name}</span>
-    </div>
-  `).join('');
+    ? `<span class="badge" style="background: rgba(16, 185, 129, 0.16); color: #065F46; font-weight: 800; font-size: 11px; border: 1.5px solid rgba(16, 185, 129, 0.35);">CONFIRMED SCHEDULE</span>`
+    : `<span class="badge" style="background: rgba(245, 158, 11, 0.16); color: #92400E; font-weight: 800; font-size: 11px; border: 1.5px solid rgba(245, 158, 11, 0.35);">PROJECTED • GTU CALENDAR</span>`;
 
   boxEl.innerHTML = `
-    <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+    <div class="dev-detail-header" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
       <div>
-        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
-          <span style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); letter-spacing: 0.08em;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+          <span style="font-family: var(--font-mono); font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--champagne-accent); letter-spacing: 0.08em;">
             ${stage.yearName} • ${stage.code}
           </span>
-          ${isCurrent ? '<span class="badge badge-success" style="font-size: 9.5px; padding: 1px 6px;">CURRENT STAGE</span>' : ''}
+          ${isCurrent ? '<span class="badge badge-success" style="font-size: 10.5px; font-weight: 800; padding: 2px 8px; background: #065F46; color: #FFF;">ACTIVE SEMESTER NOW</span>' : ''}
         </div>
-        <h4 style="margin: 0; font-family: var(--font-serif); font-size: 16px; color: var(--text-forest); font-weight: 800;">
-          ${stage.semTitle}: ${stage.focus}
+        <h4 style="margin: 0; font-family: var(--font-serif); font-size: 18px; color: var(--text-forest); font-weight: 800; line-height: 1.25;">
+          ${stage.semTitle} • Term Period: ${stage.period}
         </h4>
-        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
-          Academic Period: <strong>${stage.period}</strong>
+        <div style="font-size: 13px; color: #1C1917; font-weight: 700; margin-top: 3px;">
+          Core Focus: ${stage.focus}
         </div>
       </div>
       <div>
@@ -2212,22 +2201,9 @@ function renderSemesterDetailBox(semNum, prog) {
       </div>
     </div>
     
-    <p style="font-size: 12px; color: var(--text-charcoal); line-height: 1.5; margin: 6px 0 10px;">
-      ${stage.description}
-    </p>
-
-    <div style="margin-bottom: 8px;">
-      <div style="font-family: var(--font-mono); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px;">
-        Core Curriculum & Course Modules (${stage.subjects.length} Subjects)
-      </div>
-      <div class="dev-subjects-grid">
-        ${subjectsHtml}
-      </div>
-    </div>
-
-    <div style="font-family: var(--font-mono); font-size: 11px; color: var(--champagne-accent); font-weight: 600; padding: 6px 10px; background: rgba(30, 41, 59, 0.04); border-radius: 4px; border-left: 3px solid var(--champagne-accent); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-      <span>📅 ${stage.examNotice}</span>
-      <span style="font-size: 10px; color: var(--text-muted);">${stage.isConfirmed ? 'Verified GTU Timetable' : 'Tentative GTU Semester Window'}</span>
+    <div style="font-family: var(--font-mono); font-size: 12px; color: #1C1917; font-weight: 800; padding: 9px 12px; background: rgba(30, 41, 59, 0.06); border-radius: 5px; border-left: 4px solid var(--champagne-accent); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+      <span style="display: inline-flex; align-items: center; gap: 6px;">📅 ${stage.examNotice}</span>
+      <span style="font-size: 11px; color: #4B5563; font-weight: 700;">${stage.isConfirmed ? 'Official GTU Timetable' : 'Projected Semester Window'}</span>
     </div>
   `;
 }
